@@ -27,6 +27,9 @@ class LX_CF7_AI_Mail
      */
     private function is_enabled()
     {
+        if (function_exists('lx_kit_is_module_enabled') && !lx_kit_is_module_enabled('cf7_ai_mail')) {
+            return false;
+        }
         $val = get_option('options_lx_enable_cf7_ai_mail', null);
         if ($val !== null && $val !== '' && empty($val)) {
             return false;

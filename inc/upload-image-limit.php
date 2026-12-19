@@ -28,6 +28,9 @@ if (!defined('LX_MAX_IMAGE_UPLOAD_BYTES')) {
  */
 function lx_is_image_upload_limit_enabled()
 {
+    if (function_exists('lx_kit_is_module_enabled') && !lx_kit_is_module_enabled('upload_image_limit')) {
+        return false;
+    }
     $val = function_exists('get_option') ? get_option('options_lx_image_upload_limit_enabled', null) : null;
     if ($val !== null && $val !== '') {
         return ($val === '1' || $val === 1 || $val === true);

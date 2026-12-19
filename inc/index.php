@@ -1,8 +1,9 @@
 <?php
 /**
- * LX Kit Pro — Extension Modules Loader
+ * LX Kit Pro — Extension Modules Loader (License-Gated)
  *
- * Chỉ nạp các công cụ hỗ trợ & mở rộng không làm thay đổi giao diện UI của theme.
+ * Ban đầu ẩn 100% các module chức năng — chỉ nạp lõi License & Self Auto-Updater.
+ * Các module chỉ được nạp và hiển thị khi có trong danh sách được cấp phép của License Key.
  *
  * @package LXKitPro
  */
@@ -11,82 +12,117 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// ── 0. Core Infrastructure (Helpers, License Gate, Menu Shell & Updater) ──
+$infra_modules = [
+    'kit-helpers.php',
+    'license-manager.php',
+    'kit-options.php',
+    'plugin-updater.php',
+];
+
+foreach ($infra_modules as $infra_file) {
+    $infra_path = __DIR__ . '/' . $infra_file;
+    if (file_exists($infra_path)) {
+        require_once $infra_path;
+    }
+}
+
 $is_admin = is_admin();
 $is_ajax  = wp_doing_ajax();
 $is_cron  = wp_doing_cron();
 $is_cli   = (php_sapi_name() === 'cli');
+$is_back  = ($is_admin || $is_ajax || $is_cron || $is_cli);
 
-// ── 1. Core Extension Modules ───────────────────────────────────
-$core_modules = [
-    'kit-helpers.php'        => true,
-    'kit-options.php'        => true,
-    'kit-settings-schema.php'=> true,
-    'fa-icon-picker.php'     => true,
-    'security.php'           => true,
-    'custom-code.php'        => true,
-    'unfiltered-html.php'    => true,
-    'no-category-base.php'   => true,
-    'disk-quota.php'         => true,
-    'upload-image-limit.php' => true,
-    'image-optimizer.php'    => true,
-    'litespeed-compat.php'   => true,
-    'smart-translate.php'    => true,
-    'conversion-widgets.php' => true,
-    'chatbot-ajax.php'       => true,
-    'chatbot-lead.php'       => true,
-    'form-builder.php'       => true,
-    'form-handler.php'       => true,
-    'contact-form.php'       => true,
-    'lead-inbox.php'         => true,
-    'lx-cerber.php'          => true,
-    'plugin-updater.php'     => true,
-];
+$request_path = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+
+// Kiểm tra quyền từng module theo License Key hiện tại
+$has_admin_opt    = lx_kit_is_module_enabled('admin_optimizer');
+$has_admin_ui     = lx_kit_is_module_enabled('admin_menu_ui');
+$has_cf7_tr       = lx_kit_is_module_enabled('cf7_auto_translate');
+$has_cf7_ai       = lx_kit_is_module_enabled('cf7_ai_mail');
+$has_disk_quota   = lx_kit_is_module_enabled('disk_quota');
+$has_img_limit    = lx_kit_is_module_enabled('upload_image_limit');
+$has_media_opt    = lx_kit_is_module_enabled('media_optimizer');
+$has_custom_ls    = lx_kit_is_module_enabled('custom_code_litespeed');
+$has_dev_tools    = lx_kit_is_module_enabled('dev_maintenance_tools');
+$has_wp_reset     = lx_kit_is_module_enabled('wp_reset');
+$has_sec_cerber   = lx_kit_is_module_enabled('security_cerber');
+$has_pin_lock     = lx_kit_is_module_enabled('general_pin_lock');
+$has_sec_scan     = lx_kit_is_module_enabled('security_scanner');
+$has_global_ai    = lx_kit_is_module_enabled('global_ai');
+$has_seo_tools    = lx_kit_is_module_enabled('seo_tools');
+$has_translate    = lx_kit_is_module_enabled('smart_translate');
+$has_post_demo    = lx_kit_is_module_enabled('post_demo');
+$has_form_lead    = lx_kit_is_module_enabled('form_lead_inbox');
+$has_chatbot      = lx_kit_is_module_enabled('chatbot_conversion');
+
+// ── 1. Settings Schema (chỉ nạp khi có module dùng trang Cài đặt chung) ──
+$modules_to_load = [];
+if ($is_back && lx_kit_has_general_settings()) {
+    $modules_to_load['kit-settings-schema.php'] = true;
+}
+
+// ── 2. Core Extension Modules (theo từng module đã mở khóa) ─────────────
+$modules_to_load = array_merge($modules_to_load, [
+    'fa-icon-picker.php'     => ($has_form_lead || $has_chatbot),
+    'security.php'           => $has_sec_cerber,
+    'lx-cerber.php'          => $has_sec_cerber,
+    'custom-code.php'        => $has_custom_ls,
+    'unfiltered-html.php'    => $has_custom_ls,
+    'litespeed-compat.php'   => $has_custom_ls,
+    'no-category-base.php'   => $has_seo_tools,
+    'disk-quota.php'         => $has_disk_quota,
+    'upload-image-limit.php' => $has_img_limit,
+    'image-optimizer.php'    => $has_media_opt,
+    'smart-translate.php'    => $has_translate,
+    'conversion-widgets.php' => $has_chatbot,
+    'chatbot-ajax.php'       => $has_chatbot,
+    'chatbot-lead.php'       => $has_chatbot,
+    'form-builder.php'       => $has_form_lead,
+    'form-handler.php'       => $has_form_lead,
+    'contact-form.php'       => $has_form_lead,
+    'lead-inbox.php'         => $has_form_lead,
+]);
 
 // Frontend-only developer card
-$frontend_modules = [];
 if (!$is_admin && !$is_ajax && !$is_cron) {
-    $frontend_modules = [
-        'developer-console.php' => true,
-    ];
+    $modules_to_load['developer-console.php'] = $has_dev_tools;
 }
 
-// ── 2. Admin / Security / Tooling Modules ───────────────────────
-$admin_modules = [];
-if ($is_admin || $is_ajax || $is_cron || $is_cli) {
-    $admin_modules = [
-        'admin-optimizer.php'          => true,
-        'admin.php'                    => true,
-        'global-ai-scanner.php'        => true,
-        'general-pin-lock.php'         => true,
-        'plugins.php'                  => true,
-        'theme-zipper.php'             => true,
-        'media-cleaner.php'            => true,
-        'auto-update-plugins.php'      => true,
-        'post-demo.php'                => true,
-        'form-tools.php'               => true,
-        'cf7-ai-mail.php'              => true,
-        'post-editor-defaults.php'     => true,
-        'yoast-ai.php'                 => true,
-        'admin-seo-check.php'          => true,
-        'activity-log.php'             => true,
-        'cerber-whitelabel.php'        => true,
-        'security-scan.php'            => true,
-        'security-scan-filesystem.php' => true,
-        'maintenance-upsell.php'       => true,
-        'litespeed-importer.php'       => true,
-        'wp-reset.php'                 => true,
-    ];
+// ── 3. Admin / Security / Tooling Modules ───────────────────────────────
+if ($is_back) {
+    $modules_to_load = array_merge($modules_to_load, [
+        'admin-optimizer.php'          => $has_admin_opt,
+        'admin.php'                    => $has_admin_ui,
+        'post-editor-defaults.php'     => $has_admin_ui,
+        'cf7-auto-translate.php'       => $has_cf7_tr,
+        'cf7-ai-mail.php'              => $has_cf7_ai,
+        'global-ai-scanner.php'        => $has_global_ai,
+        'general-pin-lock.php'         => $has_pin_lock,
+        'activity-log.php'             => $has_sec_cerber,
+        'cerber-whitelabel.php'        => $has_sec_cerber,
+        'security-scan.php'            => $has_sec_scan,
+        'security-scan-filesystem.php' => $has_sec_scan,
+        'media-cleaner.php'            => $has_media_opt,
+        'litespeed-importer.php'       => $has_custom_ls,
+        'plugins.php'                  => $has_dev_tools,
+        'theme-zipper.php'             => $has_dev_tools,
+        'auto-update-plugins.php'      => $has_dev_tools,
+        'maintenance-upsell.php'       => $has_dev_tools,
+        'wp-reset.php'                 => $has_wp_reset,
+        'post-demo.php'                => $has_post_demo,
+        'form-tools.php'               => $has_form_lead,
+        'yoast-ai.php'                 => $has_seo_tools,
+        'admin-seo-check.php'          => $has_seo_tools,
+    ]);
 }
 
-// ── 3. Emergency Access ─────────────────────────────────────────
-$request_path = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+// ── 4. Emergency Access ─────────────────────────────────────────────────
 if ($is_admin || strpos($request_path, 'reset-admin') !== false) {
-    $admin_modules['emergency-access.php'] = true;
+    $modules_to_load['emergency-access.php'] = $has_sec_cerber;
 }
 
-$all_modules_to_load = array_merge($core_modules, $frontend_modules, $admin_modules);
-
-foreach ($all_modules_to_load as $file => $should_load) {
+foreach ($modules_to_load as $file => $should_load) {
     if (!$should_load) {
         continue;
     }

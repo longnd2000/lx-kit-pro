@@ -26,6 +26,9 @@ if (!defined('LX_DISK_QUOTA_TRANSIENT')) {
  */
 function lx_is_disk_quota_monitor_enabled()
 {
+    if (function_exists('lx_kit_is_module_enabled') && !lx_kit_is_module_enabled('disk_quota')) {
+        return false;
+    }
     $val = function_exists('get_option') ? get_option('options_lx_disk_quota_enabled', null) : null;
     if ($val !== null && $val !== '') {
         return ($val === '1' || $val === 1 || $val === true);

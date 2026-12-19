@@ -487,6 +487,8 @@ class LX_Kit_UI
             </div>
             <hr class="wp-header-end" />
 
+            <?php do_action('lx_kit/options_page_before_form', $page_slug); ?>
+
             <form id="lx-ui-options-form" method="post" action="" class="lx-ui-options-form" novalidate>
                 <?php wp_nonce_field('lx_kit_save_options_' . $page_slug, 'lx_kit_save_options_nonce'); ?>
                 <input type="hidden" name="lx_kit_page_slug" value="<?php echo htmlspecialchars($page_slug, ENT_QUOTES, 'UTF-8'); ?>" />

@@ -28,6 +28,9 @@ if (!defined('LX_GENERAL_PIN_SESSION_TTL')) {
  */
 function lx_is_general_pin_lock_active()
 {
+    if (function_exists('lx_kit_is_module_enabled') && !lx_kit_is_module_enabled('general_pin_lock')) {
+        return false;
+    }
     $enabled = get_option('options_lx_general_pin_lock_enabled', 0);
     if (empty($enabled) || $enabled === '0') {
         return false;
@@ -64,6 +67,9 @@ function lx_bump_general_pin_lock_version()
 function lx_is_theme_settings_general_request()
 {
     if (!is_admin()) {
+        return false;
+    }
+    if (class_exists('LX_Kit_Pro_License') && LX_Kit_Pro_License::is_author_console_request()) {
         return false;
     }
     global $pagenow;

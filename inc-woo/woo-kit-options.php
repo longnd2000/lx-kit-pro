@@ -24,7 +24,7 @@ function lx_kit_woo_register_submenus_and_fields()
     if (!class_exists('WooCommerce')) {
         return;
     }
-    if (!function_exists('lx_kit_register_options_sub_page') || !function_exists('lx_kit_register_field_group')) {
+    if (!function_exists('lx_kit_register_options_sub_page') || !function_exists('lx_kit_register_field_group') || !function_exists('lx_kit_is_module_enabled')) {
         return;
     }
 
@@ -35,14 +35,17 @@ function lx_kit_woo_register_submenus_and_fields()
     }
 
     $woo_subpages = [
-        'lx-kit-woo-google-login'    => ['label' => __('Đăng nhập Google', 'lx-landing'), 'pos' => 7],
-        'lx-kit-woo-flash-sale'      => ['label' => __('Flash Sale', 'lx-landing'), 'pos' => 8],
-        'lx-kit-woo-telegram'        => ['label' => __('Thông báo Tele', 'lx-landing'), 'pos' => 9],
-        'lx-kit-woo-global-services' => ['label' => __('Add-on service', 'lx-landing'), 'pos' => 10],
-        'lx-kit-woo-ai-cart'         => ['label' => __('Giỏ hàng AI', 'lx-landing'), 'pos' => 11],
+        'lx-kit-woo-google-login'    => ['label' => __('Đăng nhập Google', 'lx-landing'), 'pos' => 7, 'module' => 'woo_google_login'],
+        'lx-kit-woo-flash-sale'      => ['label' => __('Flash Sale', 'lx-landing'), 'pos' => 8, 'module' => 'woo_flash_sale'],
+        'lx-kit-woo-telegram'        => ['label' => __('Thông báo Tele', 'lx-landing'), 'pos' => 9, 'module' => 'woo_telegram'],
+        'lx-kit-woo-global-services' => ['label' => __('Add-on service', 'lx-landing'), 'pos' => 10, 'module' => 'woo_global_services'],
+        'lx-kit-woo-ai-cart'         => ['label' => __('Giỏ hàng AI', 'lx-landing'), 'pos' => 11, 'module' => 'woo_ai_cart'],
     ];
 
     foreach ($woo_subpages as $slug => $item) {
+        if (!lx_kit_is_module_enabled($item['module'])) {
+            continue;
+        }
         lx_kit_register_options_sub_page([
             'page_title'  => $item['label'],
             'menu_title'  => $item['label'],
@@ -54,6 +57,7 @@ function lx_kit_woo_register_submenus_and_fields()
     }
 
     // ── 1. Đăng nhập Google ─────────────────────────────────────────────
+    if (lx_kit_is_module_enabled('woo_google_login')) {
     lx_kit_register_field_group([
         'key'      => 'group_lx_kit_woo_google_login',
         'title'    => __('Đăng nhập Google (One Tap & OAuth)', 'lx-landing'),
@@ -98,8 +102,10 @@ function lx_kit_woo_register_submenus_and_fields()
             ],
         ],
     ]);
+    }
 
     // ── 2. Flash Sale ───────────────────────────────────────────────────
+    if (lx_kit_is_module_enabled('woo_flash_sale')) {
     lx_kit_register_field_group([
         'key'      => 'group_lx_kit_woo_flash_sale',
         'title'    => __('Cấu hình Chiến dịch Flash Sale', 'lx-landing'),
@@ -231,8 +237,10 @@ function lx_kit_woo_register_submenus_and_fields()
             ],
         ],
     ]);
+    }
 
     // ── 3. Thông báo Tele (đổi tên từ Send noti Social) ──────────────────
+    if (lx_kit_is_module_enabled('woo_telegram')) {
     lx_kit_register_field_group([
         'key'      => 'group_lx_kit_woo_telegram',
         'title'    => __('Thông báo Tele (Telegram Bot)', 'lx-landing'),
@@ -277,8 +285,10 @@ function lx_kit_woo_register_submenus_and_fields()
             ],
         ],
     ]);
+    }
 
     // ── 4. Add-on service ────────────────────────────────────────────────
+    if (lx_kit_is_module_enabled('woo_global_services')) {
     $currency_symbol = function_exists('get_woocommerce_currency_symbol')
         ? html_entity_decode(get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8')
         : '₫';
@@ -432,8 +442,10 @@ function lx_kit_woo_register_submenus_and_fields()
             ],
         ],
     ]);
+    }
 
     // ── 5. Giỏ hàng AI ───────────────────────────────────────────────────
+    if (lx_kit_is_module_enabled('woo_ai_cart')) {
     $ai_cart_meta = get_option('lx_woo_ai_cart_knowledge_meta', []);
     $ai_cart_msg  = (is_array($ai_cart_meta) && !empty($ai_cart_meta['updated_at']))
         ? __('Đã đồng bộ ', 'lx-landing') . (int) ($ai_cart_meta['count'] ?? 0) . __(' sản phẩm lúc ', 'lx-landing') . htmlspecialchars((string) $ai_cart_meta['updated_at'], ENT_QUOTES, 'UTF-8') . '.'
@@ -503,117 +515,139 @@ function lx_kit_woo_register_submenus_and_fields()
             ],
         ],
     ]);
+    }
 
     // ── 6. Tính năng WooCommerce Mở rộng (quản lý trực tiếp trong LX Kit Pro) ──
-    lx_kit_register_field_group([
-        'key'        => 'group_lx_kit_woo_pro_features',
-        'title'      => __('3. Tính năng WooCommerce Mở rộng (Smart & Pro)', 'lx-landing'),
-        'menu_order' => 20,
-        'location'   => [[['param' => 'options_page', 'operator' => '==', 'value' => 'lx-kit-pro']]],
-        'fields'     => [
-            [
-                'key'           => 'field_lx_woo_smart_product_enable',
-                'label'         => __('Smart Product — Quản lý Sản phẩm Thông minh', 'lx-landing'),
-                'name'          => 'lx_woo_smart_product_enable',
-                'type'          => 'true_false',
-                'ui'            => 1,
-                'ui_on_text'    => __('Bật', 'lx-landing'),
-                'ui_off_text'   => __('Tắt', 'lx-landing'),
-                'default_value' => 0,
-                'instructions'  => __('Kích hoạt giao diện quản lý sản phẩm nâng cao (KPI thống kê, tìm kiếm đa trường, sửa nhanh inline, sửa biến thể trong drawer, Mini POS). Khi tắt sẽ dùng giao diện mặc định của WooCommerce.', 'lx-landing'),
-            ],
-            [
-                'key'           => 'field_lx_woo_smart_order_enable',
-                'label'         => __('Smart Order — Quản lý Đơn hàng Thông minh', 'lx-landing'),
-                'name'          => 'lx_woo_smart_order_enable',
-                'type'          => 'true_false',
-                'ui'            => 1,
-                'ui_on_text'    => __('Bật', 'lx-landing'),
-                'ui_off_text'   => __('Tắt', 'lx-landing'),
-                'default_value' => 0,
-                'instructions'  => __('Kích hoạt giao diện quản lý đơn hàng nâng cao (bảng đơn hàng hiện đại, đổi trạng thái 1 chạm, xem chi tiết nhanh, xuất CSV). Khi tắt sẽ dùng giao diện mặc định của WooCommerce.', 'lx-landing'),
-            ],
-            [
-                'key'               => 'field_lx_woo_smart_order_stats_enable',
-                'label'             => __('Smart Order: Thống kê & Báo cáo', 'lx-landing'),
-                'name'              => 'lx_woo_smart_order_stats_enable',
-                'type'              => 'true_false',
-                'ui'                => 1,
-                'ui_on_text'        => __('Bật', 'lx-landing'),
-                'ui_off_text'       => __('Tắt', 'lx-landing'),
-                'default_value'     => 1,
-                'instructions'      => __('Hiển thị thanh KPI doanh thu, bộ lọc theo khoảng thời gian và biểu đồ phân tích trực quan trên trang Đơn hàng.', 'lx-landing'),
-                'conditional_logic' => [[['field' => 'field_lx_woo_smart_order_enable', 'operator' => '==', 'value' => '1']]],
-            ],
-            [
-                'key'               => 'field_lx_woo_smart_order_live_enable',
-                'label'             => __('Smart Order: Live Order (Cập nhật đơn mới)', 'lx-landing'),
-                'name'              => 'lx_woo_smart_order_live_enable',
-                'type'              => 'true_false',
-                'ui'                => 1,
-                'ui_on_text'        => __('Bật', 'lx-landing'),
-                'ui_off_text'       => __('Tắt', 'lx-landing'),
-                'default_value'     => 1,
-                'instructions'      => __('Tự động kiểm tra và cập nhật đơn hàng mới mỗi 10 giây (không cần F5) kèm chuông thông báo.', 'lx-landing'),
-                'conditional_logic' => [[['field' => 'field_lx_woo_smart_order_enable', 'operator' => '==', 'value' => '1']]],
-            ],
-            [
-                'key'           => 'field_lx_woo_enable_wallet',
-                'label'         => __('Ví điện tử (My Account Wallet)', 'lx-landing'),
-                'name'          => 'lx_woo_enable_wallet',
-                'type'          => 'true_false',
-                'ui'            => 1,
-                'ui_on_text'    => __('Bật', 'lx-landing'),
-                'ui_off_text'   => __('Tắt', 'lx-landing'),
-                'default_value' => 0,
-                'instructions'  => __('Cho phép khách hàng nạp tiền, quản lý số dư và thanh toán bằng Ví điện tử tại Tài khoản & Thanh toán WooCommerce.', 'lx-landing'),
-            ],
-            [
-                'key'           => 'field_lx_aff_enable',
-                'label'         => __('Affiliate — Tiếp thị liên kết', 'lx-landing'),
-                'name'          => 'lx_aff_enable',
-                'type'          => 'true_false',
-                'ui'            => 1,
-                'ui_on_text'    => __('Bật', 'lx-landing'),
-                'ui_off_text'   => __('Tắt', 'lx-landing'),
-                'default_value' => 0,
-                'instructions'  => __('Kích hoạt chương trình giới thiệu nhận hoa hồng (Affiliate) tại Tài khoản của tôi.', 'lx-landing'),
-            ],
-            [
-                'key'               => 'field_lx_aff_commission_rate',
-                'label'             => __('Affiliate: Tỷ lệ hoa hồng (%)', 'lx-landing'),
-                'name'              => 'lx_aff_commission_rate',
-                'type'              => 'number',
-                'min'               => 0,
-                'max'               => 100,
-                'default_value'     => 0,
-                'instructions'      => __('Nhập phần trăm hoa hồng mặc định cho người giới thiệu khi có đơn hàng/nạp tiền thành công (ví dụ: 10).', 'lx-landing'),
-                'conditional_logic' => [[['field' => 'field_lx_aff_enable', 'operator' => '==', 'value' => '1']]],
-            ],
-            [
-                'key'           => 'field_lx_woo_enable_tickets',
-                'label'         => __('Ticket hỗ trợ khách hàng', 'lx-landing'),
-                'name'          => 'lx_woo_enable_tickets',
-                'type'          => 'true_false',
-                'ui'            => 1,
-                'ui_on_text'    => __('Bật', 'lx-landing'),
-                'ui_off_text'   => __('Tắt', 'lx-landing'),
-                'default_value' => 0,
-                'instructions'  => __('Kích hoạt hệ thống Ticket hỗ trợ khách hàng trong Tài khoản của tôi (My Account) và hộp thư Admin.', 'lx-landing'),
-            ],
-            [
-                'key'           => 'field_lx_woo_vn_address_2level_enable',
-                'label'         => __('Địa chỉ cấp 2 Việt Nam (Tỉnh/TP - Xã/Phường)', 'lx-landing'),
-                'name'          => 'lx_woo_vn_address_2level_enable',
-                'type'          => 'true_false',
-                'ui'            => 1,
-                'ui_on_text'    => __('Bật', 'lx-landing'),
-                'ui_off_text'   => __('Tắt', 'lx-landing'),
-                'default_value' => 0,
-                'instructions'  => __('Tự động chuyển trường địa chỉ WooCommerce (Thanh toán & Sổ địa chỉ Tài khoản) sang dữ liệu hành chính cấp 2 mới của Việt Nam (Tỉnh/Thành phố → Xã/Phường → Địa chỉ cụ thể). Tương thích ngay với Flatsome, Elementor và mọi theme.', 'lx-landing'),
-            ],
-        ],
-    ]);
+    $woo_pro_fields = [];
+
+    if (lx_kit_is_module_enabled('woo_smart_product')) {
+        $woo_pro_fields[] = [
+            'key'           => 'field_lx_woo_smart_product_enable',
+            'label'         => __('Smart Product — Quản lý Sản phẩm Thông minh', 'lx-landing'),
+            'name'          => 'lx_woo_smart_product_enable',
+            'type'          => 'true_false',
+            'ui'            => 1,
+            'ui_on_text'    => __('Bật', 'lx-landing'),
+            'ui_off_text'   => __('Tắt', 'lx-landing'),
+            'default_value' => 0,
+            'instructions'  => __('Kích hoạt giao diện quản lý sản phẩm nâng cao (KPI thống kê, tìm kiếm đa trường, sửa nhanh inline, sửa biến thể trong drawer, Mini POS). Khi tắt sẽ dùng giao diện mặc định của WooCommerce.', 'lx-landing'),
+        ];
+    }
+
+    if (lx_kit_is_module_enabled('woo_smart_order')) {
+        $woo_pro_fields[] = [
+            'key'           => 'field_lx_woo_smart_order_enable',
+            'label'         => __('Smart Order — Quản lý Đơn hàng Thông minh', 'lx-landing'),
+            'name'          => 'lx_woo_smart_order_enable',
+            'type'          => 'true_false',
+            'ui'            => 1,
+            'ui_on_text'    => __('Bật', 'lx-landing'),
+            'ui_off_text'   => __('Tắt', 'lx-landing'),
+            'default_value' => 0,
+            'instructions'  => __('Kích hoạt giao diện quản lý đơn hàng nâng cao (bảng đơn hàng hiện đại, đổi trạng thái 1 chạm, xem chi tiết nhanh, xuất CSV). Khi tắt sẽ dùng giao diện mặc định của WooCommerce.', 'lx-landing'),
+        ];
+        $woo_pro_fields[] = [
+            'key'               => 'field_lx_woo_smart_order_stats_enable',
+            'label'             => __('Smart Order: Thống kê & Báo cáo', 'lx-landing'),
+            'name'              => 'lx_woo_smart_order_stats_enable',
+            'type'              => 'true_false',
+            'ui'                => 1,
+            'ui_on_text'        => __('Bật', 'lx-landing'),
+            'ui_off_text'       => __('Tắt', 'lx-landing'),
+            'default_value'     => 1,
+            'instructions'      => __('Hiển thị thanh KPI doanh thu, bộ lọc theo khoảng thời gian và biểu đồ phân tích trực quan trên trang Đơn hàng.', 'lx-landing'),
+            'conditional_logic' => [[['field' => 'field_lx_woo_smart_order_enable', 'operator' => '==', 'value' => '1']]],
+        ];
+        $woo_pro_fields[] = [
+            'key'               => 'field_lx_woo_smart_order_live_enable',
+            'label'             => __('Smart Order: Live Order (Cập nhật đơn mới)', 'lx-landing'),
+            'name'              => 'lx_woo_smart_order_live_enable',
+            'type'              => 'true_false',
+            'ui'                => 1,
+            'ui_on_text'        => __('Bật', 'lx-landing'),
+            'ui_off_text'       => __('Tắt', 'lx-landing'),
+            'default_value'     => 1,
+            'instructions'      => __('Tự động kiểm tra và cập nhật đơn hàng mới mỗi 10 giây (không cần F5) kèm chuông thông báo.', 'lx-landing'),
+            'conditional_logic' => [[['field' => 'field_lx_woo_smart_order_enable', 'operator' => '==', 'value' => '1']]],
+        ];
+    }
+
+    if (lx_kit_is_module_enabled('woo_wallet')) {
+        $woo_pro_fields[] = [
+            'key'           => 'field_lx_woo_enable_wallet',
+            'label'         => __('Ví điện tử (My Account Wallet)', 'lx-landing'),
+            'name'          => 'lx_woo_enable_wallet',
+            'type'          => 'true_false',
+            'ui'            => 1,
+            'ui_on_text'    => __('Bật', 'lx-landing'),
+            'ui_off_text'   => __('Tắt', 'lx-landing'),
+            'default_value' => 0,
+            'instructions'  => __('Cho phép khách hàng nạp tiền, quản lý số dư và thanh toán bằng Ví điện tử tại Tài khoản & Thanh toán WooCommerce.', 'lx-landing'),
+        ];
+    }
+
+    if (lx_kit_is_module_enabled('woo_affiliate')) {
+        $woo_pro_fields[] = [
+            'key'           => 'field_lx_aff_enable',
+            'label'         => __('Affiliate — Tiếp thị liên kết', 'lx-landing'),
+            'name'          => 'lx_aff_enable',
+            'type'          => 'true_false',
+            'ui'            => 1,
+            'ui_on_text'    => __('Bật', 'lx-landing'),
+            'ui_off_text'   => __('Tắt', 'lx-landing'),
+            'default_value' => 0,
+            'instructions'  => __('Kích hoạt chương trình giới thiệu nhận hoa hồng (Affiliate) tại Tài khoản của tôi.', 'lx-landing'),
+        ];
+        $woo_pro_fields[] = [
+            'key'               => 'field_lx_aff_commission_rate',
+            'label'             => __('Affiliate: Tỷ lệ hoa hồng (%)', 'lx-landing'),
+            'name'              => 'lx_aff_commission_rate',
+            'type'              => 'number',
+            'min'               => 0,
+            'max'               => 100,
+            'default_value'     => 0,
+            'instructions'      => __('Nhập phần trăm hoa hồng mặc định cho người giới thiệu khi có đơn hàng/nạp tiền thành công (ví dụ: 10).', 'lx-landing'),
+            'conditional_logic' => [[['field' => 'field_lx_aff_enable', 'operator' => '==', 'value' => '1']]],
+        ];
+    }
+
+    if (lx_kit_is_module_enabled('woo_support_tickets')) {
+        $woo_pro_fields[] = [
+            'key'           => 'field_lx_woo_enable_tickets',
+            'label'         => __('Ticket hỗ trợ khách hàng', 'lx-landing'),
+            'name'          => 'lx_woo_enable_tickets',
+            'type'          => 'true_false',
+            'ui'            => 1,
+            'ui_on_text'    => __('Bật', 'lx-landing'),
+            'ui_off_text'   => __('Tắt', 'lx-landing'),
+            'default_value' => 0,
+            'instructions'  => __('Kích hoạt hệ thống Ticket hỗ trợ khách hàng trong Tài khoản của tôi (My Account) và hộp thư Admin.', 'lx-landing'),
+        ];
+    }
+
+    if (lx_kit_is_module_enabled('woo_vn_enhance')) {
+        $woo_pro_fields[] = [
+            'key'           => 'field_lx_woo_vn_address_2level_enable',
+            'label'         => __('Địa chỉ cấp 2 Việt Nam (Tỉnh/TP - Xã/Phường)', 'lx-landing'),
+            'name'          => 'lx_woo_vn_address_2level_enable',
+            'type'          => 'true_false',
+            'ui'            => 1,
+            'ui_on_text'    => __('Bật', 'lx-landing'),
+            'ui_off_text'   => __('Tắt', 'lx-landing'),
+            'default_value' => 0,
+            'instructions'  => __('Tự động chuyển trường địa chỉ WooCommerce (Thanh toán & Sổ địa chỉ Tài khoản) sang dữ liệu hành chính cấp 2 mới của Việt Nam (Tỉnh/Thành phố → Xã/Phường → Địa chỉ cụ thể). Tương thích ngay với Flatsome, Elementor và mọi theme.', 'lx-landing'),
+        ];
+    }
+
+    if (!empty($woo_pro_fields)) {
+        lx_kit_register_field_group([
+            'key'        => 'group_lx_kit_woo_pro_features',
+            'title'      => __('3. Tính năng WooCommerce Mở rộng (Smart & Pro)', 'lx-landing'),
+            'menu_order' => 20,
+            'location'   => [[['param' => 'options_page', 'operator' => '==', 'value' => 'lx-kit-pro']]],
+            'fields'     => $woo_pro_fields,
+        ]);
+    }
 }
 
 // JS xử lý nút Đồng bộ Kiến thức Sản phẩm cho Giỏ hàng AI
