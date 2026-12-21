@@ -1,0 +1,3060 @@
+<?php
+/**
+ * LX Woo Admin Orders Command Center
+ *
+ * Làm mới toàn diện trang danh sách đơn hàng (admin.php?page=wc-orders):
+ * - Khu vực Báo cáo & Phân tích doanh thu trực quan (KPI cards, biểu đồ SVG theo ngày, top sản phẩm, thanh toán).
+ * - Nâng cấp cột hiển thị bảng đơn hàng (Sản phẩm, SĐT gọi/Zalo/Copy, Đổi trạng thái nhanh 1 chạm, Nguồn đơn, VAT).
+ * - Bộ lọc nâng cao (Khoảng ngày, Phương thức thanh toán, Đơn có VAT/Ghi chú/CF7) + Xuất CSV chuẩn Excel.
+ * - Drawer "Xem chi tiết nhanh" đa năng bên phải (Tổng quan, Sản phẩm & Tồn kho, Ghi chú, Lịch sử khách hàng, Nhật ký).
+ *
+ * @package Child_Theme
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+class LX_Admin_Orders_Dashboard
+{
+    /**
+     * Singleton instance.
+     *
+     * @var LX_Admin_Orders_Dashboard|null
+     */
+    private static $instance = null;
+
+    /**
+     * Per-request cache for customer order counts.
+     *
+     * @var array
+     */
+    private static $customer_count_cache = array();
+
+    /**
+     * Get singleton instance.
+     *
+     * @return LX_Admin_Orders_Dashboard
+     */
+    public static function get_instance()
+    {
+        if (self::$instance === null) {
+            self::$instance = new self();
+        }
+        return self::$instance;
+    }
+
+    /**
+     * Constructor: register admin hooks & AJAX handlers.
+     */
+    public function __construct()
+    {
+        if (!is_admin()) {
+            return;
+        }
+
+        // Assets & Report UI Mount
+        add_action('admin_enqueue_scripts', array($this, 'enqueue_assets'));
+        add_action('admin_footer', array($this, 'render_dashboard_and_drawer'));
+        add_action('admin_footer', array($this, 'render_edit_back_button'));
+        add_action('current_screen', array($this, 'maybe_mark_edit_order_seen'));
+        add_action('wp_ajax_lx_print_order', array($this, 'maybe_mark_print_order_seen'), 1);
+        add_filter('handle_bulk_actions-woocommerce_page_wc-orders', array($this, 'mark_bulk_orders_seen'), 5, 3);
+        add_filter('handle_bulk_actions-edit-shop_order', array($this, 'mark_bulk_orders_seen'), 5, 3);
+
+        // HPOS ListTable Columns & Default Hidden Columns
+        add_filter('woocommerce_shop_order_list_table_columns', array($this, 'customize_columns'), 999);
+        add_filter('manage_woocommerce_page_wc-orders_columns', array($this, 'customize_columns'), 999);
+        add_filter('manage_edit-shop_order_columns', array($this, 'customize_columns'), 999);
+        add_filter('woocommerce_shop_order_list_table_sortable_columns', array($this, 'customize_sortable_columns'), 999);
+        add_filter('manage_woocommerce_page_wc-orders_sortable_columns', array($this, 'customize_sortable_columns'), 999);
+        add_filter('manage_edit-shop_order_sortable_columns', array($this, 'customize_sortable_columns'), 999);
+        add_filter('default_hidden_columns', array($this, 'customize_default_hidden_columns'), 999, 2);
+
+        // Render Custom Columns & Enhance Built-in Order Number / Status / Date Columns
+        add_action('woocommerce_shop_order_list_table_custom_column', array($this, 'render_custom_column'), 10, 2);
+        add_action('manage_shop_order_posts_custom_column', array($this, 'render_legacy_custom_column'), 10, 2);
+        add_filter('woocommerce_admin_order_date_format', array($this, 'format_order_date_vn'));
+
+        // Extra Table Filters & Query Modifications
+        add_action('woocommerce_order_list_table_restrict_manage_orders', array($this, 'render_extra_filters'), 20, 2);
+        add_action('restrict_manage_posts', array($this, 'render_legacy_extra_filters'), 20);
+        add_filter('woocommerce_order_list_table_prepare_items_query_args', array($this, 'apply_hpos_query_filters'), 20);
+        add_filter('woocommerce_orders_table_query_clauses', array($this, 'apply_hpos_query_clauses'), 20, 3);
+
+        // AJAX Endpoints
+        add_action('wp_ajax_lx_orders_report_data', array($this, 'ajax_report_data'));
+        add_action('wp_ajax_lx_orders_quick_detail', array($this, 'ajax_quick_detail'));
+        add_action('wp_ajax_lx_orders_quick_status', array($this, 'ajax_quick_status'));
+        add_action('wp_ajax_lx_orders_quick_update_info', array($this, 'ajax_quick_update_info'));
+        add_action('wp_ajax_lx_orders_toggle_paid', array($this, 'ajax_toggle_paid'));
+        add_action('wp_ajax_lx_orders_search_customers', array($this, 'ajax_search_customers'));
+        add_action('wp_ajax_lx_orders_add_note', array($this, 'ajax_add_note'));
+        add_action('wp_ajax_lx_orders_export_csv', array($this, 'ajax_export_csv'));
+        add_action('wp_ajax_lx_orders_live_check', array($this, 'ajax_live_check'));
+        add_action('wp_ajax_lx_orders_mark_seen', array($this, 'ajax_mark_seen'));
+    }
+
+    /**
+     * Format order date column in Vietnamese standard dd/mm/YYYY.
+     *
+     * @param string $format Default format.
+     * @return string
+     */
+    public function format_order_date_vn($format)
+    {
+        return 'd/m/Y';
+    }
+
+    /**
+     * Safe HTML escape helper (UTF-8).
+     *
+     * @param mixed $value Input string.
+     * @return string
+     */
+    public static function esc($value)
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
+
+    /**
+     * Check if current admin screen is the Orders List screen (HPOS or legacy CPT).
+     *
+     * @return bool
+     */
+    private function is_orders_list_screen()
+    {
+        global $pagenow;
+
+        $page = isset($_GET['page']) ? sanitize_text_field(wp_unslash($_GET['page'])) : '';
+        $action = isset($_GET['action']) ? sanitize_text_field(wp_unslash($_GET['action'])) : '';
+
+        // HPOS orders list: admin.php?page=wc-orders (and not edit/new)
+        if ($pagenow === 'admin.php' && $page === 'wc-orders' && !in_array($action, array('edit', 'new'), true)) {
+            return true;
+        }
+
+        // Legacy CPT orders list: edit.php?post_type=shop_order
+        $post_type = isset($_GET['post_type']) ? sanitize_text_field(wp_unslash($_GET['post_type'])) : '';
+        if ($pagenow === 'edit.php' && $post_type === 'shop_order') {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Check if current admin screen is the Order Edit / New screen (HPOS or legacy CPT).
+     *
+     * @return bool
+     */
+    private function is_orders_edit_screen()
+    {
+        global $pagenow;
+
+        $page   = isset($_GET['page']) ? sanitize_text_field(wp_unslash($_GET['page'])) : '';
+        $action = isset($_GET['action']) ? sanitize_text_field(wp_unslash($_GET['action'])) : '';
+
+        if ($pagenow === 'admin.php' && $page === 'wc-orders' && in_array($action, array('edit', 'new'), true)) {
+            return true;
+        }
+
+        if ($pagenow === 'post.php' && $action === 'edit') {
+            $post_id = isset($_GET['post']) ? absint($_GET['post']) : 0;
+            if ($post_id && get_post_type($post_id) === 'shop_order') {
+                return true;
+            }
+        }
+
+        if ($pagenow === 'post-new.php') {
+            $post_type = isset($_GET['post_type']) ? sanitize_text_field(wp_unslash($_GET['post_type'])) : '';
+            if ($post_type === 'shop_order') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Render "Back to Orders List" button on Order Edit / New screen.
+     */
+    public function render_edit_back_button()
+    {
+        if (!$this->is_orders_edit_screen() || !current_user_can('edit_shop_orders')) {
+            return;
+        }
+
+        $back_url = $this->is_hpos_enabled()
+            ? admin_url('admin.php?page=wc-orders')
+            : admin_url('edit.php?post_type=shop_order');
+
+        $referer = wp_get_referer();
+        if ($referer && (strpos($referer, 'page=wc-orders') !== false || strpos($referer, 'post_type=shop_order') !== false) && strpos($referer, 'action=edit') === false && strpos($referer, 'action=new') === false) {
+            $back_url = $referer;
+        }
+        ?>
+        <style id="lx-ord-edit-back-css">
+            .lx-ord-edit-back-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                margin-left: 8px;
+                padding: 5px 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                background: #ffffff;
+                color: #0f2b48;
+                font-size: 12.5px;
+                font-weight: 600;
+                line-height: 1.4;
+                text-decoration: none;
+                vertical-align: middle;
+                position: relative;
+                top: -3px;
+                transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            }
+            .lx-ord-edit-back-btn:hover {
+                background: #f1f5f9;
+                border-color: #94a3b8;
+                color: #1D3F78;
+            }
+            .lx-ord-edit-back-btn .dashicons {
+                font-size: 15px;
+                width: 15px;
+                height: 15px;
+                line-height: 15px;
+                margin: 0;
+            }
+        </style>
+        <a href="<?php echo self::esc($back_url); ?>" id="lx-ord-edit-back-btn" class="lx-ord-edit-back-btn">
+            <span class="dashicons dashicons-arrow-left-alt2"></span>
+            <span><?php echo self::esc(__('Quay lại danh sách đơn hàng', 'lx-landing')); ?></span>
+        </a>
+        <script>
+        (function() {
+            var btn = document.getElementById('lx-ord-edit-back-btn');
+            var wrap = document.querySelector('#wpbody-content > .wrap');
+            if (!btn || !wrap) {
+                return;
+            }
+            var anchor = wrap.querySelector(':scope > a.page-title-action') || wrap.querySelector(':scope > h1.wp-heading-inline');
+            if (anchor && anchor.parentNode) {
+                anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+            }
+        })();
+        </script>
+        <?php
+    }
+
+    /**
+     * Enqueue admin CSS & JS only on Orders list screen.
+     */
+    public function enqueue_assets()
+    {
+        if (!$this->is_orders_list_screen() || !current_user_can('edit_shop_orders')) {
+            return;
+        }
+
+        $css_path = LX_KIT_PRO_PATH . 'assets/css/admin-orders.css';
+        $js_path  = LX_KIT_PRO_PATH . 'assets/js/admin/admin-orders.js';
+
+        $css_ver = file_exists($css_path) ? (string) filemtime($css_path) : '1.0.0';
+        $js_ver  = file_exists($js_path) ? (string) filemtime($js_path) : '1.0.0';
+
+        if (file_exists($css_path)) {
+            wp_enqueue_style('lx-admin-orders-font', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', array(), null);
+            wp_enqueue_style('lx-admin-orders', LX_KIT_PRO_URL . 'assets/css/admin-orders.css', array('lx-admin-orders-font'), $css_ver);
+        }
+
+        if (file_exists($js_path)) {
+            wp_enqueue_script('lx-admin-orders', LX_KIT_PRO_URL . 'assets/js/admin/admin-orders.js', array('jquery', 'selectWoo'), $js_ver, true);
+
+            $status_list = array();
+            foreach (wc_get_order_statuses() as $slug => $label) {
+                $clean_slug = strpos($slug, 'wc-') === 0 ? substr($slug, 3) : $slug;
+                $status_list[] = array(
+                    'slug'  => $clean_slug,
+                    'label' => $label,
+                );
+            }
+
+            $snapshot = $this->get_latest_order_snapshot_meta();
+
+            wp_localize_script('lx-admin-orders', 'lxOrdersConfig', array(
+                'ajaxUrl'           => admin_url('admin-ajax.php'),
+                'nonce'             => wp_create_nonce('lx_orders_dashboard_nonce'),
+                'statuses'          => $status_list,
+                'hasInvoice'        => function_exists('lx_is_order_invoice_enabled') ? lx_is_order_invoice_enabled() : false,
+                'currency'          => html_entity_decode(wp_strip_all_tags(get_woocommerce_currency_symbol()), ENT_QUOTES, 'UTF-8'),
+                'searchHint'        => __('Tìm theo mã đơn, tên khách, SĐT, email, sản phẩm...', 'lx-landing'),
+                'liveCheckInterval' => 10000,
+                'initialSnapshot'   => $snapshot,
+                'unreadCount'       => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+                'exportBase'        => add_query_arg(array(
+                    'action'   => 'lx_orders_export_csv',
+                    'security' => wp_create_nonce('lx_orders_dashboard_nonce'),
+                ), admin_url('admin-ajax.php')),
+                'i18n'              => array(
+                    'loading'         => __('Đang tải dữ liệu...', 'lx-landing'),
+                    'errorGeneric'    => __('Có lỗi xảy ra, vui lòng thử lại.', 'lx-landing'),
+                    'statusUpdated'   => __('Đã cập nhật trạng thái đơn hàng.', 'lx-landing'),
+                    'noteAdded'       => __('Đã thêm ghi chú vào đơn hàng.', 'lx-landing'),
+                    'copied'          => __('Đã sao chép vào bộ nhớ tạm.', 'lx-landing'),
+                    'emptyNote'       => __('Vui lòng nhập nội dung ghi chú.', 'lx-landing'),
+                    'noOrders'        => __('Không có đơn hàng nào trong kỳ báo cáo.', 'lx-landing'),
+                    'liveActive'      => __('Live 10s', 'lx-landing'),
+                    'livePaused'      => __('Tạm dừng', 'lx-landing'),
+                    'refreshed'       => __('Đã làm mới danh sách đơn hàng.', 'lx-landing'),
+                    'newOrderSingular'=> __('Có đơn hàng mới', 'lx-landing'),
+                    'newOrdersMulti'  => __('Có đơn hàng mới vừa về', 'lx-landing'),
+                ),
+            ));
+        }
+    }
+
+    /**
+     * Customize order list table columns.
+     *
+     * @param array $columns Existing columns.
+     * @return array
+     */
+    public function customize_columns($columns)
+    {
+        $new_columns = array();
+
+        if (isset($columns['cb'])) {
+            $new_columns['cb'] = $columns['cb'];
+        }
+
+        $new_columns['lx_order_number']  = __('Đơn hàng', 'lx-landing');
+        $new_columns['lx_customer']      = __('Khách & Giao nhận', 'lx-landing');
+        $new_columns['order_status']     = __('Trạng thái', 'lx-landing');
+        $new_columns['lx_order_summary'] = __('Sản phẩm & Tổng tiền', 'lx-landing');
+
+        // Preserve any 3rd-party columns before actions, except replaced/redundant ones.
+        $skip = array('cb', 'order_number', 'lx_order_number', 'order_date', 'order_status', 'order_total', 'wc_actions', 'lx_actions', 'lx_order_items', 'lx_order_summary', 'billing_address', 'shipping_address');
+        foreach ($columns as $key => $label) {
+            if (!in_array($key, $skip, true) && !isset($new_columns[$key])) {
+                $new_columns[$key] = $label;
+            }
+        }
+
+        // Always place Quick Actions as the last visible column
+        $new_columns['lx_actions'] = __('Thao tác', 'lx-landing');
+
+        // Keep hidden-by-default WC columns available in Screen Options.
+        if (isset($columns['billing_address'])) {
+            $new_columns['billing_address'] = $columns['billing_address'];
+        }
+        if (isset($columns['shipping_address'])) {
+            $new_columns['shipping_address'] = $columns['shipping_address'];
+        }
+
+        return $new_columns;
+    }
+
+    /**
+     * Unhide action column by default and hide redundant raw address / origin columns.
+     *
+     * @param array     $hidden Hidden column IDs.
+     * @param WP_Screen $screen Current screen object.
+     * @return array
+     */
+    public function customize_default_hidden_columns($hidden, $screen)
+    {
+        if (!$screen || !isset($screen->id)) {
+            return $hidden;
+        }
+
+        $target_screens = array('woocommerce_page_wc-orders', 'edit-shop_order');
+        if (function_exists('wc_get_page_screen_id')) {
+            $target_screens[] = wc_get_page_screen_id('shop-order');
+        }
+
+        if (!in_array($screen->id, $target_screens, true)) {
+            return $hidden;
+        }
+
+        $hidden = array_diff($hidden, array('wc_actions', 'lx_actions', 'lx_customer', 'lx_order_summary', 'lx_order_number'));
+        foreach (array('billing_address', 'shipping_address', 'origin') as $redundant) {
+            if (!in_array($redundant, $hidden, true)) {
+                $hidden[] = $redundant;
+            }
+        }
+
+        return array_values($hidden);
+    }
+
+    /**
+     * Legacy CPT column hook wrapper.
+     *
+     * @param string $column_name Column key.
+     * @param int    $post_id     Order post ID.
+     */
+    public function render_legacy_custom_column($column_name, $post_id)
+    {
+        $order = wc_get_order($post_id);
+        if ($order) {
+            $this->render_custom_column($column_name, $order);
+        }
+    }
+
+    /**
+     * Render custom columns on HPOS/Legacy Orders table.
+     *
+     * @param string   $column_name Column key.
+     * @param WC_Order $order       Order instance.
+     */
+    public function render_custom_column($column_name, $order)
+    {
+        if (!$order || !($order instanceof WC_Order)) {
+            return;
+        }
+
+        switch ($column_name) {
+            case 'lx_order_number':
+                $this->render_order_number_column($order);
+                break;
+
+            case 'lx_customer':
+                $this->render_customer_contact_column($order);
+                break;
+
+            case 'lx_order_summary':
+                $this->render_order_summary_column($order);
+                break;
+
+            case 'lx_actions':
+                $this->render_actions_column($order);
+                break;
+        }
+    }
+
+    /**
+     * Keep Order Number column sortable by ID even without native edit link.
+     *
+     * @param array $columns Sortable columns.
+     * @return array
+     */
+    public function customize_sortable_columns($columns)
+    {
+        if (!is_array($columns)) {
+            $columns = array();
+        }
+        $columns['lx_order_number'] = 'ID';
+        return $columns;
+    }
+
+    /**
+     * Render plain non-clickable Order Number + Customer Name cell (prevents accidental row click navigation).
+     *
+     * @param WC_Order $order Order object.
+     */
+    private function render_order_number_column(WC_Order $order)
+    {
+        $buyer = trim((string) $order->get_formatted_billing_full_name());
+        if ($buyer === '' && $order->get_billing_company()) {
+            $buyer = trim((string) $order->get_billing_company());
+        }
+        if ($buyer === '' && $order->get_customer_id()) {
+            $user = get_user_by('id', $order->get_customer_id());
+            if ($user) {
+                $buyer = (string) $user->display_name;
+            }
+        }
+        $buyer = apply_filters('woocommerce_admin_order_buyer_name', $buyer, $order);
+        $is_unseen = function_exists('lx_is_order_unseen') && lx_is_order_unseen($order);
+        ?>
+        <div class="lx-ord-number-cell no-link<?php echo $is_unseen ? ' is-unseen' : ''; ?>" data-order-id="<?php echo self::esc($order->get_id()); ?>" data-unseen="<?php echo $is_unseen ? '1' : '0'; ?>">
+            <?php if ($is_unseen) : ?>
+                <span class="lx-ord-unseen-badge" title="<?php echo self::esc(__('Đơn hàng mới chưa xem', 'lx-landing')); ?>">
+                    <span class="lx-ord-unseen-dot"></span><?php echo self::esc(__('Mới', 'lx-landing')); ?>
+                </span>
+            <?php endif; ?>
+            <strong class="lx-ord-number-text no-link">#<?php echo self::esc($order->get_order_number()); ?> <?php echo self::esc($buyer); ?></strong>
+        </div>
+        <?php
+    }
+
+    /**
+     * Render Contact, Badges, Payment, Address Summary, and Customer Note column.
+     *
+     * @param WC_Order $order Order object.
+     */
+    private function render_customer_contact_column(WC_Order $order)
+    {
+        $order_id  = $order->get_id();
+        $phone     = trim((string) $order->get_billing_phone());
+        $is_cf7    = ($order->get_created_via() === 'contact_form_7');
+        $is_quote  = ($order->get_created_via() === 'quote_form' || $order->get_meta('_lx_is_quote_order') === 'yes');
+
+        $pay_title = trim((string) $order->get_payment_method_title());
+        if ($pay_title === '') {
+            if ($is_quote) {
+                $pay_title = __('Form báo giá', 'lx-landing');
+            } else {
+                $pay_title = $is_cf7
+                    ? __('Form CF7', 'lx-landing')
+                    : __('Chưa chọn TT', 'lx-landing');
+            }
+        }
+
+        // Capture native WooCommerce Order Attribution "Origin" column output
+        ob_start();
+        if ($this->is_hpos_enabled()) {
+            $screen_id = function_exists('wc_get_page_screen_id') ? wc_get_page_screen_id('shop-order') : 'woocommerce_page_wc-orders';
+            do_action('manage_' . $screen_id . '_custom_column', 'origin', $order);
+        } else {
+            do_action('manage_shop_order_posts_custom_column', 'origin', $order_id);
+        }
+        $origin_label = trim(wp_strip_all_tags(ob_get_clean()));
+        $unknown_labels = array('', 'Unknown', __('Unknown', 'woocommerce'), 'Không hiểu', 'Không rõ');
+        if (in_array($origin_label, $unknown_labels, true)) {
+            $deposit_source = trim((string) $order->get_meta('_lx_deposit_source'));
+            if ($deposit_source !== '') {
+                $origin_label = $deposit_source;
+            } elseif ($is_quote) {
+                $origin_label = __('Form báo giá', 'lx-landing');
+            } elseif ($order->get_created_via() === 'my_account_wallet' || $order->get_meta('_is_wallet_deposit') === 'yes' || $order->get_meta('_is_wallet_withdrawal') === 'yes') {
+                $origin_label = __('Trang cá nhân', 'lx-landing');
+            } else {
+                $origin_label = 'N/A';
+            }
+        }
+
+        $addr_parts = array_filter(array(
+            trim((string) ($order->get_shipping_address_1() ? $order->get_shipping_address_1() : $order->get_billing_address_1())),
+            trim((string) ($order->get_shipping_city() ? $order->get_shipping_city() : $order->get_billing_city())),
+            trim((string) ($order->get_shipping_state() ? $order->get_shipping_state() : $order->get_billing_state())),
+        ));
+        $compact_address = !empty($addr_parts) ? implode(', ', $addr_parts) : '';
+        ?>
+        <div class="lx-ord-payship-cell" data-order-id="<?php echo self::esc($order_id); ?>">
+            <div class="lx-ord-info-row lx-ord-contact-line">
+                <span class="lx-ord-info-label"><?php echo self::esc(__('SĐT:', 'lx-landing')); ?></span>
+                <span class="lx-ord-info-values">
+                <?php if ($phone !== '') :
+                    $phone_clean = preg_replace('/[^0-9]/', '', $phone);
+                    $zalo_phone  = function_exists('lx_woo_format_zalo_phone') ? lx_woo_format_zalo_phone($phone) : $phone_clean;
+                    $carrier     = (string) $order->get_meta('_lx_phone_carrier');
+                    if ($carrier === '' && function_exists('lx_woo_detect_vn_carrier')) {
+                        $carrier = lx_woo_detect_vn_carrier($phone);
+                    }
+                    $lead_quality = (string) $order->get_meta('_lx_lead_quality');
+                    $lead_label   = (string) $order->get_meta('_lx_lead_label');
+                    $lead_score   = (string) $order->get_meta('_lx_lead_score');
+                    $lead_reasons = (string) $order->get_meta('_lx_lead_reasons');
+                ?>
+                    <a href="tel:<?php echo self::esc($phone_clean); ?>" class="lx-ord-phone-link" title="<?php echo self::esc(__('Gọi cho khách hàng', 'lx-landing')); ?>">
+                        <?php echo self::esc($phone); ?>
+                    </a>
+                    <?php if ($carrier !== '') : ?>
+                        <span class="lx-ord-carrier-tag"><?php echo self::esc($carrier); ?></span>
+                    <?php endif; ?>
+                    <button type="button" class="lx-ord-micro-action lx-copy-text-btn" data-copy="<?php echo self::esc($phone); ?>" title="<?php echo self::esc(__('Copy SĐT', 'lx-landing')); ?>">
+                        <span class="dashicons dashicons-admin-page"></span>
+                    </button>
+                    <?php if (strlen($zalo_phone) >= 9) : ?>
+                        <a href="https://zalo.me/<?php echo self::esc($zalo_phone); ?>" target="_blank" rel="noopener noreferrer" class="lx-ord-zalo-link" title="<?php echo self::esc(__('Nhắn Zalo', 'lx-landing')); ?>">Zalo</a>
+                    <?php endif; ?>
+                    <?php if ($lead_label !== '') :
+                        $lead_cls   = ($lead_quality === 'trusted') ? 'is-trusted' : (($lead_quality === 'suspect') ? 'is-suspect' : 'is-clean');
+                        $lead_title = __('Điểm Lead:', 'lx-landing') . ' ' . $lead_score . '/100' . ($lead_reasons !== '' ? ' — ' . $lead_reasons : '');
+                    ?>
+                        <span class="lx-ord-lead-badge <?php echo self::esc($lead_cls); ?>" title="<?php echo self::esc($lead_title); ?>">
+                            <?php echo self::esc($lead_label); ?>
+                        </span>
+                    <?php endif; ?>
+                <?php else : ?>
+                    <span class="lx-ord-muted"><?php echo self::esc(__('Không có SĐT', 'lx-landing')); ?></span>
+                <?php endif; ?>
+                </span>
+            </div>
+
+            <div class="lx-ord-info-row lx-ord-meta-line">
+                <span class="lx-ord-info-label"><?php echo self::esc(__('Thanh toán:', 'lx-landing')); ?></span>
+                <span class="lx-ord-pay-method"><?php echo self::esc($pay_title); ?></span>
+            </div>
+
+            <?php if ($compact_address !== '') : ?>
+                <div class="lx-ord-info-row">
+                    <span class="lx-ord-info-label"><?php echo self::esc(__('Địa chỉ:', 'lx-landing')); ?></span>
+                    <span class="lx-ord-addr-line" title="<?php echo self::esc($compact_address); ?>">
+                        <?php echo self::esc($compact_address); ?>
+                    </span>
+                </div>
+            <?php endif; ?>
+
+            <div class="lx-ord-info-row">
+                <span class="lx-ord-info-label"><?php echo self::esc(__('Nguồn:', 'lx-landing')); ?></span>
+                <span class="<?php echo $origin_label === 'N/A' ? 'lx-ord-muted' : 'lx-ord-pay-method'; ?>"><?php echo self::esc($origin_label); ?></span>
+            </div>
+
+            <?php
+            $dt         = $order->get_date_created();
+            $time_human = '';
+            $time_full  = '';
+            if ($dt) {
+                $tz        = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+                $ts        = $dt->getTimestamp();
+                $now_ts    = time();
+                $diff      = $now_ts - $ts;
+                $time_full = $dt->setTimezone($tz)->format('H:i · d/m/Y');
+                if ($diff >= 0 && $diff < DAY_IN_SECONDS) {
+                    $time_human = human_time_diff($ts, $now_ts) . ' ' . __('trước', 'lx-landing');
+                } else {
+                    $time_human = $time_full;
+                }
+            }
+            if ($time_human !== '') :
+            ?>
+                <div class="lx-ord-info-row">
+                    <span class="lx-ord-info-label"><?php echo self::esc(__('Thời gian:', 'lx-landing')); ?></span>
+                    <span class="lx-ord-time-val" title="<?php echo self::esc($time_full); ?>">
+                        <?php echo self::esc($time_human); ?>
+                        <?php if ($time_human !== $time_full) : ?>
+                            <span class="lx-ord-muted">(<?php echo self::esc($time_full); ?>)</span>
+                        <?php endif; ?>
+                    </span>
+                </div>
+            <?php endif; ?>
+        </div>
+        <?php
+    }
+
+    /**
+     * Render Products List, Pricing Breakdown & Order Total column (replaces old order_total).
+     *
+     * @param WC_Order $order Order object.
+     */
+    private function render_order_summary_column(WC_Order $order)
+    {
+        $items          = $order->get_items();
+        $subtotal       = (float) $order->get_subtotal();
+        $shipping_total = (float) $order->get_shipping_total();
+        $discount_total = (float) $order->get_discount_total();
+        $total          = (float) $order->get_total();
+        ?>
+        <div class="lx-ord-summary-cell">
+            <?php if (!empty($items)) : ?>
+                <div class="lx-ord-sum-items">
+                    <?php foreach ($items as $item) :
+                        if (!($item instanceof WC_Order_Item_Product)) {
+                            continue;
+                        }
+                        $qty        = max(1, (int) $item->get_quantity());
+                        $line_total = (float) $item->get_total();
+                        $unit_price = $qty > 0 ? ((float) $item->get_subtotal() / $qty) : 0.0;
+                        $item_name  = html_entity_decode((string) $item->get_name(), ENT_QUOTES, 'UTF-8');
+                    ?>
+                        <div class="lx-ord-sum-item">
+                            <span class="lx-ord-sum-name" title="<?php echo self::esc($item_name); ?>">
+                                <?php echo self::esc($item_name); ?>
+                            </span>
+                            <span class="lx-ord-sum-calc">
+                                <span class="lx-ord-sum-formula"><?php echo self::esc($this->format_money_plain($unit_price)); ?> &times; <?php echo (int) $qty; ?></span>
+                                <strong class="lx-ord-sum-line-total"><?php echo self::esc($this->format_money_plain($line_total)); ?></strong>
+                            </span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else : ?>
+                <?php
+                $is_wallet_wd  = ($order->get_meta('_is_wallet_withdrawal') === 'yes');
+                $is_wallet_dep = ($order->get_meta('_is_wallet_deposit') === 'yes');
+                if ($is_wallet_wd) :
+                    $net_amount = $order->get_meta('_lx_withdraw_net_amount');
+                    $fee_pct    = $order->get_meta('_lx_withdraw_fee_pct');
+                    $fee_amount = $order->get_meta('_lx_withdraw_fee_amount');
+                ?>
+                    <div class="lx-ord-sum-item">
+                        <span class="lx-ord-sum-name"><?php echo self::esc(__('Rút tiền từ Ví điện tử', 'lx-landing')); ?></span>
+                    </div>
+                    <?php if ($net_amount !== '' && $net_amount !== null) : ?>
+                        <div class="lx-ord-sum-meta" style="color: #b91c1c; font-weight: 600;">
+                            <?php echo self::esc(__('Cần thanh toán:', 'lx-landing') . ' ' . $this->format_money_plain((float) $net_amount)); ?>
+                            <?php if ($fee_pct !== '' && $fee_amount !== '') : ?>
+                                <span class="lx-ord-muted">(<?php echo self::esc(__('Chiết khấu', 'lx-landing') . ' ' . intval($fee_pct) . '%: ' . $this->format_money_plain((float) $fee_amount)); ?>)</span>
+                            <?php endif; ?>
+                        </div>
+                    <?php elseif (trim((string) $order->get_customer_note()) !== '') : ?>
+                        <div class="lx-ord-sum-meta"><?php echo self::esc(trim((string) $order->get_customer_note())); ?></div>
+                    <?php endif; ?>
+                <?php elseif ($is_wallet_dep) : ?>
+                    <div class="lx-ord-sum-item">
+                        <span class="lx-ord-sum-name"><?php echo self::esc(__('Nạp tiền vào Ví điện tử', 'lx-landing')); ?></span>
+                    </div>
+                    <?php $tf_code = trim((string) $order->get_meta('_lx_wallet_transfer_code')); ?>
+                    <?php if ($tf_code !== '') : ?>
+                        <div class="lx-ord-sum-meta"><?php echo self::esc(__('Nội dung CK:', 'lx-landing') . ' ' . $tf_code); ?></div>
+                    <?php endif; ?>
+                <?php else : ?>
+                    <div class="lx-ord-muted"><?php echo self::esc(__('Đơn không có dòng sản phẩm', 'lx-landing')); ?></div>
+                <?php endif; ?>
+            <?php endif; ?>
+
+            <div class="lx-ord-sum-footer">
+                <?php if ($shipping_total > 0 || $discount_total > 0 || count($items) > 1) : ?>
+                    <div class="lx-ord-sum-meta">
+                        <span><?php echo self::esc(__('Tạm tính:', 'lx-landing')); ?> <?php echo self::esc($this->format_money_plain($subtotal)); ?></span>
+                        <?php if ($shipping_total > 0) : ?>
+                            <span>&middot; <?php echo self::esc(__('Ship:', 'lx-landing')); ?> <?php echo self::esc($this->format_money_plain($shipping_total)); ?></span>
+                        <?php endif; ?>
+                        <?php if ($discount_total > 0) : ?>
+                            <span class="is-discount">&middot; <?php echo self::esc(__('Giảm:', 'lx-landing')); ?> -<?php echo self::esc($this->format_money_plain($discount_total)); ?></span>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                <div class="lx-ord-sum-total-row">
+                    <span class="lx-ord-sum-total-label"><?php echo self::esc(__('Tổng:', 'lx-landing')); ?></span>
+                    <strong class="lx-ord-sum-total-val"><?php echo self::esc($this->format_money_plain($total)); ?></strong>
+                </div>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * Render rich Quick Actions column.
+     *
+     * @param WC_Order $order Order object.
+     */
+    private function render_actions_column(WC_Order $order)
+    {
+        $order_id     = $order->get_id();
+        $edit_url     = $order->get_edit_order_url();
+        $has_invoice  = function_exists('lx_is_order_invoice_enabled') && lx_is_order_invoice_enabled();
+        $print_url    = $has_invoice
+            ? wp_nonce_url(admin_url('admin-ajax.php?action=lx_print_order&order_id=' . $order_id . '&format=print'), 'lx_print_order_' . $order_id, 'security')
+            : '';
+
+        $copy_summary = $this->build_order_copy_text($order);
+        $is_paid      = $order->is_paid();
+        $is_unseen    = function_exists('lx_is_order_unseen') && lx_is_order_unseen($order);
+        ?>
+        <div class="lx-ord-actions-cell"
+            data-order-id="<?php echo self::esc($order_id); ?>"
+            data-unseen="<?php echo $is_unseen ? '1' : '0'; ?>"
+            data-copy="<?php echo self::esc($copy_summary); ?>"
+            data-print-url="<?php echo self::esc($print_url); ?>"
+            data-edit-url="<?php echo self::esc($edit_url); ?>"
+            data-paid="<?php echo $is_paid ? '1' : '0'; ?>">
+            <button type="button" class="lx-ord-icon-single lx-ord-icon-eye lx-btn-quick-detail" data-order-id="<?php echo self::esc($order_id); ?>" title="<?php echo self::esc(__('Xem nhanh chi tiết đơn hàng', 'lx-landing')); ?>" aria-label="<?php echo self::esc(__('Xem nhanh chi tiết đơn hàng', 'lx-landing')); ?>">
+                <span class="dashicons dashicons-visibility"></span>
+            </button>
+
+            <button type="button" class="lx-ord-icon-single lx-btn-more-actions" data-order-id="<?php echo self::esc($order_id); ?>" title="<?php echo self::esc(__('Thao tác khác (In, Copy, Ghi chú, Thanh toán, Sửa)', 'lx-landing')); ?>" aria-label="<?php echo self::esc(__('Thao tác khác', 'lx-landing')); ?>">
+                <span class="dashicons dashicons-ellipsis"></span>
+            </button>
+        </div>
+        <?php
+    }
+
+    /**
+     * Get the recommended next workflow status for 1-click advance.
+     *
+     * @param string $current_status Current order status without wc-.
+     * @return array|null
+     */
+    private function get_next_status_action($current_status)
+    {
+        $statuses = wc_get_order_statuses();
+        $has_delivering = isset($statuses['wc-delivering']);
+
+        if (in_array($current_status, array('pending', 'on-hold'), true)) {
+            return array(
+                'status' => 'processing',
+                'label'  => __('Xác nhận', 'lx-landing'),
+                'title'  => __('Chuyển sang Đang xử lý', 'lx-landing'),
+                'icon'   => 'dashicons-yes',
+            );
+        }
+
+        if ($current_status === 'processing') {
+            if ($has_delivering) {
+                return array(
+                    'status' => 'delivering',
+                    'label'  => __('Giao hàng', 'lx-landing'),
+                    'title'  => __('Chuyển sang Đang giao hàng', 'lx-landing'),
+                    'icon'   => 'dashicons-car',
+                );
+            }
+            return array(
+                'status' => 'completed',
+                'label'  => __('Hoàn tất', 'lx-landing'),
+                'title'  => __('Chuyển sang Hoàn thành', 'lx-landing'),
+                'icon'   => 'dashicons-yes-alt',
+            );
+        }
+
+        if ($current_status === 'delivering') {
+            return array(
+                'status' => 'completed',
+                'label'  => __('Hoàn tất', 'lx-landing'),
+                'title'  => __('Chuyển sang Hoàn thành', 'lx-landing'),
+                'icon'   => 'dashicons-yes-alt',
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * Build a clean plain-text shipping summary for 1-click copy.
+     *
+     * @param WC_Order $order Order object.
+     * @return string
+     */
+    private function build_order_copy_text(WC_Order $order)
+    {
+        $name = trim($order->get_formatted_shipping_full_name());
+        if ($name === '') {
+            $name = trim($order->get_formatted_billing_full_name());
+        }
+        if ($name === '') {
+            $name = __('Khách vãng lai', 'lx-landing');
+        }
+
+        $phone = $order->get_shipping_phone() ? $order->get_shipping_phone() : $order->get_billing_phone();
+        $addr  = wp_strip_all_tags(str_replace(array('<br/>', '<br />', '<br>'), ', ', $order->get_formatted_shipping_address()));
+        if (trim($addr) === '') {
+            $addr = wp_strip_all_tags(str_replace(array('<br/>', '<br />', '<br>'), ', ', $order->get_formatted_billing_address()));
+        }
+
+        $item_lines = array();
+        foreach ($order->get_items() as $item) {
+            $item_lines[] = '- ' . $item->get_name() . ' x' . $item->get_quantity();
+        }
+
+        $total_plain = html_entity_decode(wp_strip_all_tags(wc_price($order->get_total(), array('currency' => $order->get_currency()))), ENT_QUOTES, 'UTF-8');
+        $pay_title   = $order->get_payment_method_title() ? $order->get_payment_method_title() : __('Chưa xác định', 'lx-landing');
+
+        $lines = array(
+            __('Đơn hàng #', 'lx-landing') . $order->get_order_number(),
+            __('Khách:', 'lx-landing') . ' ' . $name . ($phone ? ' - ' . $phone : ''),
+            __('Địa chỉ:', 'lx-landing') . ' ' . ($addr ? $addr : __('Chưa có', 'lx-landing')),
+            __('Sản phẩm:', 'lx-landing'),
+            implode("\n", $item_lines),
+            __('Tổng tiền:', 'lx-landing') . ' ' . $total_plain . ' (' . $pay_title . ')',
+        );
+
+        $note = trim((string) $order->get_customer_note());
+        if ($note !== '') {
+            $lines[] = __('Ghi chú:', 'lx-landing') . ' ' . $note;
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Render extra filter controls in HPOS ListTable tablenav.
+     *
+     * @param string $order_type Order type.
+     * @param string $which      'top' or 'bottom'.
+     */
+    public function render_extra_filters($order_type, $which = 'top')
+    {
+        if ($order_type !== 'shop_order' || $which !== 'top') {
+            return;
+        }
+
+        $this->render_filter_inputs();
+    }
+
+    /**
+     * Render extra filter controls for legacy edit.php?post_type=shop_order.
+     *
+     * @param string $post_type Post type.
+     */
+    public function render_legacy_extra_filters($post_type)
+    {
+        if ($post_type !== 'shop_order') {
+            return;
+        }
+
+        $this->render_filter_inputs();
+    }
+
+    /**
+     * Output custom filter controls (Payment Method, Special Tags, Date From/To, Reset).
+     */
+    private function render_filter_inputs()
+    {
+        $selected_cust    = isset($_GET['lx_customer_key']) ? sanitize_text_field(wp_unslash($_GET['lx_customer_key'])) : '';
+        $selected_pay     = isset($_GET['lx_payment_method']) ? sanitize_text_field(wp_unslash($_GET['lx_payment_method'])) : '';
+        $selected_special = isset($_GET['lx_special_filter']) ? sanitize_key(wp_unslash($_GET['lx_special_filter'])) : '';
+        $date_from        = isset($_GET['lx_date_from']) ? sanitize_text_field(wp_unslash($_GET['lx_date_from'])) : '';
+        $date_to          = isset($_GET['lx_date_to']) ? sanitize_text_field(wp_unslash($_GET['lx_date_to'])) : '';
+
+        $cust_label = $selected_cust !== '' ? $this->resolve_customer_key_label($selected_cust) : '';
+
+        $gateways = array();
+        if (function_exists('WC') && WC()->payment_gateways) {
+            foreach (WC()->payment_gateways->payment_gateways() as $gw) {
+                $gateways[$gw->id] = $gw->get_title() ? $gw->get_title() : $gw->id;
+            }
+        }
+        ?>
+        <select name="lx_customer_key" id="lx-customer-smart-filter" class="lx-ord-customer-select" data-placeholder="<?php echo self::esc(__('Tìm khách (Tên, SĐT, Email)...', 'lx-landing')); ?>">
+            <?php if ($selected_cust !== '' && $cust_label !== '') : ?>
+                <option value="<?php echo self::esc($selected_cust); ?>" selected="selected"><?php echo self::esc($cust_label); ?></option>
+            <?php endif; ?>
+        </select>
+
+        <select name="lx_payment_method" id="lx-filter-payment" class="lx-ord-filter-select">
+            <option value=""><?php echo self::esc(__('Tất cả thanh toán', 'lx-landing')); ?></option>
+            <?php foreach ($gateways as $gw_id => $gw_title) : ?>
+                <option value="<?php echo self::esc($gw_id); ?>" <?php selected($selected_pay, $gw_id); ?>>
+                    <?php echo self::esc($gw_title); ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+
+        <select name="lx_special_filter" id="lx-filter-special" class="lx-ord-filter-select">
+            <option value=""><?php echo self::esc(__('Lọc nâng cao', 'lx-landing')); ?></option>
+            <option value="has_vat" <?php selected($selected_special, 'has_vat'); ?>><?php echo self::esc(__('Có yêu cầu hóa đơn VAT', 'lx-landing')); ?></option>
+            <option value="has_note" <?php selected($selected_special, 'has_note'); ?>><?php echo self::esc(__('Có ghi chú khách hàng', 'lx-landing')); ?></option>
+            <option value="from_cf7" <?php selected($selected_special, 'from_cf7'); ?>><?php echo self::esc(__('Đơn từ Contact Form 7', 'lx-landing')); ?></option>
+        </select>
+
+        <span class="lx-ord-date-range-wrap" title="<?php echo self::esc(__('Lọc theo khoảng ngày tạo đơn', 'lx-landing')); ?>">
+            <input type="date" name="lx_date_from" value="<?php echo self::esc($date_from); ?>" class="lx-ord-date-input" aria-label="<?php echo self::esc(__('Từ ngày', 'lx-landing')); ?>">
+            <span class="lx-ord-date-sep">&rarr;</span>
+            <input type="date" name="lx_date_to" value="<?php echo self::esc($date_to); ?>" class="lx-ord-date-input" aria-label="<?php echo self::esc(__('Đến ngày', 'lx-landing')); ?>">
+        </span>
+
+        <?php
+        $has_custom_filter = ($selected_cust !== '' || $selected_pay !== '' || $selected_special !== '' || $date_from !== '' || $date_to !== '' || !empty($_GET['s']) || !empty($_GET['m']) || !empty($_GET['status']));
+        if ($has_custom_filter) :
+            $reset_url = admin_url('admin.php?page=wc-orders');
+        ?>
+            <a href="<?php echo self::esc($reset_url); ?>" class="lx-ord-reset-btn" title="<?php echo self::esc(__('Xóa tất cả bộ lọc', 'lx-landing')); ?>">
+                <span class="dashicons dashicons-no-alt"></span>
+                <span><?php echo self::esc(__('Xóa lọc', 'lx-landing')); ?></span>
+            </a>
+        <?php endif;
+    }
+
+    /**
+     * Resolve human-readable label for selected lx_customer_key filter.
+     *
+     * @param string $key Encoded key (u:|p:|e:|n:).
+     * @return string
+     */
+    private function resolve_customer_key_label($key)
+    {
+        if (strpos($key, 'u:') === 0) {
+            $uid  = absint(substr($key, 2));
+            $user = $uid ? get_user_by('id', $uid) : false;
+            if ($user) {
+                return trim($user->display_name) . ' (' . $user->user_email . ')';
+            }
+            return __('Khách hàng #', 'lx-landing') . $uid;
+        }
+        if (strpos($key, 'p:') === 0) {
+            return __('SĐT: ', 'lx-landing') . substr($key, 2);
+        }
+        if (strpos($key, 'e:') === 0) {
+            return substr($key, 2);
+        }
+        if (strpos($key, 'n:') === 0) {
+            return substr($key, 2);
+        }
+        return $key;
+    }
+
+    /**
+     * Apply custom filters to HPOS wc_get_orders query args.
+     *
+     * @param array $query_args Query args passed to wc_get_orders.
+     * @return array
+     */
+    public function apply_hpos_query_filters($query_args)
+    {
+        $cust_key       = isset($_GET['lx_customer_key']) ? sanitize_text_field(wp_unslash($_GET['lx_customer_key'])) : '';
+        $pay_method     = isset($_GET['lx_payment_method']) ? sanitize_text_field(wp_unslash($_GET['lx_payment_method'])) : '';
+        $special_filter = isset($_GET['lx_special_filter']) ? sanitize_key(wp_unslash($_GET['lx_special_filter'])) : '';
+        $date_from      = isset($_GET['lx_date_from']) ? sanitize_text_field(wp_unslash($_GET['lx_date_from'])) : '';
+        $date_to        = isset($_GET['lx_date_to']) ? sanitize_text_field(wp_unslash($_GET['lx_date_to'])) : '';
+
+        if ($cust_key !== '') {
+            if (strpos($cust_key, 'u:') === 0) {
+                $uid = absint(substr($cust_key, 2));
+                if ($uid > 0) {
+                    $query_args['customer_id'] = $uid;
+                }
+            } elseif (strpos($cust_key, 'e:') === 0) {
+                $email = sanitize_email(substr($cust_key, 2));
+                if ($email !== '') {
+                    $query_args['billing_email'] = $email;
+                }
+            } elseif (strpos($cust_key, 'p:') === 0 || strpos($cust_key, 'n:') === 0) {
+                $query_args['lx_customer_key'] = $cust_key;
+            }
+        }
+
+        if ($pay_method !== '') {
+            $query_args['payment_method'] = $pay_method;
+        }
+
+        // Validate YYYY-MM-DD dates
+        $valid_from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_from) ? $date_from : '';
+        $valid_to   = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_to) ? $date_to : '';
+
+        if ($valid_from !== '' && $valid_to !== '') {
+            if ($valid_from > $valid_to) {
+                $tmp = $valid_from;
+                $valid_from = $valid_to;
+                $valid_to = $tmp;
+            }
+            $query_args['date_created'] = $valid_from . '...' . $valid_to;
+        } elseif ($valid_from !== '') {
+            $query_args['date_created'] = '>=' . $valid_from;
+        } elseif ($valid_to !== '') {
+            $query_args['date_created'] = '<=' . $valid_to;
+        }
+
+        if ($special_filter === 'from_cf7') {
+            $query_args['created_via'] = 'contact_form_7';
+        } elseif ($special_filter === 'has_vat') {
+            $meta_query = isset($query_args['meta_query']) && is_array($query_args['meta_query']) ? $query_args['meta_query'] : array();
+            $meta_query[] = array(
+                'relation' => 'OR',
+                array(
+                    'key'     => '_lx_billing_invoice_enable',
+                    'value'   => '1',
+                    'compare' => '=',
+                ),
+                array(
+                    'key'     => '_billing_lx_invoice_enable',
+                    'value'   => '1',
+                    'compare' => '=',
+                ),
+            );
+            $query_args['meta_query'] = $meta_query;
+        } elseif ($special_filter === 'has_note') {
+            $query_args['lx_has_customer_note'] = true;
+        }
+
+        return $query_args;
+    }
+
+    /**
+     * Filter HPOS SQL clauses for customer_note and phone/name customer key checks.
+     *
+     * @param array  $clauses    SQL clauses.
+     * @param object $query      OrdersTableQuery instance.
+     * @param array  $query_args Query args.
+     * @return array
+     */
+    public function apply_hpos_query_clauses($clauses, $query, $query_args)
+    {
+        global $wpdb;
+        $orders_table = $wpdb->prefix . 'wc_orders';
+        $addr_table   = $wpdb->prefix . 'wc_order_addresses';
+
+        if (!empty($query_args['lx_has_customer_note'])) {
+            $clauses['where'] .= " AND {$orders_table}.customer_note IS NOT NULL AND TRIM({$orders_table}.customer_note) <> ''";
+        }
+
+        if (!empty($query_args['lx_customer_key'])) {
+            $ckey = (string) $query_args['lx_customer_key'];
+            if (strpos($ckey, 'p:') === 0) {
+                $phone = substr($ckey, 2);
+                $clauses['where'] .= $wpdb->prepare(
+                    " AND EXISTS (SELECT 1 FROM {$addr_table} lx_a WHERE lx_a.order_id = {$orders_table}.id AND lx_a.address_type = 'billing' AND TRIM(lx_a.phone) = %s)",
+                    $phone
+                );
+            } elseif (strpos($ckey, 'n:') === 0) {
+                $name = substr($ckey, 2);
+                $clauses['where'] .= $wpdb->prepare(
+                    " AND EXISTS (SELECT 1 FROM {$addr_table} lx_a WHERE lx_a.order_id = {$orders_table}.id AND lx_a.address_type = 'billing' AND TRIM(CONCAT_WS(' ', NULLIF(TRIM(lx_a.first_name), ''), NULLIF(TRIM(lx_a.last_name), ''))) = %s)",
+                    $name
+                );
+            }
+        }
+
+        return $clauses;
+    }
+
+    /**
+     * Get cached order count for a customer (by customer_id, email, or phone).
+     *
+     * @param int    $customer_id Registered user ID.
+     * @param string $email       Billing email.
+     * @param string $phone       Billing phone.
+     * @return int
+     */
+    private function get_customer_orders_count($customer_id, $email, $phone)
+    {
+        $cache_key = $customer_id . '|' . strtolower($email) . '|' . preg_replace('/[^0-9]/', '', $phone);
+        if ($cache_key === '0||') {
+            return 1;
+        }
+        if (isset(self::$customer_count_cache[$cache_key])) {
+            return self::$customer_count_cache[$cache_key];
+        }
+
+        global $wpdb;
+        $count = 1;
+
+        if ($this->is_hpos_enabled()) {
+            $orders_table = $wpdb->prefix . 'wc_orders';
+            $addr_table   = $wpdb->prefix . 'wc_order_addresses';
+            $or_parts     = array();
+            $params       = array();
+
+            if ($customer_id > 0) {
+                $or_parts[] = 'o.customer_id = %d';
+                $params[]   = $customer_id;
+            }
+            if ($email !== '') {
+                $or_parts[] = 'o.billing_email = %s';
+                $params[]   = $email;
+            }
+            if ($phone !== '') {
+                $or_parts[] = 'a.phone = %s';
+                $params[]   = $phone;
+            }
+
+            if (!empty($or_parts)) {
+                $where_or = implode(' OR ', $or_parts);
+                $sql = "SELECT COUNT(DISTINCT o.id) FROM {$orders_table} o LEFT JOIN {$addr_table} a ON a.order_id = o.id AND a.address_type = 'billing' WHERE o.type = 'shop_order' AND o.status NOT IN ('trash', 'auto-draft', 'wc-checkout-draft') AND ({$where_or})";
+                $count = (int) $wpdb->get_var($wpdb->prepare($sql, $params));
+            }
+        } else {
+            if ($customer_id > 0) {
+                $count = count(wc_get_orders(array('customer_id' => $customer_id, 'limit' => 20, 'return' => 'ids')));
+            } elseif ($email !== '') {
+                $count = count(wc_get_orders(array('billing_email' => $email, 'limit' => 20, 'return' => 'ids')));
+            }
+        }
+
+        self::$customer_count_cache[$cache_key] = max(1, $count);
+        return self::$customer_count_cache[$cache_key];
+    }
+
+    /**
+     * Check whether HPOS custom orders table is active.
+     *
+     * @return bool
+     */
+    private function is_hpos_enabled()
+    {
+        if (class_exists('Automattic\WooCommerce\Utilities\OrderUtil') && method_exists('Automattic\WooCommerce\Utilities\OrderUtil', 'custom_orders_table_usage_is_enabled')) {
+            return \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+        }
+        return false;
+    }
+
+    /**
+     * Resolve start/end DateTimeImmutable objects in site timezone for a period key.
+     *
+     * @param string $period    today|7days|30days|this_month|last_month|all|custom.
+     * @param string $date_from Optional YYYY-MM-DD.
+     * @param string $date_to   Optional YYYY-MM-DD.
+     * @return array
+     */
+    private function resolve_period_range($period, $date_from = '', $date_to = '')
+    {
+        $tz  = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+        $now = new DateTimeImmutable('now', $tz);
+        $today_start = $now->setTime(0, 0, 0);
+        $today_end   = $now->setTime(23, 59, 59);
+
+        $start = null;
+        $end   = $today_end;
+        $prev_start = null;
+        $prev_end   = null;
+        $label = __('30 ngày qua', 'lx-landing');
+
+        switch ($period) {
+            case 'today':
+                $start      = $today_start;
+                $end        = $today_end;
+                $prev_start = $today_start->modify('-1 day');
+                $prev_end   = $today_end->modify('-1 day');
+                $label      = __('Hôm nay', 'lx-landing');
+                break;
+
+            case '7days':
+                $start      = $today_start->modify('-6 days');
+                $end        = $today_end;
+                $prev_start = $start->modify('-7 days');
+                $prev_end   = $start->modify('-1 second');
+                $label      = __('7 ngày qua', 'lx-landing');
+                break;
+
+            case 'this_month':
+                $start      = $today_start->setDate((int) $now->format('Y'), (int) $now->format('m'), 1);
+                $end        = $today_end;
+                $prev_start = $start->modify('-1 month');
+                $prev_end   = $start->modify('-1 second');
+                $label      = __('Tháng này', 'lx-landing');
+                break;
+
+            case 'last_month':
+                $first_this = $today_start->setDate((int) $now->format('Y'), (int) $now->format('m'), 1);
+                $start      = $first_this->modify('-1 month');
+                $end        = $first_this->modify('-1 second');
+                $prev_start = $start->modify('-1 month');
+                $prev_end   = $start->modify('-1 second');
+                $label      = __('Tháng trước', 'lx-landing');
+                break;
+
+            case 'all':
+                $start = null;
+                $end   = $today_end;
+                $label = __('Toàn thời gian', 'lx-landing');
+                break;
+
+            case 'custom':
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_from) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_to)) {
+                    if ($date_from > $date_to) {
+                        $tmp = $date_from;
+                        $date_from = $date_to;
+                        $date_to = $tmp;
+                    }
+                    $start = new DateTimeImmutable($date_from . ' 00:00:00', $tz);
+                    $end   = new DateTimeImmutable($date_to . ' 23:59:59', $tz);
+                    $days  = max(1, (int) $start->diff($end)->days + 1);
+                    $prev_start = $start->modify('-' . $days . ' days');
+                    $prev_end   = $start->modify('-1 second');
+                    $label = $start->format('d/m/Y') . ' – ' . $end->format('d/m/Y');
+                } else {
+                    $period = '30days';
+                    $start      = $today_start->modify('-29 days');
+                    $end        = $today_end;
+                    $prev_start = $start->modify('-30 days');
+                    $prev_end   = $start->modify('-1 second');
+                    $label      = __('30 ngày qua', 'lx-landing');
+                }
+                break;
+
+            case '30days':
+            default:
+                $period     = '30days';
+                $start      = $today_start->modify('-29 days');
+                $end        = $today_end;
+                $prev_start = $start->modify('-30 days');
+                $prev_end   = $start->modify('-1 second');
+                $label      = __('30 ngày qua', 'lx-landing');
+                break;
+        }
+
+        return array(
+            'period'     => $period,
+            'label'      => $label,
+            'start'      => $start,
+            'end'        => $end,
+            'prev_start' => $prev_start,
+            'prev_end'   => $prev_end,
+            'tz'         => $tz,
+        );
+    }
+
+    /**
+     * Build complete Analytics Report Payload for the Orders Dashboard.
+     *
+     * @param string $period    Period key.
+     * @param string $date_from Optional start date.
+     * @param string $date_to   Optional end date.
+     * @return array
+     */
+    public function get_report_data($period = '30days', $date_from = '', $date_to = '')
+    {
+        global $wpdb;
+
+        $range   = $this->resolve_period_range($period, $date_from, $date_to);
+        $tz      = $range['tz'];
+        $utc_tz  = new DateTimeZone('UTC');
+        $start_gmt = $range['start'] ? $range['start']->setTimezone($utc_tz)->format('Y-m-d H:i:s') : '';
+        $end_gmt   = $range['end']->setTimezone($utc_tz)->format('Y-m-d H:i:s');
+
+        $revenue_statuses  = array('wc-processing', 'wc-delivering', 'wc-completed');
+        $pending_statuses  = array('wc-pending', 'wc-on-hold');
+        $excluded_statuses = array('trash', 'auto-draft', 'wc-checkout-draft');
+        $cancel_statuses   = array('wc-cancelled', 'wc-refunded', 'wc-failed');
+
+        $orders_rows = array();
+        $prev_revenue = 0.0;
+        $prev_orders  = 0;
+        $today_orders = 0;
+
+        $today_start_gmt = (new DateTimeImmutable('now', $tz))->setTime(0, 0, 0)->setTimezone($utc_tz)->format('Y-m-d H:i:s');
+
+        if ($this->is_hpos_enabled()) {
+            $orders_table = $wpdb->prefix . 'wc_orders';
+            $op_table     = $wpdb->prefix . 'wc_order_operational_data';
+
+            $where = "o.type = 'shop_order' AND o.status NOT IN ('trash','auto-draft','wc-checkout-draft')";
+            $params = array();
+            if ($start_gmt !== '') {
+                $where .= ' AND o.date_created_gmt >= %s AND o.date_created_gmt <= %s';
+                $params[] = $start_gmt;
+                $params[] = $end_gmt;
+            }
+
+            $sql = "SELECT o.id, o.status, o.total_amount, o.date_created_gmt, o.payment_method, o.payment_method_title, op.created_via
+                    FROM {$orders_table} o
+                    LEFT JOIN {$op_table} op ON op.order_id = o.id
+                    WHERE {$where}
+                    ORDER BY o.date_created_gmt ASC";
+
+            $orders_rows = !empty($params) ? $wpdb->get_results($wpdb->prepare($sql, $params)) : $wpdb->get_results($sql);
+
+            // Today orders count (overall shop snapshot)
+            $today_orders = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$orders_table} WHERE type = 'shop_order' AND status NOT IN ('trash','auto-draft','wc-checkout-draft') AND date_created_gmt >= %s",
+                $today_start_gmt
+            ));
+
+            // Previous period comparison
+            if ($range['prev_start'] && $range['prev_end']) {
+                $p_start_gmt = $range['prev_start']->setTimezone($utc_tz)->format('Y-m-d H:i:s');
+                $p_end_gmt   = $range['prev_end']->setTimezone($utc_tz)->format('Y-m-d H:i:s');
+                $prev_row = $wpdb->get_row($wpdb->prepare(
+                    "SELECT COUNT(*) AS cnt, COALESCE(SUM(CASE WHEN status IN ('wc-processing','wc-delivering','wc-completed') THEN total_amount ELSE 0 END), 0) AS rev
+                     FROM {$orders_table}
+                     WHERE type = 'shop_order' AND status NOT IN ('trash','auto-draft','wc-checkout-draft') AND date_created_gmt >= %s AND date_created_gmt <= %s",
+                    $p_start_gmt,
+                    $p_end_gmt
+                ));
+                if ($prev_row) {
+                    $prev_orders  = (int) $prev_row->cnt;
+                    $prev_revenue = (float) $prev_row->rev;
+                }
+            }
+        } else {
+            // Fallback for non-HPOS sites using wc_get_orders
+            $args = array(
+                'limit'  => -1,
+                'type'   => 'shop_order',
+                'status' => array_keys(wc_get_order_statuses()),
+            );
+            if ($range['start']) {
+                $args['date_created'] = $range['start']->format('Y-m-d') . '...' . $range['end']->format('Y-m-d');
+            }
+            $wc_orders = wc_get_orders($args);
+            foreach ($wc_orders as $wc_order) {
+                $row = new stdClass();
+                $row->id                   = $wc_order->get_id();
+                $row->status               = 'wc-' . $wc_order->get_status();
+                $row->total_amount         = (float) $wc_order->get_total();
+                $row->date_created_gmt     = $wc_order->get_date_created() ? $wc_order->get_date_created()->setTimezone($utc_tz)->format('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s');
+                $row->payment_method       = $wc_order->get_payment_method();
+                $row->payment_method_title = $wc_order->get_payment_method_title();
+                $row->created_via          = $wc_order->get_created_via();
+                $orders_rows[] = $row;
+            }
+        }
+
+        // Aggregate KPIs, daily buckets, status breakdown, payment breakdown
+        $total_orders      = count($orders_rows);
+        $gross_revenue     = 0.0;
+        $completed_revenue = 0.0;
+        $delivering_amount = 0.0;
+        $pending_amount    = 0.0;
+
+        $status_counts = array(
+            'pending'    => 0,
+            'on-hold'    => 0,
+            'processing' => 0,
+            'delivering' => 0,
+            'completed'  => 0,
+            'cancelled'  => 0,
+            'refunded'   => 0,
+            'failed'     => 0,
+        );
+
+        $daily_map     = array();
+        $payment_map   = array();
+        $valid_order_ids = array();
+
+        foreach ($orders_rows as $r) {
+            $status_key = strpos($r->status, 'wc-') === 0 ? substr($r->status, 3) : $r->status;
+            $amount     = (float) $r->total_amount;
+
+            if (isset($status_counts[$status_key])) {
+                $status_counts[$status_key]++;
+            } else {
+                $status_counts[$status_key] = 1;
+            }
+
+            if (in_array($r->status, $revenue_statuses, true) || in_array($status_key, array('processing', 'delivering', 'completed'), true)) {
+                $gross_revenue += $amount;
+                $valid_order_ids[] = (int) $r->id;
+            }
+            if ($status_key === 'completed') {
+                $completed_revenue += $amount;
+            }
+            if ($status_key === 'delivering') {
+                $delivering_amount += $amount;
+            }
+            if (in_array($status_key, array('pending', 'on-hold'), true)) {
+                $pending_amount += $amount;
+            }
+
+            // Daily bucket in site timezone
+            $dt_local = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $r->date_created_gmt, $utc_tz);
+            $day_key  = $dt_local ? $dt_local->setTimezone($tz)->format('Y-m-d') : substr($r->date_created_gmt, 0, 10);
+            if (!isset($daily_map[$day_key])) {
+                $daily_map[$day_key] = array(
+                    'date'    => $day_key,
+                    'label'   => $dt_local ? $dt_local->setTimezone($tz)->format('d/m') : $day_key,
+                    'revenue' => 0.0,
+                    'orders'  => 0,
+                );
+            }
+            $daily_map[$day_key]['orders']++;
+            if (in_array($status_key, array('processing', 'delivering', 'completed'), true)) {
+                $daily_map[$day_key]['revenue'] += $amount;
+            }
+
+            // Payment method breakdown
+            $pay_key = trim((string) $r->payment_method);
+            if ($pay_key === '' && $r->created_via === 'contact_form_7') {
+                $pay_key   = 'cf7';
+                $pay_label = __('Form Contact Form 7', 'lx-landing');
+            } elseif ($pay_key === '') {
+                $pay_key   = 'other';
+                $pay_label = __('Khác / Tạo tay', 'lx-landing');
+            } else {
+                $pay_label = trim((string) $r->payment_method_title) !== '' ? trim((string) $r->payment_method_title) : strtoupper($pay_key);
+            }
+
+            if (!isset($payment_map[$pay_key])) {
+                $payment_map[$pay_key] = array(
+                    'key'     => $pay_key,
+                    'label'   => $pay_label,
+                    'orders'  => 0,
+                    'revenue' => 0.0,
+                );
+            }
+            $payment_map[$pay_key]['orders']++;
+            if (in_array($status_key, array('processing', 'delivering', 'completed'), true)) {
+                $payment_map[$pay_key]['revenue'] += $amount;
+            }
+        }
+
+        // Fill missing days for bounded short/medium periods (up to 31 days) so chart is continuous
+        $chart_series = array();
+        if ($range['start']) {
+            $day_diff = (int) $range['start']->diff($range['end'])->days;
+            if ($day_diff <= 31) {
+                $cursor = $range['start']->setTime(0, 0, 0);
+                $limit_end = $range['end']->setTime(0, 0, 0);
+                while ($cursor <= $limit_end) {
+                    $k = $cursor->format('Y-m-d');
+                    if (isset($daily_map[$k])) {
+                        $chart_series[] = $daily_map[$k];
+                    } else {
+                        $chart_series[] = array(
+                            'date'    => $k,
+                            'label'   => $cursor->format('d/m'),
+                            'revenue' => 0.0,
+                            'orders'  => 0,
+                        );
+                    }
+                    $cursor = $cursor->modify('+1 day');
+                }
+            } else {
+                $chart_series = array_values(array_slice($daily_map, -14));
+            }
+        } else {
+            // 'all' time -> last 14 active days or last 14 days
+            $chart_series = array_values(array_slice($daily_map, -14));
+        }
+
+        // Sort payment methods by orders desc
+        usort($payment_map, function ($a, $b) {
+            return $b['orders'] <=> $a['orders'];
+        });
+
+        // Top 5 best-selling products in period
+        $top_products = $this->get_top_products_for_orders($valid_order_ids, 5);
+
+        $need_action_count = $status_counts['pending'] + $status_counts['on-hold'] + $status_counts['processing'];
+        $delivering_count  = $status_counts['delivering'];
+        $completed_count   = $status_counts['completed'];
+        $cancelled_count   = $status_counts['cancelled'] + $status_counts['refunded'] + $status_counts['failed'];
+
+        $valid_order_count = count($valid_order_ids);
+        $aov               = $valid_order_count > 0 ? ($gross_revenue / $valid_order_count) : 0.0;
+        $completion_rate   = $total_orders > 0 ? round(($completed_count / $total_orders) * 100, 1) : 0.0;
+
+        $revenue_delta = $this->calc_percent_delta($gross_revenue, $prev_revenue);
+        $orders_delta  = $this->calc_percent_delta($total_orders, $prev_orders);
+
+        return array(
+            'period'      => $range['period'],
+            'periodLabel' => $range['label'],
+            'kpis'        => array(
+                'grossRevenue'         => $gross_revenue,
+                'grossRevenueFmt'      => $this->format_money_plain($gross_revenue),
+                'completedRevenue'     => $completed_revenue,
+                'completedRevenueFmt'  => $this->format_money_plain($completed_revenue),
+                'revenueDelta'         => $revenue_delta,
+                'totalOrders'          => $total_orders,
+                'todayOrders'          => $today_orders,
+                'ordersDelta'          => $orders_delta,
+                'needActionCount'      => $need_action_count,
+                'pendingHoldCount'     => $status_counts['pending'] + $status_counts['on-hold'],
+                'processingCount'      => $status_counts['processing'],
+                'pendingAmountFmt'     => $this->format_money_plain($pending_amount),
+                'deliveringCount'      => $delivering_count,
+                'deliveringAmountFmt'  => $this->format_money_plain($delivering_amount),
+                'completedCount'       => $completed_count,
+                'cancelledCount'       => $cancelled_count,
+                'completionRate'       => $completion_rate,
+                'aovFmt'               => $this->format_money_plain($aov),
+            ),
+            'chart'       => $chart_series,
+            'payments'    => array_map(function ($item) use ($total_orders) {
+                $item['revenueFmt'] = $this->format_money_plain($item['revenue']);
+                $item['percent']    = $total_orders > 0 ? round(($item['orders'] / $total_orders) * 100) : 0;
+                return $item;
+            }, array_slice($payment_map, 0, 5)),
+            'topProducts' => $top_products,
+        );
+    }
+
+    /**
+     * Calculate percentage delta between current and previous period.
+     *
+     * @param float $current  Current value.
+     * @param float $previous Previous value.
+     * @return array|null
+     */
+    private function calc_percent_delta($current, $previous)
+    {
+        if ($previous <= 0 && $current <= 0) {
+            return null;
+        }
+        if ($previous <= 0 && $current > 0) {
+            return array(
+                'direction' => 'up',
+                'text'      => '+100%',
+            );
+        }
+        $pct = (($current - $previous) / $previous) * 100;
+        $rounded = round(abs($pct), 1);
+        return array(
+            'direction' => $pct >= 0 ? 'up' : 'down',
+            'text'      => ($pct >= 0 ? '+' : '-') . $rounded . '%',
+        );
+    }
+
+    /**
+     * Get Top N products by quantity & revenue across a list of order IDs.
+     *
+     * @param array $order_ids Valid order IDs.
+     * @param int   $limit     Max products.
+     * @return array
+     */
+    private function get_top_products_for_orders($order_ids, $limit = 5)
+    {
+        if (empty($order_ids)) {
+            return array();
+        }
+
+        global $wpdb;
+        $items_table = $wpdb->prefix . 'woocommerce_order_items';
+        $meta_table  = $wpdb->prefix . 'woocommerce_order_itemmeta';
+
+        // Cap IDs for safe IN clause
+        $order_ids = array_map('absint', array_slice($order_ids, 0, 1000));
+        $placeholders = implode(',', array_fill(0, count($order_ids), '%d'));
+
+        $sql = "SELECT
+                    MAX(oi.order_item_name) AS product_name,
+                    COALESCE(MAX(CASE WHEN oim.meta_key = '_product_id' THEN oim.meta_value END), 0) AS product_id,
+                    SUM(CAST(COALESCE(CASE WHEN oim.meta_key = '_qty' THEN oim.meta_value END, 0) AS DECIMAL(12,2))) AS total_qty,
+                    SUM(CAST(COALESCE(CASE WHEN oim.meta_key = '_line_total' THEN oim.meta_value END, 0) AS DECIMAL(18,2))) AS total_sales
+                FROM {$items_table} oi
+                INNER JOIN {$meta_table} oim ON oim.order_item_id = oi.order_item_id
+                WHERE oi.order_item_type = 'line_item'
+                  AND oi.order_id IN ({$placeholders})
+                  AND oim.meta_key IN ('_product_id', '_qty', '_line_total')
+                GROUP BY oi.order_item_id";
+
+        $raw_items = $wpdb->get_results($wpdb->prepare($sql, $order_ids));
+        if (empty($raw_items)) {
+            return array();
+        }
+
+        $grouped = array();
+        foreach ($raw_items as $row) {
+            $pid = (int) $row->product_id;
+            $key = $pid > 0 ? 'p_' . $pid : 'n_' . md5((string) $row->product_name);
+            if (!isset($grouped[$key])) {
+                $grouped[$key] = array(
+                    'product_id' => $pid,
+                    'name'       => $row->product_name,
+                    'qty'        => 0,
+                    'revenue'    => 0.0,
+                );
+            }
+            $grouped[$key]['qty']     += (int) $row->total_qty;
+            $grouped[$key]['revenue'] += (float) $row->total_sales;
+        }
+
+        usort($grouped, function ($a, $b) {
+            if ($b['qty'] === $a['qty']) {
+                return $b['revenue'] <=> $a['revenue'];
+            }
+            return $b['qty'] <=> $a['qty'];
+        });
+
+        $top = array_slice($grouped, 0, $limit);
+        foreach ($top as &$item) {
+            $item['revenueFmt'] = $this->format_money_plain($item['revenue']);
+            $item['searchUrl']  = add_query_arg(array(
+                'page'          => 'wc-orders',
+                's'             => $item['name'],
+                'search-filter' => 'products',
+            ), admin_url('admin.php'));
+        }
+
+        return $top;
+    }
+
+    /**
+     * Format currency as plain clean string (without HTML tags).
+     *
+     * @param float $amount Amount.
+     * @return string
+     */
+    private function format_money_plain($amount)
+    {
+        return html_entity_decode(wp_strip_all_tags(wc_price((float) $amount)), ENT_QUOTES, 'UTF-8');
+    }
+
+    /**
+     * Render Report Bar Container + Slide-over Drawer HTML in footer and position cleanly inside .wrap.
+     */
+    public function render_dashboard_and_drawer()
+    {
+        if (!$this->is_orders_list_screen() || !current_user_can('edit_shop_orders')) {
+            return;
+        }
+
+        $initial_period = '30days';
+        $initial_report = $this->get_report_data($initial_period);
+        if (empty($initial_report['kpis']['totalOrders'])) {
+            $all_report = $this->get_report_data('all');
+            if (!empty($all_report['kpis']['totalOrders'])) {
+                $initial_period = 'all';
+                $initial_report = $all_report;
+            }
+        }
+        $kpis            = $initial_report['kpis'];
+        $base_orders_url = admin_url('admin.php?page=wc-orders');
+        $unread_count    = function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0;
+        ?>
+        <div id="lx-orders-dashboard" class="lx-orders-dashboard" data-initial-report="<?php echo self::esc(wp_json_encode($initial_report, JSON_UNESCAPED_UNICODE)); ?>">
+            <div class="lx-ord-top-bar">
+                <div class="lx-ord-top-left">
+                    <span class="lx-ord-brand-title">
+                        <?php echo self::esc(__('Báo cáo đơn hàng', 'lx-landing')); ?>
+                    </span>
+                    <div class="lx-ord-period-tabs" role="tablist" aria-label="<?php echo self::esc(__('Khoảng thời gian báo cáo', 'lx-landing')); ?>">
+                        <button type="button" class="lx-ord-period-btn" data-period="today"><?php echo self::esc(__('Hôm nay', 'lx-landing')); ?></button>
+                        <button type="button" class="lx-ord-period-btn" data-period="7days"><?php echo self::esc(__('7 ngày', 'lx-landing')); ?></button>
+                        <button type="button" class="lx-ord-period-btn<?php echo $initial_period === '30days' ? ' is-active' : ''; ?>" data-period="30days"><?php echo self::esc(__('30 ngày', 'lx-landing')); ?></button>
+                        <button type="button" class="lx-ord-period-btn" data-period="this_month"><?php echo self::esc(__('Tháng này', 'lx-landing')); ?></button>
+                        <button type="button" class="lx-ord-period-btn" data-period="last_month"><?php echo self::esc(__('Tháng trước', 'lx-landing')); ?></button>
+                        <button type="button" class="lx-ord-period-btn<?php echo $initial_period === 'all' ? ' is-active' : ''; ?>" data-period="all"><?php echo self::esc(__('Tất cả', 'lx-landing')); ?></button>
+                        <button type="button" class="lx-ord-period-btn" id="lx-report-custom-toggle" data-period="custom"><?php echo self::esc(__('Tùy chọn', 'lx-landing')); ?></button>
+                    </div>
+                    <div class="lx-ord-custom-period" id="lx-report-custom-wrap" style="display:none;">
+                        <input type="date" id="lx-report-date-from" class="lx-ord-mini-date" aria-label="<?php echo self::esc(__('Báo cáo từ ngày', 'lx-landing')); ?>">
+                        <span>&rarr;</span>
+                        <input type="date" id="lx-report-date-to" class="lx-ord-mini-date" aria-label="<?php echo self::esc(__('Báo cáo đến ngày', 'lx-landing')); ?>">
+                        <button type="button" id="lx-report-apply-custom" class="lx-ord-btn-apply"><?php echo self::esc(__('Áp dụng', 'lx-landing')); ?></button>
+                    </div>
+                </div>
+
+                <div class="lx-ord-top-right">
+                    <div class="lx-ord-live-group">
+                        <button type="button" id="lx-orders-live-toggle" class="lx-ord-live-pill is-on" aria-pressed="true" title="<?php echo self::esc(__('Tự động kiểm tra và tải đơn mới mỗi 10 giây (không cần F5)', 'lx-landing')); ?>">
+                            <span class="lx-ord-live-dot" aria-hidden="true"></span>
+                            <span id="lx-orders-live-label"><?php echo self::esc(__('Live 10s', 'lx-landing')); ?></span>
+                        </button>
+                        <button type="button" id="lx-orders-sound-toggle" class="lx-ord-ctl-btn lx-ord-ctl-icon is-active" aria-pressed="true" title="<?php echo self::esc(__('Bật / Tắt chuông báo đơn mới', 'lx-landing')); ?>">
+                            <span class="dashicons dashicons-bell"></span>
+                        </button>
+                        <button type="button" id="lx-orders-manual-refresh" class="lx-ord-ctl-btn lx-ord-ctl-icon" title="<?php echo self::esc(__('Làm mới bảng đơn hàng & báo cáo ngay', 'lx-landing')); ?>">
+                            <span class="dashicons dashicons-update"></span>
+                        </button>
+                    </div>
+
+                    <button type="button" id="lx-orders-mark-all-seen" class="lx-ord-ctl-btn lx-ord-mark-all-btn<?php echo $unread_count > 0 ? '' : ' is-hidden'; ?>" title="<?php echo self::esc(__('Đánh dấu tất cả đơn hàng chờ xử lý là đã xem', 'lx-landing')); ?>">
+                        <span class="dashicons dashicons-yes-alt"></span>
+                        <span><?php echo self::esc(__('Đã xem hết', 'lx-landing')); ?> (<span id="lx-orders-unseen-count-pill"><?php echo (int) $unread_count; ?></span>)</span>
+                    </button>
+
+                    <a href="#" id="lx-orders-export-csv-btn" class="lx-ord-ctl-btn lx-ord-export-btn" title="<?php echo self::esc(__('Xuất danh sách đơn hàng đang lọc ra file Excel CSV', 'lx-landing')); ?>">
+                        <span class="dashicons dashicons-download"></span>
+                        <span><?php echo self::esc(__('Xuất CSV', 'lx-landing')); ?></span>
+                    </a>
+
+                    <button type="button" id="lx-orders-toggle-charts" class="lx-ord-ctl-btn" aria-expanded="false" title="<?php echo self::esc(__('Hiện / Ẩn biểu đồ chi tiết', 'lx-landing')); ?>">
+                        <span class="dashicons dashicons-chart-line"></span>
+                        <span><?php echo self::esc(__('Biểu đồ', 'lx-landing')); ?></span>
+                    </button>
+
+                    <button type="button" id="lx-orders-toggle-panel" class="lx-ord-ctl-btn lx-ord-ctl-icon" aria-expanded="true" title="<?php echo self::esc(__('Thu gọn / Mở rộng báo cáo', 'lx-landing')); ?>">
+                        <span class="dashicons dashicons-arrow-up-alt2"></span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="lx-orders-live-banner" class="lx-ord-live-banner is-hidden" role="status" aria-live="polite">
+                <div class="lx-ord-live-banner-text">
+                    <span class="dashicons dashicons-megaphone"></span>
+                    <span id="lx-orders-live-banner-msg"></span>
+                </div>
+                <div class="lx-ord-live-banner-actions">
+                    <button type="button" id="lx-orders-apply-pending" class="lx-ord-btn lx-ord-btn-next">
+                        <?php echo self::esc(__('Cập nhật bảng ngay', 'lx-landing')); ?>
+                    </button>
+                    <button type="button" id="lx-orders-dismiss-banner" class="lx-ord-btn" aria-label="<?php echo self::esc(__('Ẩn thông báo', 'lx-landing')); ?>">
+                        <?php echo self::esc(__('Để sau', 'lx-landing')); ?>
+                    </button>
+                </div>
+            </div>
+
+            <div id="lx-orders-report-body" class="lx-ord-report-body">
+                <!-- KPI Cards -->
+                <div class="lx-ord-kpi-grid">
+                    <div class="lx-ord-kpi-card lx-kpi-revenue">
+                        <div class="lx-kpi-head">
+                            <span class="lx-kpi-label"><?php echo self::esc(__('Doanh thu ước tính', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-delta" id="lx-kpi-rev-delta"></span>
+                        </div>
+                        <div class="lx-kpi-value" id="lx-kpi-gross-rev"><?php echo self::esc($kpis['grossRevenueFmt']); ?></div>
+                        <div class="lx-kpi-sub">
+                            <?php echo self::esc(__('Thực thu hoàn thành:', 'lx-landing')); ?>
+                            <strong id="lx-kpi-comp-rev"><?php echo self::esc($kpis['completedRevenueFmt']); ?></strong>
+                        </div>
+                    </div>
+
+                    <a href="<?php echo self::esc($base_orders_url); ?>" class="lx-ord-kpi-card lx-kpi-orders">
+                        <div class="lx-kpi-head">
+                            <span class="lx-kpi-label"><?php echo self::esc(__('Tổng đơn hàng', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-delta" id="lx-kpi-ord-delta"></span>
+                        </div>
+                        <div class="lx-kpi-value" id="lx-kpi-total-orders"><?php echo self::esc($kpis['totalOrders']); ?></div>
+                        <div class="lx-kpi-sub">
+                            <?php echo self::esc(__('Đơn hôm nay:', 'lx-landing')); ?>
+                            <strong id="lx-kpi-today-orders"><?php echo self::esc($kpis['todayOrders']); ?></strong>
+                            &middot; <?php echo self::esc(__('TB/đơn:', 'lx-landing')); ?>
+                            <strong id="lx-kpi-aov"><?php echo self::esc($kpis['aovFmt']); ?></strong>
+                        </div>
+                    </a>
+
+                    <a href="<?php echo self::esc(add_query_arg('status', 'wc-processing', $base_orders_url)); ?>" class="lx-ord-kpi-card lx-kpi-action">
+                        <div class="lx-kpi-head">
+                            <span class="lx-kpi-label"><?php echo self::esc(__('Cần xử lý ngay', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-pill is-warn"><?php echo self::esc(__('Ưu tiên', 'lx-landing')); ?></span>
+                        </div>
+                        <div class="lx-kpi-value" id="lx-kpi-need-action"><?php echo self::esc($kpis['needActionCount']); ?></div>
+                        <div class="lx-kpi-sub">
+                            <span id="lx-kpi-processing"><?php echo self::esc($kpis['processingCount']); ?></span> <?php echo self::esc(__('đang xử lý', 'lx-landing')); ?>
+                            &middot;
+                            <span id="lx-kpi-pending"><?php echo self::esc($kpis['pendingHoldCount']); ?></span> <?php echo self::esc(__('chờ TT', 'lx-landing')); ?>
+                        </div>
+                    </a>
+
+                    <a href="<?php echo self::esc(add_query_arg('status', 'wc-delivering', $base_orders_url)); ?>" class="lx-ord-kpi-card lx-kpi-delivering">
+                        <div class="lx-kpi-head">
+                            <span class="lx-kpi-label"><?php echo self::esc(__('Đang giao hàng', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-pill is-info"><?php echo self::esc(__('Vận chuyển', 'lx-landing')); ?></span>
+                        </div>
+                        <div class="lx-kpi-value" id="lx-kpi-delivering"><?php echo self::esc($kpis['deliveringCount']); ?></div>
+                        <div class="lx-kpi-sub">
+                            <?php echo self::esc(__('Giá trị đang giao:', 'lx-landing')); ?>
+                            <strong id="lx-kpi-delivering-amt"><?php echo self::esc($kpis['deliveringAmountFmt']); ?></strong>
+                        </div>
+                    </a>
+
+                    <a href="<?php echo self::esc(add_query_arg('status', 'wc-completed', $base_orders_url)); ?>" class="lx-ord-kpi-card lx-kpi-completed">
+                        <div class="lx-kpi-head">
+                            <span class="lx-kpi-label"><?php echo self::esc(__('Hoàn thành', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-pill is-ok" id="lx-kpi-comp-rate"><?php echo self::esc($kpis['completionRate']); ?>%</span>
+                        </div>
+                        <div class="lx-kpi-value" id="lx-kpi-completed"><?php echo self::esc($kpis['completedCount']); ?></div>
+                        <div class="lx-kpi-sub">
+                            <?php echo self::esc(__('Hủy / Hoàn:', 'lx-landing')); ?>
+                            <strong id="lx-kpi-cancelled"><?php echo self::esc($kpis['cancelledCount']); ?></strong>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Visual Charts & Breakdowns Row (Collapsed by default to keep Orders table above the fold) -->
+                <div id="lx-orders-charts-row" class="lx-ord-charts-grid is-hidden">
+                    <div class="lx-ord-panel lx-ord-chart-panel">
+                        <div class="lx-ord-panel-head">
+                            <div>
+                                <h3><?php echo self::esc(__('Biểu đồ xu hướng theo ngày', 'lx-landing')); ?></h3>
+                                <span class="lx-ord-panel-sub" id="lx-chart-period-label"><?php echo self::esc($initial_report['periodLabel']); ?></span>
+                            </div>
+                            <div class="lx-ord-chart-switch">
+                                <button type="button" class="lx-chart-metric-btn is-active" data-metric="revenue"><?php echo self::esc(__('Doanh thu', 'lx-landing')); ?></button>
+                                <button type="button" class="lx-chart-metric-btn" data-metric="orders"><?php echo self::esc(__('Số đơn', 'lx-landing')); ?></button>
+                            </div>
+                        </div>
+                        <div id="lx-orders-svg-chart" class="lx-ord-svg-chart"></div>
+                    </div>
+
+                    <div class="lx-ord-panel lx-ord-breakdown-panel">
+                        <div class="lx-ord-panel-head">
+                            <h3><?php echo self::esc(__('Phương thức thanh toán', 'lx-landing')); ?></h3>
+                        </div>
+                        <div id="lx-orders-payment-list" class="lx-ord-payment-list"></div>
+                    </div>
+
+                    <div class="lx-ord-panel lx-ord-top-panel">
+                        <div class="lx-ord-panel-head">
+                            <h3><?php echo self::esc(__('Top sản phẩm bán chạy', 'lx-landing')); ?></h3>
+                        </div>
+                        <div id="lx-orders-top-products" class="lx-ord-top-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide-Over Quick Detail Drawer -->
+        <div id="lx-order-drawer" class="lx-ord-drawer" aria-hidden="true">
+            <div class="lx-ord-drawer-backdrop"></div>
+            <div class="lx-ord-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="lx-drawer-title">
+                <div class="lx-ord-drawer-header">
+                    <div class="lx-ord-drawer-title-wrap">
+                        <div class="lx-ord-drawer-nav">
+                            <button type="button" id="lx-drawer-prev" class="lx-ord-nav-btn" title="<?php echo self::esc(__('Đơn trước trong danh sách', 'lx-landing')); ?>">
+                                <span class="dashicons dashicons-arrow-left-alt2"></span>
+                            </button>
+                            <button type="button" id="lx-drawer-next" class="lx-ord-nav-btn" title="<?php echo self::esc(__('Đơn tiếp theo trong danh sách', 'lx-landing')); ?>">
+                                <span class="dashicons dashicons-arrow-right-alt2"></span>
+                            </button>
+                        </div>
+                        <div>
+                            <div class="lx-ord-drawer-top-meta">
+                                <h2 id="lx-drawer-title"><?php echo self::esc(__('Chi tiết đơn hàng', 'lx-landing')); ?></h2>
+                                <span id="lx-drawer-status-badge" class="lx-ord-status-badge"></span>
+                                <span id="lx-drawer-source-badge" class="lx-ord-source-badge"></span>
+                            </div>
+                            <div id="lx-drawer-subtitle" class="lx-ord-drawer-subtitle"></div>
+                        </div>
+                    </div>
+                    <button type="button" id="lx-drawer-close" class="lx-ord-drawer-close" aria-label="<?php echo self::esc(__('Đóng', 'lx-landing')); ?>">
+                        <span class="dashicons dashicons-no-alt"></span>
+                    </button>
+                </div>
+
+                <div class="lx-ord-drawer-toolbar" id="lx-drawer-toolbar">
+                    <div class="lx-ord-drawer-status-ctl">
+                        <label for="lx-drawer-status-select"><?php echo self::esc(__('Trạng thái:', 'lx-landing')); ?></label>
+                        <select id="lx-drawer-status-select"></select>
+                        <button type="button" id="lx-drawer-status-save" class="button button-primary button-small">
+                            <?php echo self::esc(__('Cập nhật', 'lx-landing')); ?>
+                        </button>
+                    </div>
+                    <div class="lx-ord-drawer-quick-links">
+                        <a href="#" id="lx-drawer-print-btn" target="_blank" class="button button-small">
+                            <span class="dashicons dashicons-printer"></span>
+                            <?php echo self::esc(__('In hóa đơn', 'lx-landing')); ?>
+                        </a>
+                        <button type="button" id="lx-drawer-copy-btn" class="button button-small">
+                            <span class="dashicons dashicons-clipboard"></span>
+                            <?php echo self::esc(__('Copy giao hàng', 'lx-landing')); ?>
+                        </button>
+                        <a href="#" id="lx-drawer-edit-btn" class="button button-small">
+                            <span class="dashicons dashicons-edit"></span>
+                            <?php echo self::esc(__('Sửa đầy đủ', 'lx-landing')); ?>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="lx-ord-drawer-tabs" role="tablist">
+                    <button type="button" class="lx-drawer-tab is-active" data-tab="overview"><?php echo self::esc(__('Tổng quan & Sản phẩm', 'lx-landing')); ?></button>
+                    <button type="button" class="lx-drawer-tab" data-tab="notes">
+                        <?php echo self::esc(__('Ghi chú xử lý', 'lx-landing')); ?>
+                        <span class="lx-tab-count" id="lx-drawer-notes-count">0</span>
+                    </button>
+                    <button type="button" class="lx-drawer-tab" data-tab="history">
+                        <?php echo self::esc(__('Lịch sử khách & Log', 'lx-landing')); ?>
+                        <span class="lx-tab-count" id="lx-drawer-history-count">0</span>
+                    </button>
+                    <button type="button" class="lx-drawer-tab" data-tab="vietqr">
+                        <?php echo self::esc(__('QR thanh toán', 'lx-landing')); ?>
+                    </button>
+                </div>
+
+                <div class="lx-ord-drawer-body" id="lx-drawer-body">
+                    <div class="lx-ord-drawer-loading">
+                        <span class="spinner is-active"></span>
+                        <span><?php echo self::esc(__('Đang tải chi tiết đơn hàng...', 'lx-landing')); ?></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="lx-status-popover" class="lx-ord-status-popover" aria-hidden="true"></div>
+        <div id="lx-more-actions-popover" class="lx-ord-more-popover" aria-hidden="true"></div>
+        <div id="lx-orders-toast-wrap" class="lx-ord-toast-wrap" aria-live="polite"></div>
+
+        <div id="lx-orders-screen-loader" class="lx-ord-screen-loader" role="status" aria-live="assertive" aria-hidden="true">
+            <div class="lx-ord-screen-loader-card">
+                <span class="lx-ord-screen-loader-spinner" aria-hidden="true"></span>
+                <span class="lx-ord-screen-loader-text"><?php echo self::esc(__('Đang cập nhật trạng thái đơn hàng...', 'lx-landing')); ?></span>
+            </div>
+        </div>
+
+        <div id="lx-orders-sticky-alert" class="lx-ord-sticky-alert" role="dialog" aria-modal="true" aria-labelledby="lx-sticky-alert-title" aria-hidden="true">
+            <div class="lx-sticky-alert-backdrop"></div>
+            <div class="lx-sticky-alert-card">
+                <div class="lx-sticky-alert-head">
+                    <div class="lx-sticky-alert-title-wrap">
+                        <span class="lx-sticky-alert-icon dashicons dashicons-megaphone" aria-hidden="true"></span>
+                        <div>
+                            <strong id="lx-sticky-alert-title"></strong>
+                            <div class="lx-sticky-alert-sub" id="lx-sticky-alert-sub"></div>
+                        </div>
+                    </div>
+                    <button type="button" id="lx-sticky-alert-close" class="lx-sticky-alert-close" aria-label="<?php echo self::esc(__('Đóng thông báo', 'lx-landing')); ?>" title="<?php echo self::esc(__('Đóng thông báo', 'lx-landing')); ?>">
+                        <span class="dashicons dashicons-no-alt"></span>
+                    </button>
+                </div>
+                <div id="lx-sticky-alert-list" class="lx-sticky-alert-list"></div>
+                <div class="lx-sticky-alert-foot">
+                    <span class="lx-sticky-alert-hint">
+                        <?php echo self::esc(__('Click ra ngoài nền tối hoặc bấm phím bất kỳ để đóng thông báo', 'lx-landing')); ?>
+                    </span>
+                    <button type="button" id="lx-sticky-alert-done" class="lx-sticky-alert-done-btn">
+                        <?php echo self::esc(__('Đã xem & Tiếp tục', 'lx-landing')); ?>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+        (function() {
+            var dash = document.getElementById('lx-orders-dashboard');
+            var headerEnd = document.querySelector('#wpbody-content .wrap > hr.wp-header-end');
+            if (dash && headerEnd && headerEnd.parentNode) {
+                headerEnd.parentNode.insertBefore(dash, headerEnd.nextSibling);
+            }
+        })();
+        </script>
+        <?php
+    }
+
+    /**
+     * AJAX: Return refreshed report analytics for selected period.
+     */
+    public function ajax_report_data()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Bạn không có quyền truy cập.', 'lx-landing')), 403);
+        }
+
+        $period    = isset($_POST['period']) ? sanitize_key(wp_unslash($_POST['period'])) : '30days';
+        $date_from = isset($_POST['date_from']) ? sanitize_text_field(wp_unslash($_POST['date_from'])) : '';
+        $date_to   = isset($_POST['date_to']) ? sanitize_text_field(wp_unslash($_POST['date_to'])) : '';
+
+        $data = $this->get_report_data($period, $date_from, $date_to);
+        wp_send_json_success($data);
+    }
+
+    /**
+     * AJAX: Fetch comprehensive quick-detail payload for an order.
+     */
+    public function ajax_quick_detail()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Bạn không có quyền xem đơn hàng.', 'lx-landing')), 403);
+        }
+
+        $order_id = isset($_POST['order_id']) ? absint($_POST['order_id']) : 0;
+        $order    = $order_id ? wc_get_order($order_id) : false;
+
+        if (!$order) {
+            wp_send_json_error(array('message' => __('Không tìm thấy đơn hàng.', 'lx-landing')), 404);
+        }
+
+        if (function_exists('lx_mark_order_as_seen')) {
+            lx_mark_order_as_seen($order_id);
+        }
+
+        $currency = $order->get_currency();
+        $tz       = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+
+        $created_dt = $order->get_date_created();
+        $paid_dt    = $order->get_date_paid();
+        $comp_dt    = $order->get_date_completed();
+
+        $billing_name = trim($order->get_formatted_billing_full_name());
+        if ($billing_name === '') {
+            $billing_name = __('Khách vãng lai', 'lx-landing');
+        }
+        $shipping_name = trim($order->get_formatted_shipping_full_name());
+        if ($shipping_name === '') {
+            $shipping_name = $billing_name;
+        }
+
+        $phone       = trim((string) $order->get_billing_phone());
+        $ship_phone  = trim((string) $order->get_shipping_phone());
+        $active_phone = $ship_phone !== '' ? $ship_phone : $phone;
+        $phone_clean = preg_replace('/[^0-9]/', '', $active_phone);
+
+        $email       = trim((string) $order->get_billing_email());
+        $customer_id = (int) $order->get_customer_id();
+
+        $billing_addr = wp_strip_all_tags(str_replace(array('<br/>', '<br />', '<br>'), ', ', $order->get_formatted_billing_address()));
+        $shipping_addr = wp_strip_all_tags(str_replace(array('<br/>', '<br />', '<br>'), ', ', $order->get_formatted_shipping_address()));
+        if (trim($shipping_addr) === '') {
+            $shipping_addr = $billing_addr;
+        }
+
+        // Items + current product stock
+        $items_data = array();
+        foreach ($order->get_items() as $item) {
+            $product   = is_callable(array($item, 'get_product')) ? $item->get_product() : false;
+            $qty       = (int) $item->get_quantity();
+            $subtotal  = (float) $item->get_subtotal();
+            $total     = (float) $item->get_total();
+            $unit      = $qty > 0 ? ($subtotal / $qty) : 0;
+
+            $thumb_url = '';
+            $sku       = '';
+            $stock_txt = '';
+            $edit_link = '';
+
+            if ($product) {
+                $sku = (string) $product->get_sku();
+                if ($product->get_image_id()) {
+                    $img = wp_get_attachment_image_src($product->get_image_id(), 'thumbnail');
+                    if ($img) {
+                        $thumb_url = $img[0];
+                    }
+                }
+                if ($product->managing_stock()) {
+                    $stock_qty = $product->get_stock_quantity();
+                    $stock_txt = __('Tồn kho:', 'lx-landing') . ' ' . ($stock_qty !== null ? $stock_qty : 0);
+                } elseif ($product->is_in_stock()) {
+                    $stock_txt = __('Còn hàng', 'lx-landing');
+                } else {
+                    $stock_txt = __('Hết hàng', 'lx-landing');
+                }
+                $parent_id = $product->is_type('variation') ? $product->get_parent_id() : $product->get_id();
+                $edit_link = get_edit_post_link($parent_id, 'raw');
+            }
+
+            if (empty($thumb_url) && function_exists('wc_placeholder_img_src')) {
+                $thumb_url = wc_placeholder_img_src('thumbnail');
+            }
+
+            $meta_parts = array();
+            foreach ($item->get_formatted_meta_data('') as $meta) {
+                $meta_parts[] = wp_strip_all_tags($meta->display_key . ': ' . $meta->display_value);
+            }
+
+            $items_data[] = array(
+                'name'       => $item->get_name(),
+                'sku'        => $sku,
+                'qty'        => $qty,
+                'unitPrice'  => html_entity_decode(wp_strip_all_tags(wc_price($unit, array('currency' => $currency))), ENT_QUOTES, 'UTF-8'),
+                'total'      => html_entity_decode(wp_strip_all_tags(wc_price($total, array('currency' => $currency))), ENT_QUOTES, 'UTF-8'),
+                'thumb'      => $thumb_url,
+                'meta'       => implode(' | ', $meta_parts),
+                'stock'      => $stock_txt,
+                'editUrl'    => $edit_link ? $edit_link : '',
+            );
+        }
+
+        // VAT invoice info
+        $vat_enabled = function_exists('lx_get_order_invoice_meta') && (lx_get_order_invoice_meta($order, 'invoice_enable') === '1');
+        $vat_info    = null;
+        if ($vat_enabled) {
+            $vat_info = array(
+                'companyName'    => lx_get_order_invoice_meta($order, 'company_name'),
+                'taxCode'        => lx_get_order_invoice_meta($order, 'tax_code'),
+                'companyAddress' => lx_get_order_invoice_meta($order, 'company_address'),
+                'companyEmail'   => lx_get_order_invoice_meta($order, 'company_email'),
+                'companyPhone'   => lx_get_order_invoice_meta($order, 'company_phone'),
+            );
+        }
+
+        // CF7 Source info
+        $created_via = $order->get_created_via();
+        $cf7_info    = null;
+        if ($created_via === 'contact_form_7') {
+            $cf7_info = array(
+                'formTitle' => (string) $order->get_meta('_cf7_form_title'),
+                'formId'    => (int) $order->get_meta('_cf7_form_id'),
+                'formNotes' => (string) $order->get_meta('_cf7_form_notes'),
+            );
+        }
+
+        // Custom Checkout fields from ACF options
+        $custom_fields = array();
+        if (function_exists('lx_kit_get_field')) {
+            $cf_defs = lx_kit_get_field('lx_woo_custom_checkout_fields', 'option');
+            if (is_array($cf_defs)) {
+                foreach ($cf_defs as $cf) {
+                    if (empty($cf['name'])) {
+                        continue;
+                    }
+                    $clean_name = sanitize_title($cf['name']);
+                    $field_key  = (strpos($clean_name, 'billing_') === 0) ? $clean_name : 'billing_lx_cf_' . $clean_name;
+                    $val        = $order->get_meta('_' . $field_key);
+                    if ($val !== '') {
+                        if (isset($cf['type']) && $cf['type'] === 'checkbox') {
+                            $val = ($val === '1') ? __('Có', 'lx-landing') : __('Không', 'lx-landing');
+                        }
+                        $custom_fields[] = array(
+                            'label' => isset($cf['label']) ? $cf['label'] : $cf['name'],
+                            'value' => $val,
+                        );
+                    }
+                }
+            }
+        }
+
+        // Order Notes
+        $notes_data = $this->get_formatted_order_notes($order_id);
+
+        // Customer order history (excluding current order)
+        $customer_history = $this->get_customer_order_history($order_id, $customer_id, $email, $phone);
+
+        // Activity log entries if table exists
+        $activity_logs = $this->get_order_activity_logs($order_id);
+
+        $has_invoice = function_exists('lx_is_order_invoice_enabled') && lx_is_order_invoice_enabled();
+        $print_url   = $has_invoice
+            ? add_query_arg(array(
+                'action'   => 'lx_print_order',
+                'order_id' => $order_id,
+                'format'   => 'print',
+                'security' => wp_create_nonce('lx_print_order_' . $order_id),
+            ), admin_url('admin-ajax.php'))
+            : '';
+        $map_url = trim((string) $shipping_addr) !== ''
+            ? 'https://maps.google.com/maps?q=' . rawurlencode($shipping_addr)
+            : '';
+
+        $created_via_labels = array(
+            'checkout'          => __('Website Checkout', 'lx-landing'),
+            'contact_form_7'    => __('Form CF7', 'lx-landing'),
+            'quote_form'        => __('Form báo giá', 'lx-landing'),
+            'my_account_wallet' => __('Trang cá nhân', 'lx-landing'),
+            'quick_checkout'    => __('Mua nhanh', 'lx-landing'),
+            'admin'             => __('Tạo trong Admin', 'lx-landing'),
+            'rest-api'          => __('REST API', 'lx-landing'),
+        );
+        $via_label = isset($created_via_labels[$created_via]) ? $created_via_labels[$created_via] : ($created_via ? $created_via : __('Website', 'lx-landing'));
+
+        $order_total_raw = (float) $order->get_total();
+        $qr_add_info     = 'thanhtoan ' . $order_id;
+        $qr_url          = function_exists('lx_generate_vietqr_url')
+            ? lx_generate_vietqr_url($order_total_raw, $qr_add_info, 'compact2')
+            : '';
+        $company_info    = function_exists('lx_get_company_info') ? lx_get_company_info() : array();
+
+        $payload = array(
+            'id'           => $order_id,
+            'orderNumber'  => $order->get_order_number(),
+            'status'       => $order->get_status(),
+            'statusLabel'  => wc_get_order_status_name($order->get_status()),
+            'createdVia'   => $created_via,
+            'viaLabel'     => $via_label,
+            'dateCreated'  => $created_dt ? $created_dt->setTimezone($tz)->format('d/m/Y H:i') : '',
+            'datePaid'     => $paid_dt ? $paid_dt->setTimezone($tz)->format('d/m/Y H:i') : '',
+            'dateCompleted'=> $comp_dt ? $comp_dt->setTimezone($tz)->format('d/m/Y H:i') : '',
+            'isPaid'       => $order->is_paid(),
+            'editUrl'      => $order->get_edit_order_url(),
+            'printUrl'     => $print_url,
+            'copyText'     => $this->build_order_copy_text($order),
+            'customer'     => array(
+                'id'              => $customer_id,
+                'billingName'     => $billing_name,
+                'shippingName'    => $shipping_name,
+                'phone'           => $active_phone,
+                'phoneClean'      => $phone_clean,
+                'zaloPhone'       => function_exists('lx_woo_format_zalo_phone') ? lx_woo_format_zalo_phone($active_phone) : $phone_clean,
+                'phoneCarrier'    => (string) ($order->get_meta('_lx_phone_carrier') ? $order->get_meta('_lx_phone_carrier') : (function_exists('lx_woo_detect_vn_carrier') ? lx_woo_detect_vn_carrier($active_phone) : '')),
+                'leadQuality'     => (string) $order->get_meta('_lx_lead_quality'),
+                'leadLabel'       => (string) $order->get_meta('_lx_lead_label'),
+                'leadScore'       => (string) $order->get_meta('_lx_lead_score'),
+                'leadReasons'     => (string) $order->get_meta('_lx_lead_reasons'),
+                'email'           => $email,
+                'billingAddress'  => $billing_addr,
+                'shippingAddress' => $shipping_addr,
+                'addressLine1'    => trim((string) ($order->get_shipping_address_1() ? $order->get_shipping_address_1() : $order->get_billing_address_1())),
+                'city'            => trim((string) ($order->get_shipping_city() ? $order->get_shipping_city() : $order->get_billing_city())),
+                'state'           => trim((string) ($order->get_shipping_state() ? $order->get_shipping_state() : $order->get_billing_state())),
+                'mapUrl'          => $map_url,
+                'ordersCount'     => $customer_history['totalCount'],
+                'totalSpent'      => $this->format_money_plain($customer_history['totalSpent']),
+            ),
+            'customerNote' => trim((string) $order->get_customer_note()),
+            'vatInfo'      => $vat_info,
+            'cf7Info'      => $cf7_info,
+            'customFields' => $custom_fields,
+            'items'        => $items_data,
+            'totals'       => array(
+                'subtotal'      => html_entity_decode(wp_strip_all_tags(wc_price($order->get_subtotal(), array('currency' => $currency))), ENT_QUOTES, 'UTF-8'),
+                'discount'      => (float) $order->get_discount_total() > 0 ? html_entity_decode(wp_strip_all_tags(wc_price($order->get_discount_total(), array('currency' => $currency))), ENT_QUOTES, 'UTF-8') : '',
+                'coupons'       => $order->get_coupon_codes(),
+                'shipping'      => (float) $order->get_shipping_total() > 0 ? html_entity_decode(wp_strip_all_tags(wc_price($order->get_shipping_total(), array('currency' => $currency))), ENT_QUOTES, 'UTF-8') : __('Miễn phí / 0đ', 'lx-landing'),
+                'shippingMethod'=> $order->get_shipping_method(),
+                'tax'           => (float) $order->get_total_tax() > 0 ? html_entity_decode(wp_strip_all_tags(wc_price($order->get_total_tax(), array('currency' => $currency))), ENT_QUOTES, 'UTF-8') : '',
+                'total'         => html_entity_decode(wp_strip_all_tags(wc_price($order->get_total(), array('currency' => $currency))), ENT_QUOTES, 'UTF-8'),
+                'paymentMethod' => $order->get_payment_method_title() ? $order->get_payment_method_title() : __('Chưa xác định', 'lx-landing'),
+                'transactionId' => (string) $order->get_transaction_id(),
+            ),
+            'notes'        => $notes_data,
+            'history'      => $customer_history['orders'],
+            'activityLogs' => $activity_logs,
+            'unreadCount'  => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+            'tech'         => array(
+                'ip'        => (string) $order->get_customer_ip_address(),
+                'userAgent' => (string) $order->get_customer_user_agent(),
+            ),
+            'vietqr'       => array(
+                'url'         => $qr_url,
+                'amount'      => $order_total_raw,
+                'amountText'  => html_entity_decode(wp_strip_all_tags(wc_price($order_total_raw, array('currency' => $currency))), ENT_QUOTES, 'UTF-8'),
+                'addInfo'     => $qr_add_info,
+                'bankName'    => isset($company_info['bank_name']) ? (string) $company_info['bank_name'] : '',
+                'bankAccount' => isset($company_info['bank_account']) ? (string) $company_info['bank_account'] : '',
+                'bankOwner'   => isset($company_info['bank_owner']) ? (string) $company_info['bank_owner'] : '',
+            ),
+        );
+
+        wp_send_json_success($payload);
+    }
+
+    /**
+     * Get formatted order notes list.
+     *
+     * @param int $order_id Order ID.
+     * @return array
+     */
+    private function get_formatted_order_notes($order_id)
+    {
+        $raw_notes = wc_get_order_notes(array('order_id' => $order_id));
+        $tz        = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+        $list      = array();
+
+        foreach ($raw_notes as $note) {
+            $date_str = '';
+            if (!empty($note->date_created) && $note->date_created instanceof WC_DateTime) {
+                $date_str = $note->date_created->setTimezone($tz)->format('d/m/Y H:i');
+            }
+            $list[] = array(
+                'id'           => (int) $note->id,
+                'date'         => $date_str,
+                'author'       => $note->added_by ? $note->added_by : __('Hệ thống', 'lx-landing'),
+                'content'      => wp_strip_all_tags($note->content),
+                'customerNote' => !empty($note->customer_note),
+            );
+        }
+
+        return $list;
+    }
+
+    /**
+     * Get customer order history & lifetime stats (matching user ID, email, or phone).
+     *
+     * @param int    $current_order_id Current order ID.
+     * @param int    $customer_id      User ID.
+     * @param string $email            Billing email.
+     * @param string $phone            Billing phone.
+     * @return array
+     */
+    private function get_customer_order_history($current_order_id, $customer_id, $email, $phone)
+    {
+        global $wpdb;
+        $tz          = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+        $other_orders = array();
+        $total_count  = 1;
+        $total_spent  = 0.0;
+
+        if ($this->is_hpos_enabled()) {
+            $orders_table = $wpdb->prefix . 'wc_orders';
+            $addr_table   = $wpdb->prefix . 'wc_order_addresses';
+
+            $or_parts = array();
+            $params   = array();
+            if ($customer_id > 0) {
+                $or_parts[] = 'o.customer_id = %d';
+                $params[]   = $customer_id;
+            }
+            if ($email !== '') {
+                $or_parts[] = 'o.billing_email = %s';
+                $params[]   = $email;
+            }
+            if ($phone !== '') {
+                $or_parts[] = 'a.phone = %s';
+                $params[]   = $phone;
+            }
+
+            if (!empty($or_parts)) {
+                $where_or = implode(' OR ', $or_parts);
+                $sql = "SELECT DISTINCT o.id
+                        FROM {$orders_table} o
+                        LEFT JOIN {$addr_table} a ON a.order_id = o.id AND a.address_type = 'billing'
+                        WHERE o.type = 'shop_order'
+                          AND o.status NOT IN ('trash','auto-draft','wc-checkout-draft')
+                          AND ({$where_or})
+                        ORDER BY o.id DESC
+                        LIMIT 25";
+                $ids = $wpdb->get_col($wpdb->prepare($sql, $params));
+
+                if (!empty($ids)) {
+                    $total_count = count($ids);
+                    foreach ($ids as $oid) {
+                        $o = wc_get_order((int) $oid);
+                        if (!$o) {
+                            continue;
+                        }
+                        if (in_array($o->get_status(), array('processing', 'delivering', 'completed'), true)) {
+                            $total_spent += (float) $o->get_total();
+                        }
+                        if ((int) $oid !== (int) $current_order_id && count($other_orders) < 8) {
+                            $dt = $o->get_date_created();
+                            $other_orders[] = array(
+                                'id'          => $o->get_id(),
+                                'orderNumber' => $o->get_order_number(),
+                                'date'        => $dt ? $dt->setTimezone($tz)->format('d/m/Y H:i') : '',
+                                'status'      => $o->get_status(),
+                                'statusLabel' => wc_get_order_status_name($o->get_status()),
+                                'total'       => $this->format_money_plain($o->get_total()),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        return array(
+            'totalCount' => $total_count,
+            'totalSpent' => $total_spent,
+            'orders'     => $other_orders,
+        );
+    }
+
+    /**
+     * Get activity log records for this order if lx_activity_log exists.
+     *
+     * @param int $order_id Order ID.
+     * @return array
+     */
+    private function get_order_activity_logs($order_id)
+    {
+        if (!function_exists('lx_activity_log_table_name')) {
+            return array();
+        }
+
+        global $wpdb;
+        $table = lx_activity_log_table_name();
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            return array();
+        }
+
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT user_id, message, ip_address, created_at FROM {$table} WHERE object_type = 'shop_order' AND object_id = %d ORDER BY id DESC LIMIT 15",
+            $order_id
+        ));
+
+        $logs = array();
+        foreach ($rows as $row) {
+            $user = $row->user_id ? get_userdata((int) $row->user_id) : false;
+            $logs[] = array(
+                'time'    => get_date_from_gmt($row->created_at, 'd/m/Y H:i'),
+                'user'    => $user ? $user->display_name : __('Hệ thống', 'lx-landing'),
+                'message' => $row->message,
+                'ip'      => $row->ip_address,
+            );
+        }
+        return $logs;
+    }
+
+    /**
+     * AJAX: Update order status quickly from table row or drawer.
+     */
+    public function ajax_quick_status()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Bạn không có quyền cập nhật đơn hàng.', 'lx-landing')), 403);
+        }
+
+        $order_id   = isset($_POST['order_id']) ? absint($_POST['order_id']) : 0;
+        $new_status = isset($_POST['status']) ? sanitize_key(wp_unslash($_POST['status'])) : '';
+        $new_status = strpos($new_status, 'wc-') === 0 ? substr($new_status, 3) : $new_status;
+
+        $order = $order_id ? wc_get_order($order_id) : false;
+        if (!$order) {
+            wp_send_json_error(array('message' => __('Đơn hàng không tồn tại.', 'lx-landing')), 404);
+        }
+
+        $valid_statuses = wc_get_order_statuses();
+        if (!isset($valid_statuses['wc-' . $new_status])) {
+            wp_send_json_error(array('message' => __('Trạng thái không hợp lệ.', 'lx-landing')), 400);
+        }
+
+        $order->update_status($new_status, __('Cập nhật nhanh từ danh sách đơn hàng.', 'lx-landing'), true);
+        $order->save();
+        if (function_exists('lx_mark_order_as_seen')) {
+            lx_mark_order_as_seen($order_id);
+        }
+
+        $next_action = $this->get_next_status_action($new_status);
+
+        wp_send_json_success(array(
+            'orderId'     => $order_id,
+            'status'      => $new_status,
+            'statusLabel' => wc_get_order_status_name($new_status),
+            'nextAction'  => $next_action,
+            'notes'       => $this->get_formatted_order_notes($order_id),
+            'unreadCount' => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+        ));
+    }
+
+    /**
+     * AJAX: Quick-edit customer, phone, address, and customer note directly from Drawer.
+     */
+    public function ajax_quick_update_info()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Bạn không có quyền sửa đơn hàng.', 'lx-landing')), 403);
+        }
+
+        $order_id = isset($_POST['order_id']) ? absint($_POST['order_id']) : 0;
+        $order    = $order_id ? wc_get_order($order_id) : false;
+        if (!$order) {
+            wp_send_json_error(array('message' => __('Đơn hàng không tồn tại.', 'lx-landing')), 404);
+        }
+
+        $full_name = isset($_POST['full_name']) ? sanitize_text_field(wp_unslash($_POST['full_name'])) : '';
+        $phone     = isset($_POST['phone']) ? sanitize_text_field(wp_unslash($_POST['phone'])) : '';
+        $email     = isset($_POST['email']) ? sanitize_email(wp_unslash($_POST['email'])) : '';
+        $address_1 = isset($_POST['address_1']) ? sanitize_text_field(wp_unslash($_POST['address_1'])) : '';
+        $city      = isset($_POST['city']) ? sanitize_text_field(wp_unslash($_POST['city'])) : '';
+        $note      = isset($_POST['customer_note']) ? sanitize_textarea_field(wp_unslash($_POST['customer_note'])) : '';
+
+        if ($full_name !== '') {
+            $parts = preg_split('/\s+/', trim($full_name), 2);
+            $first = isset($parts[0]) ? $parts[0] : '';
+            $last  = isset($parts[1]) ? $parts[1] : '';
+            $order->set_billing_first_name($first);
+            $order->set_billing_last_name($last);
+            $order->set_shipping_first_name($first);
+            $order->set_shipping_last_name($last);
+        }
+
+        $order->set_billing_phone($phone);
+        $order->set_shipping_phone($phone);
+
+        if ($email !== '' || isset($_POST['email'])) {
+            $order->set_billing_email($email);
+        }
+
+        $order->set_billing_address_1($address_1);
+        $order->set_shipping_address_1($address_1);
+        $order->set_billing_city($city);
+        $order->set_shipping_city($city);
+        $order->set_customer_note($note);
+
+        $order->add_order_note(__('Cập nhật nhanh thông tin khách hàng / giao nhận từ bảng đơn hàng.', 'lx-landing'), 0, true);
+        $order->save();
+        if (function_exists('lx_mark_order_as_seen')) {
+            lx_mark_order_as_seen($order_id);
+        }
+
+        // Build compact display values for immediate table row sync
+        $compact_parts = array_filter(array($address_1, $city, trim((string) $order->get_shipping_state())));
+        $compact_addr  = implode(', ', $compact_parts);
+
+        wp_send_json_success(array(
+            'orderId'        => $order_id,
+            'fullName'       => trim($order->get_formatted_billing_full_name()),
+            'phone'          => $phone,
+            'phoneClean'     => preg_replace('/[^0-9]/', '', $phone),
+            'zaloPhone'      => function_exists('lx_woo_format_zalo_phone') ? lx_woo_format_zalo_phone($phone) : preg_replace('/[^0-9]/', '', $phone),
+            'compactAddress' => $compact_addr,
+            'customerNote'   => $note,
+            'copyText'       => $this->build_order_copy_text($order),
+            'unreadCount'    => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+        ));
+    }
+
+    /**
+     * AJAX: Toggle Paid / Unpaid state with 1 click.
+     */
+    public function ajax_toggle_paid()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Bạn không có quyền cập nhật thanh toán.', 'lx-landing')), 403);
+        }
+
+        $order_id = isset($_POST['order_id']) ? absint($_POST['order_id']) : 0;
+        $order    = $order_id ? wc_get_order($order_id) : false;
+        if (!$order) {
+            wp_send_json_error(array('message' => __('Đơn hàng không tồn tại.', 'lx-landing')), 404);
+        }
+
+        $mark_paid = !empty($_POST['paid']);
+        if ($mark_paid) {
+            $order->set_date_paid(time());
+            $order->add_order_note(__('Xác nhận đã thu tiền / thanh toán (thao tác nhanh).', 'lx-landing'), 0, true);
+        } else {
+            $order->set_date_paid(null);
+            $order->add_order_note(__('Đặt lại trạng thái chưa thanh toán (thao tác nhanh).', 'lx-landing'), 0, true);
+        }
+        $order->save();
+        if (function_exists('lx_mark_order_as_seen')) {
+            lx_mark_order_as_seen($order_id);
+        }
+
+        $tz      = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+        $paid_dt = $order->get_date_paid();
+
+        wp_send_json_success(array(
+            'orderId'     => $order_id,
+            'isPaid'      => $order->is_paid(),
+            'paidLabel'   => $order->is_paid() ? __('Đã TT', 'lx-landing') : __('Chưa TT', 'lx-landing'),
+            'datePaid'    => $paid_dt ? $paid_dt->setTimezone($tz)->format('d/m/Y H:i') : '',
+            'unreadCount' => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+        ));
+    }
+
+    /**
+     * AJAX: Search customers across all orders (name, phone, email) for Select2 filter.
+     */
+    public function ajax_search_customers()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Không có quyền.', 'lx-landing')), 403);
+        }
+
+        global $wpdb;
+        $term    = isset($_GET['q']) ? trim(sanitize_text_field(wp_unslash($_GET['q']))) : '';
+        $results = array();
+
+        if ($this->is_hpos_enabled()) {
+            $orders_table = $wpdb->prefix . 'wc_orders';
+            $addr_table   = $wpdb->prefix . 'wc_order_addresses';
+
+            $where  = "o.type = 'shop_order' AND o.status NOT IN ('trash','auto-draft','wc-checkout-draft')";
+            $params = array();
+
+            if ($term !== '') {
+                $like = '%' . $wpdb->esc_like($term) . '%';
+                $where .= " AND (
+                    CONCAT_WS(' ', NULLIF(TRIM(a.first_name), ''), NULLIF(TRIM(a.last_name), '')) LIKE %s
+                    OR a.phone LIKE %s
+                    OR o.billing_email LIKE %s
+                    OR a.email LIKE %s
+                )";
+                $params = array($like, $like, $like, $like);
+            }
+
+            $sql = "SELECT
+                        o.customer_id,
+                        TRIM(CONCAT_WS(' ', NULLIF(TRIM(a.first_name), ''), NULLIF(TRIM(a.last_name), ''))) AS full_name,
+                        TRIM(COALESCE(a.phone, '')) AS phone,
+                        TRIM(COALESCE(NULLIF(o.billing_email, ''), a.email, '')) AS email,
+                        COUNT(DISTINCT o.id) AS order_count,
+                        MAX(o.id) AS latest_order_id
+                    FROM {$orders_table} o
+                    LEFT JOIN {$addr_table} a ON a.order_id = o.id AND a.address_type = 'billing'
+                    WHERE {$where}
+                    GROUP BY o.customer_id, full_name, phone, email
+                    ORDER BY latest_order_id DESC
+                    LIMIT 20";
+
+            $rows = !empty($params) ? $wpdb->get_results($wpdb->prepare($sql, $params)) : $wpdb->get_results($sql);
+
+            $seen_keys = array();
+            foreach ($rows as $row) {
+                $cid   = (int) $row->customer_id;
+                $name  = trim((string) $row->full_name);
+                $phone = trim((string) $row->phone);
+                $email = trim((string) $row->email);
+
+                if ($name === '' && $phone === '' && $email === '') {
+                    continue;
+                }
+
+                if ($cid > 0) {
+                    $key = 'u:' . $cid;
+                } elseif ($phone !== '') {
+                    $key = 'p:' . $phone;
+                } elseif ($email !== '') {
+                    $key = 'e:' . $email;
+                } else {
+                    $key = 'n:' . $name;
+                }
+
+                if (isset($seen_keys[$key])) {
+                    continue;
+                }
+                $seen_keys[$key] = true;
+
+                $display_name = $name !== '' ? $name : ($phone !== '' ? $phone : $email);
+                $label_parts  = array($display_name);
+                if ($phone !== '' && $phone !== $display_name) {
+                    $label_parts[] = $phone;
+                } elseif ($email !== '' && $email !== $display_name) {
+                    $label_parts[] = $email;
+                }
+
+                $results[] = array(
+                    'id'         => $key,
+                    'text'       => implode(' · ', $label_parts),
+                    'name'       => $display_name,
+                    'phone'      => $phone,
+                    'email'      => $email,
+                    'orderCount' => (int) $row->order_count,
+                );
+            }
+        }
+
+        wp_send_json(array('results' => $results));
+    }
+
+    /**
+     * AJAX: Add an internal or customer note directly from the Quick Detail Drawer.
+     */
+    public function ajax_add_note()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Bạn không có quyền thêm ghi chú.', 'lx-landing')), 403);
+        }
+
+        $order_id         = isset($_POST['order_id']) ? absint($_POST['order_id']) : 0;
+        $note_content     = isset($_POST['note']) ? sanitize_textarea_field(wp_unslash($_POST['note'])) : '';
+        $is_customer_note = !empty($_POST['is_customer_note']);
+
+        $order = $order_id ? wc_get_order($order_id) : false;
+        if (!$order) {
+            wp_send_json_error(array('message' => __('Đơn hàng không tồn tại.', 'lx-landing')), 404);
+        }
+        if (trim($note_content) === '') {
+            wp_send_json_error(array('message' => __('Nội dung ghi chú không được để trống.', 'lx-landing')), 400);
+        }
+
+        $order->add_order_note($note_content, $is_customer_note ? 1 : 0, true);
+        if (function_exists('lx_mark_order_as_seen')) {
+            lx_mark_order_as_seen($order_id);
+        }
+
+        wp_send_json_success(array(
+            'notes'       => $this->get_formatted_order_notes($order_id),
+            'unreadCount' => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+        ));
+    }
+
+    /**
+     * AJAX: Stream UTF-8 BOM CSV export matching current filters.
+     */
+    public function ajax_export_csv()
+    {
+        if (!isset($_GET['security']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['security'])), 'lx_orders_dashboard_nonce')) {
+            wp_die(self::esc(__('Yêu cầu bảo mật không hợp lệ.', 'lx-landing')));
+        }
+        if (!current_user_can('edit_shop_orders')) {
+            wp_die(self::esc(__('Bạn không có quyền xuất dữ liệu đơn hàng.', 'lx-landing')));
+        }
+
+        $query_args = array(
+            'limit'   => 1000,
+            'type'    => 'shop_order',
+            'orderby' => 'date',
+            'order'   => 'DESC',
+        );
+
+        $status = isset($_GET['status']) ? sanitize_text_field(wp_unslash($_GET['status'])) : '';
+        if ($status !== '' && $status !== 'all') {
+            $query_args['status'] = $status;
+        } else {
+            $query_args['status'] = array_keys(wc_get_order_statuses());
+        }
+
+        if (!empty($_GET['s'])) {
+            $query_args['s'] = sanitize_text_field(wp_unslash($_GET['s']));
+            if (!empty($_GET['search-filter'])) {
+                $query_args['search_filter'] = sanitize_text_field(wp_unslash($_GET['search-filter']));
+            }
+        }
+
+        $query_args = $this->apply_hpos_query_filters($query_args);
+        $orders     = wc_get_orders($query_args);
+
+        $filename = 'don-hang-' . gmdate('Ymd-His') . '.csv';
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+
+        $out = fopen('php://output', 'w');
+        // UTF-8 BOM for Microsoft Excel
+        fwrite($out, "\xEF\xBB\xBF");
+
+        fputcsv($out, array(
+            __('Mã đơn', 'lx-landing'),
+            __('Ngày đặt', 'lx-landing'),
+            __('Trạng thái', 'lx-landing'),
+            __('Nguồn đơn', 'lx-landing'),
+            __('Khách hàng', 'lx-landing'),
+            __('Số điện thoại', 'lx-landing'),
+            __('Email', 'lx-landing'),
+            __('Địa chỉ giao hàng', 'lx-landing'),
+            __('Sản phẩm', 'lx-landing'),
+            __('Tổng SL', 'lx-landing'),
+            __('Tạm tính', 'lx-landing'),
+            __('Phí vận chuyển', 'lx-landing'),
+            __('Giảm giá', 'lx-landing'),
+            __('Tổng tiền', 'lx-landing'),
+            __('Thanh toán', 'lx-landing'),
+            __('Ghi chú khách', 'lx-landing'),
+            __('Xuất VAT', 'lx-landing'),
+        ));
+
+        $tz = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+
+        foreach ($orders as $order) {
+            if (!($order instanceof WC_Order)) {
+                continue;
+            }
+            $dt   = $order->get_date_created();
+            $name = trim($order->get_formatted_billing_full_name());
+            if ($name === '') {
+                $name = __('Khách vãng lai', 'lx-landing');
+            }
+            $addr = wp_strip_all_tags(str_replace(array('<br/>', '<br />', '<br>'), ', ', $order->get_formatted_shipping_address()));
+            if (trim($addr) === '') {
+                $addr = wp_strip_all_tags(str_replace(array('<br/>', '<br />', '<br>'), ', ', $order->get_formatted_billing_address()));
+            }
+
+            $prod_parts = array();
+            $total_qty  = 0;
+            foreach ($order->get_items() as $item) {
+                $q = (int) $item->get_quantity();
+                $total_qty += $q;
+                $prod_parts[] = $item->get_name() . ' (x' . $q . ')';
+            }
+
+            $has_vat = (function_exists('lx_get_order_invoice_meta') && lx_get_order_invoice_meta($order, 'invoice_enable') === '1');
+            $vat_txt = $has_vat ? (lx_get_order_invoice_meta($order, 'company_name') . ' - MST: ' . lx_get_order_invoice_meta($order, 'tax_code')) : '';
+
+            $row = array(
+                '#' . $order->get_order_number(),
+                $dt ? $dt->setTimezone($tz)->format('d/m/Y H:i') : '',
+                wc_get_order_status_name($order->get_status()),
+                $order->get_created_via(),
+                $name,
+                $order->get_billing_phone(),
+                $order->get_billing_email(),
+                $addr,
+                implode(' | ', $prod_parts),
+                $total_qty,
+                $order->get_subtotal(),
+                $order->get_shipping_total(),
+                $order->get_discount_total(),
+                $order->get_total(),
+                $order->get_payment_method_title(),
+                $order->get_customer_note(),
+                $vat_txt,
+            );
+
+            fputcsv($out, array_map(array($this, 'sanitize_csv_cell'), $row));
+        }
+
+        fclose($out);
+        exit;
+    }
+
+    /**
+     * Prevent CSV formula injection in spreadsheet tools.
+     *
+     * @param mixed $value Cell value.
+     * @return string
+     */
+    private function sanitize_csv_cell($value)
+    {
+        $str = (string) $value;
+        if ($str !== '' && in_array($str[0], array('=', '+', '-', '@', "\t", "\r"), true)) {
+            return "'" . $str;
+        }
+        return $str;
+    }
+
+    /**
+     * Query lightweight snapshot metadata (max order ID, total valid orders, latest update timestamp)
+     * across both HPOS and Legacy post storage.
+     *
+     * @return array
+     */
+    private function get_latest_order_snapshot_meta()
+    {
+        global $wpdb;
+
+        $max_id       = 0;
+        $total_count  = 0;
+        $last_updated = '';
+
+        if ($this->is_hpos_enabled()) {
+            $orders_table = $wpdb->prefix . 'wc_orders';
+            $row          = $wpdb->get_row(
+                "SELECT COALESCE(MAX(id), 0) AS max_id,
+                        COUNT(*) AS total_count,
+                        COALESCE(MAX(date_updated_gmt), '') AS last_updated
+                 FROM {$orders_table}
+                 WHERE type = 'shop_order'
+                   AND status NOT IN ('trash', 'auto-draft', 'wc-checkout-draft')"
+            );
+            if ($row) {
+                $max_id       = (int) $row->max_id;
+                $total_count  = (int) $row->total_count;
+                $last_updated = (string) $row->last_updated;
+            }
+        } else {
+            $row = $wpdb->get_row(
+                "SELECT COALESCE(MAX(ID), 0) AS max_id,
+                        COUNT(*) AS total_count,
+                        COALESCE(MAX(post_modified_gmt), '') AS last_updated
+                 FROM {$wpdb->posts}
+                 WHERE post_type = 'shop_order'
+                   AND post_status NOT IN ('trash', 'auto-draft', 'wc-checkout-draft')"
+            );
+            if ($row) {
+                $max_id       = (int) $row->max_id;
+                $total_count  = (int) $row->total_count;
+                $last_updated = (string) $row->last_updated;
+            }
+        }
+
+        return array(
+            'maxId'      => $max_id,
+            'totalCount' => $total_count,
+            'signature'  => md5($max_id . '|' . $total_count . '|' . $last_updated),
+        );
+    }
+
+    /**
+     * Lightweight AJAX polling endpoint to detect incoming/updated orders in real time without full page reload.
+     */
+    public function ajax_live_check()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Không có quyền truy cập.', 'lx-landing')), 403);
+        }
+
+        global $wpdb;
+
+        $since_id = isset($_REQUEST['since_id']) ? absint(wp_unslash($_REQUEST['since_id'])) : 0;
+        $meta     = $this->get_latest_order_snapshot_meta();
+        $new_list = array();
+
+        if ($since_id > 0 && $meta['maxId'] > $since_id) {
+            if ($this->is_hpos_enabled()) {
+                $orders_table = $wpdb->prefix . 'wc_orders';
+                $new_ids      = $wpdb->get_col(
+                    $wpdb->prepare(
+                        "SELECT id FROM {$orders_table}
+                         WHERE type = 'shop_order'
+                           AND status NOT IN ('trash', 'auto-draft', 'wc-checkout-draft')
+                           AND id > %d
+                         ORDER BY id DESC
+                         LIMIT 5",
+                        $since_id
+                    )
+                );
+            } else {
+                $new_ids = $wpdb->get_col(
+                    $wpdb->prepare(
+                        "SELECT ID FROM {$wpdb->posts}
+                         WHERE post_type = 'shop_order'
+                           AND post_status NOT IN ('trash', 'auto-draft', 'wc-checkout-draft')
+                           AND ID > %d
+                         ORDER BY ID DESC
+                         LIMIT 5",
+                        $since_id
+                    )
+                );
+            }
+
+            if (!empty($new_ids)) {
+                $new_ids = array_map('intval', $new_ids);
+                $tz      = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+                foreach ($new_ids as $oid) {
+                    $order = wc_get_order($oid);
+                    if (!$order || !($order instanceof WC_Order)) {
+                        continue;
+                    }
+                    $cust_name = trim($order->get_formatted_billing_full_name());
+                    if ($cust_name === '') {
+                        $cust_name = __('Khách vãng lai', 'lx-landing');
+                    }
+
+                    $items_payload = array();
+                    foreach ($order->get_items() as $item) {
+                        if (!($item instanceof WC_Order_Item_Product)) {
+                            continue;
+                        }
+                        $qty        = max(1, (int) $item->get_quantity());
+                        $line_total = (float) $item->get_total();
+                        $unit_price = $qty > 0 ? ((float) $item->get_subtotal() / $qty) : 0.0;
+                        $items_payload[] = array(
+                            'name'         => html_entity_decode((string) $item->get_name(), ENT_QUOTES, 'UTF-8'),
+                            'qty'          => $qty,
+                            'unitPriceFmt' => $this->format_money_plain($unit_price),
+                            'lineTotalFmt' => $this->format_money_plain($line_total),
+                        );
+                    }
+
+                    $dt             = $order->get_date_created();
+                    $created_at     = $dt ? $dt->setTimezone($tz)->format('H:i · d/m/Y') : current_time('H:i · d/m/Y');
+                    $shipping_total = (float) $order->get_shipping_total();
+                    $discount_total = (float) $order->get_discount_total();
+
+                    $new_list[] = array(
+                        'id'            => $oid,
+                        'number'        => $order->get_order_number(),
+                        'customer'      => $cust_name,
+                        'phone'         => trim((string) $order->get_billing_phone()),
+                        'status'        => $order->get_status(),
+                        'statusLabel'   => wc_get_order_status_name($order->get_status()),
+                        'viaLabel'      => $order->get_created_via(),
+                        'paymentMethod' => trim((string) $order->get_payment_method_title()),
+                        'createdAt'     => $created_at,
+                        'subtotalFmt'   => $this->format_money_plain($order->get_subtotal()),
+                        'shippingFmt'   => $shipping_total > 0 ? $this->format_money_plain($shipping_total) : __('Miễn phí', 'lx-landing'),
+                        'discountFmt'   => $discount_total > 0 ? $this->format_money_plain($discount_total) : '',
+                        'totalFmt'      => $this->format_money_plain($order->get_total()),
+                        'customerNote'  => trim((string) $order->get_customer_note()),
+                        'items'         => $items_payload,
+                    );
+                }
+            }
+        }
+
+        wp_send_json_success(array(
+            'maxId'       => $meta['maxId'],
+            'totalCount'  => $meta['totalCount'],
+            'signature'   => $meta['signature'],
+            'newOrders'   => $new_list,
+            'unreadCount' => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+            'checkedAt'   => current_time('H:i:s'),
+        ));
+    }
+
+    /**
+     * Mark order as seen when opened directly on the Order Edit screen.
+     */
+    public function maybe_mark_edit_order_seen()
+    {
+        if (!$this->is_orders_edit_screen() || !current_user_can('edit_shop_orders')) {
+            return;
+        }
+        $order_id = 0;
+        if (isset($_GET['id'])) {
+            $order_id = absint($_GET['id']);
+        } elseif (isset($_GET['post'])) {
+            $order_id = absint($_GET['post']);
+        }
+        if ($order_id > 0 && function_exists('lx_mark_order_as_seen')) {
+            lx_mark_order_as_seen($order_id);
+        }
+    }
+
+    /**
+     * Mark order as seen when invoice print action is triggered.
+     */
+    public function maybe_mark_print_order_seen()
+    {
+        if (!current_user_can('edit_shop_orders')) {
+            return;
+        }
+        $order_id = isset($_REQUEST['order_id']) ? absint($_REQUEST['order_id']) : 0;
+        if ($order_id > 0 && function_exists('lx_mark_order_as_seen')) {
+            lx_mark_order_as_seen($order_id);
+        }
+    }
+
+    /**
+     * Mark selected orders as seen when any bulk action runs in WP Admin.
+     */
+    public function mark_bulk_orders_seen($redirect_to, $doaction, $order_ids)
+    {
+        if (is_array($order_ids) && function_exists('lx_mark_order_as_seen')) {
+            foreach ($order_ids as $oid) {
+                lx_mark_order_as_seen($oid);
+            }
+        }
+        return $redirect_to;
+    }
+
+    /**
+     * AJAX: Mark one order, multiple orders, or all pending/processing/on-hold orders as seen.
+     */
+    public function ajax_mark_seen()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Không có quyền truy cập.', 'lx-landing')), 403);
+        }
+
+        $mode = isset($_POST['mode']) ? sanitize_key(wp_unslash($_POST['mode'])) : '';
+        if ($mode === 'all') {
+            if (function_exists('lx_mark_all_orders_as_seen')) {
+                lx_mark_all_orders_as_seen();
+            }
+            wp_send_json_success(array(
+                'mode'        => 'all',
+                'unreadCount' => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+            ));
+        }
+
+        $order_ids = array();
+        if (!empty($_POST['order_id'])) {
+            $order_ids[] = absint($_POST['order_id']);
+        }
+        if (!empty($_POST['order_ids']) && is_array($_POST['order_ids'])) {
+            foreach ($_POST['order_ids'] as $oid) {
+                $oid = absint($oid);
+                if ($oid > 0) {
+                    $order_ids[] = $oid;
+                }
+            }
+        }
+        $order_ids = array_values(array_unique(array_filter($order_ids)));
+
+        if (function_exists('lx_mark_order_as_seen')) {
+            foreach ($order_ids as $oid) {
+                lx_mark_order_as_seen($oid);
+            }
+        }
+
+        wp_send_json_success(array(
+            'markedIds'   => $order_ids,
+            'unreadCount' => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+        ));
+    }
+}
+
+LX_Admin_Orders_Dashboard::get_instance();
