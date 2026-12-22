@@ -94,10 +94,14 @@ class LX_Kit_Cerber
         add_filter('woocommerce_registration_errors', array($this, 'check_registration_antispam'), 10, 3);
         add_filter('wpcf7_spam', array($this, 'check_cf7_antispam'), 10, 2);
 
+        // Google reCAPTCHA v2 protection (chạy ở priority 0 trước handle_login_and_dashboard_protection ở priority 1)
+        add_action('init', array($this, 'init_recaptcha_hooks'), 0);
+
         // Admin UI & actions
         if (is_admin()) {
             add_action('admin_menu', array($this, 'register_admin_menu'), 50);
             add_action('admin_post_lx_cerber_save_settings', array($this, 'handle_save_settings'));
+            add_action('admin_post_lx_cerber_save_recaptcha', array($this, 'handle_save_recaptcha'));
             add_action('admin_post_lx_cerber_apply_preset', array($this, 'handle_apply_preset'));
             add_action('admin_post_lx_cerber_session_action', array($this, 'handle_session_action'));
             add_action('admin_post_lx_cerber_activity_action', array($this, 'handle_activity_action'));
@@ -164,8 +168,18 @@ class LX_Kit_Cerber
             'antispam_registration'     => 1,
             'antispam_comments'         => 1,
             'antispam_other_forms'      => 1,
-            'antispam_skip_logged_in'   => 1,
+            'antispam_skip_logged_in'   => 0,
             'antispam_whitelist_urls'   => "/wc-api/\n/sepay\nwebhook",
+            // Google reCAPTCHA v2
+            'recaptcha_enable'          => 1,
+            'recaptcha_site_key'        => '',
+            'recaptcha_secret_key'      => '',
+            'recaptcha_login'           => 1,
+            'recaptcha_register'        => 1,
+            'recaptcha_comments'        => 1,
+            'recaptcha_cf7'             => 1,
+            'recaptcha_checkout'        => 0,
+            'recaptcha_skip_logged_in'  => 0,
         );
     }
 
@@ -1432,6 +1446,7 @@ class LX_Kit_Cerber
             'activity'  => __('Nhật ký hoạt động', 'lx-landing'),
             'sessions'  => __('Phiên đăng nhập', 'lx-landing'),
             'settings'  => __('Cài đặt bảo mật', 'lx-landing'),
+            'recaptcha' => __('reCAPTCHA v2', 'lx-landing'),
             'hardening' => __('Bảo mật website', 'lx-landing'),
             'scan'      => __('Quét bảo mật', 'lx-landing'),
         );
@@ -1442,6 +1457,7 @@ class LX_Kit_Cerber
             'activity'  => 'dashicons-visibility',
             'sessions'  => 'dashicons-groups',
             'settings'  => 'dashicons-admin-generic',
+            'recaptcha' => 'dashicons-yes-alt',
             'hardening' => 'dashicons-lock',
             'scan'      => 'dashicons-search',
         );
@@ -1498,6 +1514,8 @@ class LX_Kit_Cerber
                     $this->render_sessions_tab();
                 } elseif ($tab === 'settings') {
                     $this->render_settings_tab();
+                } elseif ($tab === 'recaptcha') {
+                    $this->render_recaptcha_tab();
                 } elseif ($tab === 'hardening') {
                     echo '<div class="lx-cerber-subtab-host">';
                     if (function_exists('lx_render_security_page')) {
@@ -2073,7 +2091,7 @@ class LX_Kit_Cerber
                             <label><input type="checkbox" name="cfg[antispam_registration]" value="1" <?php checked(!empty($cfg['antispam_registration'])); ?>> <?php echo self::esc(__('Bảo vệ biểu mẫu đăng ký tài khoản', 'lx-landing')); ?></label>
                             <label><input type="checkbox" name="cfg[antispam_comments]" value="1" <?php checked(!empty($cfg['antispam_comments'])); ?>> <?php echo self::esc(__('Bảo vệ biểu mẫu bình luận bài viết', 'lx-landing')); ?></label>
                             <label><input type="checkbox" name="cfg[antispam_other_forms]" value="1" <?php checked(!empty($cfg['antispam_other_forms'])); ?>> <?php echo self::esc(__('Bảo vệ Contact Form 7 và các biểu mẫu khác trên website', 'lx-landing')); ?></label>
-                            <label><input type="checkbox" name="cfg[antispam_skip_logged_in]" value="1" <?php checked(!empty($cfg['antispam_skip_logged_in'])); ?>> <?php echo self::esc(__('Không áp dụng lọc spam đối với người dùng đã đăng nhập', 'lx-landing')); ?></label>
+                            <label><input type="checkbox" name="cfg[antispam_skip_logged_in]" value="1" <?php checked(!empty($cfg['antispam_skip_logged_in'])); ?>> <?php echo self::esc(__('Không áp dụng lọc spam đối với người dùng đã đăng nhập (Bỏ tích để chặn spam cả người dùng đã đăng nhập)', 'lx-landing')); ?></label>
                             <div style="margin-top:6px;">
                                 <small style="color:#64748b;display:block;margin-bottom:4px;"><?php echo self::esc(__('Đường dẫn ngoại lệ không lọc spam (mỗi dòng 1 chuỗi):', 'lx-landing')); ?></small>
                                 <textarea name="cfg[antispam_whitelist_urls]" rows="3" style="width:100%;max-width:420px;font-family:monospace;"><?php echo self::esc($cfg['antispam_whitelist_urls']); ?></textarea>
@@ -2099,7 +2117,8 @@ class LX_Kit_Cerber
             wp_die(__('Yêu cầu không hợp lệ.', 'lx-landing'));
         }
 
-        $raw = isset($_POST['cfg']) && is_array($_POST['cfg']) ? wp_unslash($_POST['cfg']) : array();
+        $current = $this->get_settings();
+        $raw     = isset($_POST['cfg']) && is_array($_POST['cfg']) ? wp_unslash($_POST['cfg']) : array();
         $new = array(
             'enable_limit_login'         => !empty($raw['enable_limit_login']) ? 1 : 0,
             'attempts'                   => max(1, (int) ($raw['attempts'] ?? 5)),
@@ -2138,6 +2157,15 @@ class LX_Kit_Cerber
             'antispam_other_forms'       => !empty($raw['antispam_other_forms']) ? 1 : 0,
             'antispam_skip_logged_in'    => !empty($raw['antispam_skip_logged_in']) ? 1 : 0,
             'antispam_whitelist_urls'    => isset($raw['antispam_whitelist_urls']) ? sanitize_textarea_field($raw['antispam_whitelist_urls']) : '',
+            'recaptcha_enable'           => 1,
+            'recaptcha_site_key'         => (string) ($current['recaptcha_site_key'] ?? ''),
+            'recaptcha_secret_key'       => (string) ($current['recaptcha_secret_key'] ?? ''),
+            'recaptcha_login'            => !empty($current['recaptcha_login']) ? 1 : 0,
+            'recaptcha_register'         => !empty($current['recaptcha_register']) ? 1 : 0,
+            'recaptcha_comments'         => !empty($current['recaptcha_comments']) ? 1 : 0,
+            'recaptcha_cf7'              => !empty($current['recaptcha_cf7']) ? 1 : 0,
+            'recaptcha_checkout'         => !empty($current['recaptcha_checkout']) ? 1 : 0,
+            'recaptcha_skip_logged_in'   => !empty($current['recaptcha_skip_logged_in']) ? 1 : 0,
         );
 
         update_option(self::OPTION_KEY, $new, false);
@@ -2158,17 +2186,7 @@ class LX_Kit_Cerber
         }
 
         $current    = $this->get_settings();
-        $login_slug = !empty($current['custom_login_slug']) ? $current['custom_login_slug'] : '';
-        if ($login_slug === '') {
-            $cerber_old = get_site_option('cerber_configuration');
-            if (is_array($cerber_old) && !empty($cerber_old['loginpath'])) {
-                $login_slug = trim(sanitize_title((string) $cerber_old['loginpath']), '/');
-            }
-        }
-
-        if ($login_slug === '') {
-            $login_slug = 'admin';
-        }
+        $login_slug = 'admin';
 
         $preset = array(
             'enable_limit_login'         => 1,
@@ -2206,8 +2224,17 @@ class LX_Kit_Cerber
             'antispam_registration'      => 1,
             'antispam_comments'          => 1,
             'antispam_other_forms'       => 1,
-            'antispam_skip_logged_in'    => 1,
+            'antispam_skip_logged_in'    => 0,
             'antispam_whitelist_urls'    => !empty($current['antispam_whitelist_urls']) ? $current['antispam_whitelist_urls'] : "/wc-api/\n/sepay\nwebhook",
+            'recaptcha_enable'           => 1,
+            'recaptcha_site_key'         => (string) ($current['recaptcha_site_key'] ?? ''),
+            'recaptcha_secret_key'       => (string) ($current['recaptcha_secret_key'] ?? ''),
+            'recaptcha_login'            => !empty($current['recaptcha_login']) ? 1 : 0,
+            'recaptcha_register'         => !empty($current['recaptcha_register']) ? 1 : 0,
+            'recaptcha_comments'         => !empty($current['recaptcha_comments']) ? 1 : 0,
+            'recaptcha_cf7'              => !empty($current['recaptcha_cf7']) ? 1 : 0,
+            'recaptcha_checkout'         => !empty($current['recaptcha_checkout']) ? 1 : 0,
+            'recaptcha_skip_logged_in'   => !empty($current['recaptcha_skip_logged_in']) ? 1 : 0,
         );
 
         update_option(self::OPTION_KEY, $preset, false);
@@ -2350,6 +2377,483 @@ class LX_Kit_Cerber
 
         set_transient($cache_key, $result, DAY_IN_SECONDS);
         wp_send_json_success($result);
+    }
+
+    // =========================================================================
+    // 6. GOOGLE RECAPTCHA V2 TAB & FORM PROTECTION
+    // =========================================================================
+
+    /**
+     * Check whether reCAPTCHA v2 is enabled and properly configured.
+     *
+     * @return bool
+     */
+    private function is_recaptcha_ready()
+    {
+        $cfg = $this->get_settings();
+        if (empty($cfg['recaptcha_enable'])) {
+            return false;
+        }
+        if (!empty($cfg['recaptcha_skip_logged_in']) && is_user_logged_in()) {
+            return false;
+        }
+        return (trim((string) $cfg['recaptcha_site_key']) !== '' && trim((string) $cfg['recaptcha_secret_key']) !== '');
+    }
+
+    /**
+     * Register reCAPTCHA v2 hooks for all configured forms.
+     */
+    public function init_recaptcha_hooks()
+    {
+        if (!$this->is_recaptcha_ready()) {
+            return;
+        }
+
+        $cfg = $this->get_settings();
+
+        add_action('login_enqueue_scripts', array($this, 'enqueue_recaptcha_script'));
+        add_action('wp_enqueue_scripts', array($this, 'enqueue_recaptcha_script'));
+
+        if (!empty($cfg['recaptcha_login'])) {
+            add_action('login_form', array($this, 'render_recaptcha_widget'));
+            add_filter('login_form_middle', array($this, 'filter_login_form_middle_recaptcha'));
+            add_action('lostpassword_form', array($this, 'render_recaptcha_widget'));
+            add_filter('authenticate', array($this, 'verify_login_recaptcha'), PHP_INT_MAX, 3);
+            add_filter('wp_authenticate_user', array($this, 'verify_login_user_recaptcha'), PHP_INT_MAX, 2);
+            add_action('lostpassword_post', array($this, 'verify_lostpassword_recaptcha'), 10, 1);
+
+            add_action('woocommerce_login_form', array($this, 'render_recaptcha_widget'));
+            add_action('woocommerce_lostpassword_form', array($this, 'render_recaptcha_widget'));
+            add_filter('woocommerce_process_login_errors', array($this, 'verify_wc_login_recaptcha'), PHP_INT_MAX, 3);
+            add_filter('allow_password_reset', array($this, 'verify_wc_lostpassword_recaptcha'), PHP_INT_MAX, 2);
+        }
+
+        if (!empty($cfg['recaptcha_register'])) {
+            add_action('register_form', array($this, 'render_recaptcha_widget'));
+            add_filter('registration_errors', array($this, 'verify_registration_recaptcha'), PHP_INT_MAX, 3);
+
+            add_action('woocommerce_register_form', array($this, 'render_recaptcha_widget'));
+            add_filter('woocommerce_registration_errors', array($this, 'verify_registration_recaptcha'), PHP_INT_MAX, 3);
+            add_filter('woocommerce_process_registration_errors', array($this, 'verify_registration_recaptcha'), PHP_INT_MAX, 3);
+        }
+
+        if (!empty($cfg['recaptcha_comments'])) {
+            add_action('comment_form_after_fields', array($this, 'render_recaptcha_widget'));
+            add_action('comment_form_logged_in_after', array($this, 'render_recaptcha_widget'));
+            add_filter('preprocess_comment', array($this, 'verify_comment_recaptcha'), 4);
+        }
+
+        if (!empty($cfg['recaptcha_cf7'])) {
+            add_filter('wpcf7_form_elements', array($this, 'inject_cf7_recaptcha'), 20);
+            add_filter('wpcf7_spam', array($this, 'verify_cf7_recaptcha'), PHP_INT_MAX, 2);
+            add_filter('wpcf7_display_message', array($this, 'filter_cf7_recaptcha_message'), 99, 2);
+            add_filter('wpcf7_feedback_response', array($this, 'filter_cf7_recaptcha_response'), 99, 2);
+            add_action('wp_footer', array($this, 'render_cf7_recaptcha_reset_script'), 100);
+        }
+
+        if (!empty($cfg['recaptcha_checkout'])) {
+            add_action('woocommerce_review_order_before_submit', array($this, 'render_recaptcha_widget'), 15);
+            add_action('woocommerce_checkout_process', array($this, 'verify_checkout_recaptcha'), 10);
+        }
+    }
+
+    /**
+     * Enqueue Google reCAPTCHA v2 API script.
+     */
+    public function enqueue_recaptcha_script()
+    {
+        if (is_admin()) {
+            return;
+        }
+        wp_enqueue_script('google-recaptcha-v2', 'https://www.google.com/recaptcha/api.js', array(), null, true);
+    }
+
+    /**
+     * Render reCAPTCHA v2 widget HTML.
+     */
+    public function render_recaptcha_widget()
+    {
+        echo $this->get_recaptcha_widget_html();
+    }
+
+    /**
+     * Build reCAPTCHA v2 widget HTML.
+     *
+     * @return string
+     */
+    private function get_recaptcha_widget_html()
+    {
+        $cfg      = $this->get_settings();
+        $site_key = trim((string) ($cfg['recaptcha_site_key'] ?? ''));
+        if ($site_key === '') {
+            return '';
+        }
+        return '<div class="lx-cerber-recaptcha-wrap" style="margin:10px 0;"><div class="g-recaptcha" data-sitekey="' . self::esc($site_key) . '"></div></div>';
+    }
+
+    /**
+     * Inject reCAPTCHA into wp_login_form() middle.
+     *
+     * @param string $content Existing HTML.
+     * @return string
+     */
+    public function filter_login_form_middle_recaptcha($content)
+    {
+        return $content . $this->get_recaptcha_widget_html();
+    }
+
+    /**
+     * Verify submitted g-recaptcha-response against Google API (cached per request).
+     *
+     * @return bool
+     */
+    private function verify_recaptcha_response()
+    {
+        static $cached_result = null;
+        if ($cached_result !== null) {
+            return $cached_result;
+        }
+
+        $cfg    = $this->get_settings();
+        $secret = trim((string) ($cfg['recaptcha_secret_key'] ?? ''));
+        if ($secret === '') {
+            $cached_result = false;
+            return false;
+        }
+
+        $token = isset($_POST['g-recaptcha-response']) ? sanitize_text_field(wp_unslash($_POST['g-recaptcha-response'])) : '';
+        if ($token === '') {
+            $cached_result = false;
+            return false;
+        }
+
+        $resp = wp_remote_post('https://www.google.com/recaptcha/api/siteverify', array(
+            'timeout' => 8,
+            'body'    => array(
+                'secret'   => $secret,
+                'response' => $token,
+                'remoteip' => self::get_client_ip(),
+            ),
+        ));
+
+        if (is_wp_error($resp) || wp_remote_retrieve_response_code($resp) !== 200) {
+            $cached_result = false;
+            return false;
+        }
+
+        $body          = json_decode(wp_remote_retrieve_body($resp), true);
+        $cached_result = (is_array($body) && isset($body['success']) && $body['success'] === true);
+        return $cached_result;
+    }
+
+    public function verify_login_recaptcha($user, $username, $password)
+    {
+        if (empty($_POST) || (empty($username) && empty($password))) {
+            return $user;
+        }
+        if (defined('REST_REQUEST') && REST_REQUEST) {
+            return $user;
+        }
+        if (!$this->verify_recaptcha_response()) {
+            $this->log_activity('antispam_blocked', __('Chặn đăng nhập do chưa xác thực reCAPTCHA v2', 'lx-landing'), 0, (string) $username);
+            return new WP_Error('lx_recaptcha_failed', __('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA).', 'lx-landing'));
+        }
+        return $user;
+    }
+
+    public function verify_login_user_recaptcha($user, $password = '')
+    {
+        if (empty($_POST) || is_wp_error($user)) {
+            return $user;
+        }
+        if (defined('REST_REQUEST') && REST_REQUEST) {
+            return $user;
+        }
+        if (!$this->verify_recaptcha_response()) {
+            $uname = ($user instanceof WP_User) ? $user->user_login : '';
+            $uid   = ($user instanceof WP_User) ? $user->ID : 0;
+            $this->log_activity('antispam_blocked', __('Chặn đăng nhập do chưa xác thực reCAPTCHA v2', 'lx-landing'), $uid, $uname);
+            return new WP_Error('lx_recaptcha_failed', __('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA).', 'lx-landing'));
+        }
+        return $user;
+    }
+
+    public function verify_lostpassword_recaptcha($errors)
+    {
+        if (!$this->verify_recaptcha_response()) {
+            $this->log_activity('antispam_blocked', __('Chặn quên mật khẩu do chưa xác thực reCAPTCHA v2', 'lx-landing'));
+            if (is_wp_error($errors)) {
+                $errors->add('lx_recaptcha_failed', __('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA).', 'lx-landing'));
+            }
+        }
+    }
+
+    public function verify_wc_login_recaptcha($validation_error, $username, $password)
+    {
+        if (!$this->verify_recaptcha_response()) {
+            $this->log_activity('antispam_blocked', __('Chặn đăng nhập WooCommerce do chưa xác thực reCAPTCHA v2', 'lx-landing'), 0, (string) $username);
+            $validation_error->add('lx_recaptcha_failed', __('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA).', 'lx-landing'));
+        }
+        return $validation_error;
+    }
+
+    public function verify_wc_lostpassword_recaptcha($allow, $user_id = 0)
+    {
+        if (isset($_POST['wc_reset_password'], $_POST['user_login']) && !$this->verify_recaptcha_response()) {
+            $this->log_activity('antispam_blocked', __('Chặn quên mật khẩu WooCommerce do chưa xác thực reCAPTCHA v2', 'lx-landing'), (int) $user_id);
+            return new WP_Error('lx_recaptcha_failed', __('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA).', 'lx-landing'));
+        }
+        return $allow;
+    }
+
+    public function verify_registration_recaptcha($errors, $sanitized_user_login = '', $user_email = '')
+    {
+        $cfg = $this->get_settings();
+        if (empty($cfg['recaptcha_checkout']) && defined('WOOCOMMERCE_CHECKOUT') && WOOCOMMERCE_CHECKOUT) {
+            return $errors;
+        }
+        if (!$this->verify_recaptcha_response()) {
+            $this->log_activity('antispam_blocked', __('Chặn đăng ký tài khoản do chưa xác thực reCAPTCHA v2', 'lx-landing'), 0, (string) $sanitized_user_login);
+            $errors->add('lx_recaptcha_failed', __('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA).', 'lx-landing'));
+        }
+        return $errors;
+    }
+
+    public function verify_comment_recaptcha($commentdata)
+    {
+        if (is_admin() && current_user_can('moderate_comments')) {
+            return $commentdata;
+        }
+        if (!$this->verify_recaptcha_response()) {
+            $this->log_activity('antispam_blocked', __('Chặn bình luận do chưa xác thực reCAPTCHA v2', 'lx-landing'));
+            wp_die(
+                esc_html__('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA) trước khi gửi bình luận.', 'lx-landing'),
+                esc_html__('Xác thực reCAPTCHA', 'lx-landing'),
+                array('response' => 403, 'back_link' => true)
+            );
+        }
+        return $commentdata;
+    }
+
+    public function inject_cf7_recaptcha($html)
+    {
+        if (strpos($html, 'g-recaptcha') !== false) {
+            return $html;
+        }
+        $cfg      = $this->get_settings();
+        $site_key = trim((string) ($cfg['recaptcha_site_key'] ?? ''));
+        if ($site_key === '') {
+            return $html;
+        }
+        $widget = '<div class="lx-cerber-recaptcha-wrap" style="margin:10px 0;"><div class="g-recaptcha" data-sitekey="' . self::esc($site_key) . '"></div></div>';
+        if (preg_match('/<input[^>]*type=["\']submit["\'][^>]*>/i', $html, $m)) {
+            return str_replace($m[0], $widget . $m[0], $html);
+        }
+        if (preg_match('/<button[^>]*type=["\']submit["\'][^>]*>/i', $html, $m)) {
+            return str_replace($m[0], $widget . $m[0], $html);
+        }
+        return $html . $widget;
+    }
+
+    private $cf7_recaptcha_failed = false;
+
+    public function verify_cf7_recaptcha($spam, $submission = null)
+    {
+        if ($spam) {
+            return $spam;
+        }
+        if (!$this->verify_recaptcha_response()) {
+            $this->cf7_recaptcha_failed = true;
+            $this->log_activity('antispam_blocked', __('Chặn Contact Form 7 do chưa xác thực reCAPTCHA v2', 'lx-landing'));
+            return true;
+        }
+        return false;
+    }
+
+    public function filter_cf7_recaptcha_message($message, $status = '')
+    {
+        if ($this->cf7_recaptcha_failed) {
+            return __('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA) trước khi gửi.', 'lx-landing');
+        }
+        return $message;
+    }
+
+    public function filter_cf7_recaptcha_response($response, $result = null)
+    {
+        if ($this->cf7_recaptcha_failed && is_array($response)) {
+            $msg                 = __('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA) trước khi gửi.', 'lx-landing');
+            $response['status']  = 'validation_failed';
+            $response['message'] = $msg;
+        }
+        return $response;
+    }
+
+    public function render_cf7_recaptcha_reset_script()
+    {
+        if (is_admin()) {
+            return;
+        }
+        $msg = __('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA).', 'lx-landing');
+        ?>
+        <script id="lx-cerber-cf7-recaptcha-reset">
+        (function() {
+            var errMsg = <?php echo wp_json_encode($msg, JSON_UNESCAPED_UNICODE); ?>;
+            function showCf7RecaptchaTip(form, show) {
+                if (!form) return;
+                var wrap = form.querySelector('.lx-cerber-recaptcha-wrap');
+                if (!wrap) return;
+                var tip = wrap.querySelector('.lx-cf7-recaptcha-tip');
+                if (show) {
+                    if (!tip) {
+                        tip = document.createElement('span');
+                        tip.className = 'wpcf7-not-valid-tip lx-cf7-recaptcha-tip';
+                        tip.setAttribute('aria-hidden', 'true');
+                        tip.style.marginTop = '4px';
+                        wrap.appendChild(tip);
+                    }
+                    tip.textContent = errMsg;
+                } else if (tip) {
+                    tip.remove();
+                }
+            }
+            document.addEventListener('wpcf7mailsent', function(e) {
+                showCf7RecaptchaTip(e.target, false);
+                if (window.grecaptcha) { try { grecaptcha.reset(); } catch(err) {} }
+            });
+            document.addEventListener('wpcf7invalid', function(e) {
+                var form = e.target;
+                var resp = form ? form.querySelector('[name="g-recaptcha-response"]') : null;
+                if (resp && !resp.value) {
+                    showCf7RecaptchaTip(form, true);
+                } else {
+                    showCf7RecaptchaTip(form, false);
+                }
+                if (window.grecaptcha) { try { grecaptcha.reset(); } catch(err) {} }
+            });
+            document.addEventListener('wpcf7spam', function(e) {
+                var form = e.target;
+                var resp = form ? form.querySelector('[name="g-recaptcha-response"]') : null;
+                if (resp && !resp.value) {
+                    showCf7RecaptchaTip(form, true);
+                }
+                if (window.grecaptcha) { try { grecaptcha.reset(); } catch(err) {} }
+            });
+        })();
+        </script>
+        <?php
+    }
+
+    public function verify_checkout_recaptcha()
+    {
+        if (!$this->verify_recaptcha_response()) {
+            $this->log_activity('antispam_blocked', __('Chặn đơn hàng Checkout do chưa xác thực reCAPTCHA v2', 'lx-landing'));
+            if (function_exists('wc_add_notice')) {
+                wc_add_notice(__('Vui lòng xác nhận "Tôi không phải là người máy" (reCAPTCHA) trước khi đặt hàng.', 'lx-landing'), 'error');
+            }
+        }
+    }
+
+    /**
+     * Render Tab: Google reCAPTCHA v2.
+     */
+    private function render_recaptcha_tab()
+    {
+        $cfg = $this->get_settings();
+        if (isset($_GET['saved']) && $_GET['saved'] === '1') {
+            echo '<div class="notice notice-success is-dismissible"><p>' . self::esc(__('Đã lưu cấu hình Google reCAPTCHA v2.', 'lx-landing')) . '</p></div>';
+        }
+        if (
+            !empty($cfg['recaptcha_enable'])
+            && (strpos((string) $cfg['recaptcha_site_key'], '6LeIxAcT') === 0 || strpos((string) $cfg['recaptcha_secret_key'], '6LeIxAcT') === 0)
+        ) {
+            echo '<div class="notice notice-warning"><p><strong>' . self::esc(__('Cảnh báo bảo mật:', 'lx-landing')) . '</strong> '
+                . self::esc(__('Bạn đang dùng Key thử nghiệm (Test Key) của Google reCAPTCHA — mọi yêu cầu đều tự động vượt qua! Hãy thay bằng Site Key & Secret Key thật của tên miền trước khi chạy chính thức.', 'lx-landing'))
+                . '</p></div>';
+        }
+        ?>
+        <form method="post" action="<?php echo self::esc(admin_url('admin-post.php')); ?>">
+            <input type="hidden" name="action" value="lx_cerber_save_recaptcha">
+            <?php wp_nonce_field('lx_cerber_save_recaptcha_nonce', 'lx_cerber_recaptcha_nonce'); ?>
+
+            <div class="postbox" style="padding:18px 22px;margin-bottom:18px;border-radius:10px;border:1px solid #e2e8f0;">
+                <h2 style="margin-top:0;font-size:16px;border-bottom:1px solid #f1f5f9;padding-bottom:10px;">
+                    <?php echo self::esc(__('Cấu hình Google reCAPTCHA v2 (Checkbox "Tôi không phải là người máy")', 'lx-landing')); ?>
+                </h2>
+                <p style="color:#475569;margin-top:6px;">
+                    <?php echo self::esc(__('Lấy Site Key và Secret Key (loại reCAPTCHA v2 - "I\'m not a robot" Checkbox) tại ', 'lx-landing')); ?>
+                    <a href="https://www.google.com/recaptcha/admin" target="_blank" rel="noopener noreferrer">Google reCAPTCHA Admin Console</a>.
+                </p>
+
+                <table class="form-table">
+                    <tr>
+                        <th><?php echo self::esc(__('Kích hoạt reCAPTCHA v2', 'lx-landing')); ?></th>
+                        <td>
+                            <label><input type="checkbox" name="rc[recaptcha_enable]" value="1" <?php checked(!empty($cfg['recaptcha_enable'])); ?>> <?php echo self::esc(__('Bật bảo vệ bằng Google reCAPTCHA v2', 'lx-landing')); ?></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th><label for="lx_rc_site_key"><?php echo self::esc(__('Site Key (Public Key)', 'lx-landing')); ?></label></th>
+                        <td>
+                            <input type="text" id="lx_rc_site_key" name="rc[recaptcha_site_key]" value="<?php echo self::esc($cfg['recaptcha_site_key']); ?>" class="regular-text code" placeholder="6Lc...">
+                        </td>
+                    </tr>
+                    <tr>
+                        <th><label for="lx_rc_secret_key"><?php echo self::esc(__('Secret Key (Private Key)', 'lx-landing')); ?></label></th>
+                        <td>
+                            <input type="password" id="lx_rc_secret_key" name="rc[recaptcha_secret_key]" value="<?php echo self::esc($cfg['recaptcha_secret_key']); ?>" class="regular-text code" placeholder="6Lc...">
+                        </td>
+                    </tr>
+                    <tr>
+                        <th><?php echo self::esc(__('Các biểu mẫu được bảo vệ', 'lx-landing')); ?></th>
+                        <td>
+                            <label style="display:block;margin-bottom:8px;"><input type="checkbox" name="rc[recaptcha_login]" value="1" <?php checked(!empty($cfg['recaptcha_login'])); ?>> <?php echo self::esc(__('Biểu mẫu Đăng nhập & Quên mật khẩu (WordPress & WooCommerce)', 'lx-landing')); ?></label>
+                            <label style="display:block;margin-bottom:8px;"><input type="checkbox" name="rc[recaptcha_register]" value="1" <?php checked(!empty($cfg['recaptcha_register'])); ?>> <?php echo self::esc(__('Biểu mẫu Đăng ký tài khoản (WordPress & WooCommerce)', 'lx-landing')); ?></label>
+                            <label style="display:block;margin-bottom:8px;"><input type="checkbox" name="rc[recaptcha_comments]" value="1" <?php checked(!empty($cfg['recaptcha_comments'])); ?>> <?php echo self::esc(__('Biểu mẫu Bình luận bài viết', 'lx-landing')); ?></label>
+                            <label style="display:block;margin-bottom:8px;"><input type="checkbox" name="rc[recaptcha_cf7]" value="1" <?php checked(!empty($cfg['recaptcha_cf7'])); ?>> <?php echo self::esc(__('Tất cả biểu mẫu Contact Form 7', 'lx-landing')); ?></label>
+                            <label style="display:block;margin-bottom:8px;"><input type="checkbox" name="rc[recaptcha_checkout]" value="1" <?php checked(!empty($cfg['recaptcha_checkout'])); ?>> <?php echo self::esc(__('Trang Thanh toán WooCommerce (Checkout)', 'lx-landing')); ?></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th><?php echo self::esc(__('Ngoại lệ', 'lx-landing')); ?></th>
+                        <td>
+                            <label><input type="checkbox" name="rc[recaptcha_skip_logged_in]" value="1" <?php checked(!empty($cfg['recaptcha_skip_logged_in'])); ?>> <?php echo self::esc(__('Bỏ qua reCAPTCHA đối với người dùng đã đăng nhập', 'lx-landing')); ?></label>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <p>
+                <button type="submit" class="button button-primary button-large"><?php echo self::esc(__('Lưu cấu hình reCAPTCHA v2', 'lx-landing')); ?></button>
+            </p>
+        </form>
+        <?php
+    }
+
+    /**
+     * Save Google reCAPTCHA v2 settings.
+     */
+    public function handle_save_recaptcha()
+    {
+        if (!current_user_can('manage_options') || empty($_POST['lx_cerber_recaptcha_nonce']) || !wp_verify_nonce(wp_unslash($_POST['lx_cerber_recaptcha_nonce']), 'lx_cerber_save_recaptcha_nonce')) {
+            wp_die(__('Yêu cầu không hợp lệ.', 'lx-landing'));
+        }
+
+        $current = $this->get_settings();
+        $raw     = isset($_POST['rc']) && is_array($_POST['rc']) ? wp_unslash($_POST['rc']) : array();
+
+        $current['recaptcha_enable']         = !empty($raw['recaptcha_enable']) ? 1 : 0;
+        $current['recaptcha_site_key']       = isset($raw['recaptcha_site_key']) ? sanitize_text_field(trim($raw['recaptcha_site_key'])) : '';
+        $current['recaptcha_secret_key']     = isset($raw['recaptcha_secret_key']) ? sanitize_text_field(trim($raw['recaptcha_secret_key'])) : '';
+        $current['recaptcha_login']          = !empty($raw['recaptcha_login']) ? 1 : 0;
+        $current['recaptcha_register']       = !empty($raw['recaptcha_register']) ? 1 : 0;
+        $current['recaptcha_comments']       = !empty($raw['recaptcha_comments']) ? 1 : 0;
+        $current['recaptcha_cf7']            = !empty($raw['recaptcha_cf7']) ? 1 : 0;
+        $current['recaptcha_checkout']       = !empty($raw['recaptcha_checkout']) ? 1 : 0;
+        $current['recaptcha_skip_logged_in'] = !empty($raw['recaptcha_skip_logged_in']) ? 1 : 0;
+
+        update_option(self::OPTION_KEY, $current, false);
+        wp_safe_redirect(admin_url('admin.php?page=lx-cerber&tab=recaptcha&saved=1'));
+        exit;
     }
 }
 

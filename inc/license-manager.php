@@ -32,6 +32,8 @@ class LX_Kit_Pro_License
     const DEFAULT_PLUGIN_PASSWORD_MD5 = '7a0826ff511fa1160a10410f7a02157f';
     const COOKIE_AUTHOR_UNLOCK       = 'lx_kit_pro_author_unlock';
     const AUTHOR_SESSION_TTL         = 7200;
+    const NEAR_EXPIRY_DAYS           = 7;
+    const RENEWAL_ZALO_PHONE         = '0815483669';
     const KEY_PREFIX                 = 'LXKP1';
     const MENU_SLUG                  = 'lx-kit-pro-license';
 
@@ -63,6 +65,8 @@ class LX_Kit_Pro_License
         add_action('admin_menu', [$this, 'register_admin_menus'], 25);
         add_action('admin_init', [$this, 'handle_form_actions']);
         add_action('admin_notices', [$this, 'render_unlicensed_admin_notice']);
+        add_action('admin_footer', [$this, 'render_expiry_renewal_popup']);
+        add_action('wp_footer', [$this, 'render_expiry_renewal_popup']);
         add_action('lx_kit/options_page_before_form', [$this, 'render_quick_license_bar']);
     }
 
@@ -902,6 +906,330 @@ class LX_Kit_Pro_License
     }
 
     /**
+     * Hiển thị popup cảnh báo liên tục trong WP Admin khi License sắp hết hạn hoặc đã hết hạn.
+     */
+    public function render_expiry_renewal_popup()
+    {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
+        $is_test_preview = (
+            self::is_author_console_request()
+            && self::is_author_console_unlocked()
+            && isset($_GET['test_expiry_popup'])
+            && $_GET['test_expiry_popup'] === '1'
+        );
+
+        if (self::is_author_console_request() && !$is_test_preview) {
+            return;
+        }
+
+        if ($is_test_preview) {
+            $is_expired     = false;
+            $is_near_expiry = true;
+            $exp            = time() + (3 * DAY_IN_SECONDS);
+        } else {
+            $status         = $this->get_status();
+            $exp            = (int) ($status['expires_at'] ?? 0);
+            $is_expired     = ($status['status'] === 'expired');
+            $is_near_expiry = (!empty($status['valid']) && $exp > 0 && ($exp - time()) <= (self::NEAR_EXPIRY_DAYS * DAY_IN_SECONDS));
+        }
+
+        if (!$is_expired && !$is_near_expiry) {
+            return;
+        }
+
+        $days_left   = $exp > 0 ? max(0, (int) ceil(($exp - time()) / DAY_IN_SECONDS)) : 0;
+        $exp_date    = $exp > 0 ? wp_date('d/m/Y H:i', $exp) : '';
+        $zalo_phone  = self::RENEWAL_ZALO_PHONE;
+        $zalo_url    = 'https://zalo.me/' . $zalo_phone;
+        $license_url = admin_url('admin.php?page=' . ($this->has_general_settings() ? self::MENU_SLUG : 'lx-kit-pro'));
+
+        $headline = $is_expired
+            ? __('Bản quyền LX Kit Pro đã hết hạn!', 'lx-landing')
+            : sprintf(__('Bản quyền LX Kit Pro sắp hết hạn (còn %d ngày)!', 'lx-landing'), $days_left);
+        ?>
+        <style id="lx-license-expiry-popup-css">
+            #lx-license-expiry-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 999995;
+                background: rgba(15, 23, 42, 0.68);
+                backdrop-filter: blur(3px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            }
+            #lx-license-expiry-modal {
+                position: relative;
+                width: 100%;
+                max-width: 540px;
+                background: #ffffff;
+                border-radius: 16px;
+                border: 1px solid #fecaca;
+                box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+                overflow: hidden;
+                animation: lxExpiryPopIn 0.22s ease-out;
+            }
+            @keyframes lxExpiryPopIn {
+                from { opacity: 0; transform: scale(0.95); }
+                to { opacity: 1; transform: scale(1); }
+            }
+            .lx-exp-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 18px 22px;
+                background: linear-gradient(135deg, #b91c1c 0%, #dc2626 55%, #ea580c 100%);
+                color: #ffffff;
+            }
+            .lx-exp-head-left {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .lx-exp-head h2 {
+                margin: 0;
+                font-size: 17px;
+                font-weight: 700;
+                color: #ffffff;
+                line-height: 1.3;
+            }
+            .lx-exp-close {
+                background: rgba(255, 255, 255, 0.18);
+                border: none;
+                color: #ffffff;
+                width: 30px;
+                height: 30px;
+                border-radius: 999px;
+                font-size: 18px;
+                line-height: 1;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+            .lx-exp-close:hover {
+                background: rgba(255, 255, 255, 0.32);
+            }
+            .lx-exp-body {
+                padding: 20px 22px 22px;
+                color: #1e293b;
+                font-size: 13.5px;
+                line-height: 1.6;
+            }
+            .lx-exp-warn-box {
+                padding: 13px 15px;
+                border-radius: 10px;
+                background: #fef2f2;
+                border: 1px solid #fecaca;
+                color: #991b1b;
+                margin-bottom: 16px;
+            }
+            .lx-exp-plans {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+                margin-bottom: 18px;
+            }
+            @media (max-width: 500px) {
+                .lx-exp-plans { grid-template-columns: 1fr; }
+            }
+            .lx-exp-plan {
+                padding: 12px 14px;
+                border-radius: 10px;
+                border: 1px solid #e2e8f0;
+                background: #f8fafc;
+            }
+            .lx-exp-plan.is-best {
+                border-color: #2563eb;
+                background: #eff6ff;
+            }
+            .lx-exp-plan-title {
+                font-size: 12.5px;
+                font-weight: 700;
+                color: #475569;
+                margin-bottom: 4px;
+            }
+            .lx-exp-plan.is-best .lx-exp-plan-title {
+                color: #1d4ed8;
+            }
+            .lx-exp-plan-price {
+                font-size: 20px;
+                font-weight: 800;
+                color: #0f172a;
+            }
+            .lx-exp-plan-sub {
+                font-size: 11.5px;
+                color: #64748b;
+                margin-top: 2px;
+            }
+            .lx-exp-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .lx-exp-btn-zalo {
+                flex: 1 1 auto;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                padding: 10px 16px;
+                border-radius: 8px;
+                background: #0068ff;
+                color: #ffffff !important;
+                font-size: 13.5px;
+                font-weight: 700;
+                text-decoration: none;
+            }
+            .lx-exp-btn-zalo:hover {
+                background: #0054cc;
+            }
+            .lx-exp-btn-copy,
+            .lx-exp-btn-key {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 10px 14px;
+                border-radius: 8px;
+                border: 1px solid #cbd5e1;
+                background: #ffffff;
+                color: #0f172a !important;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                text-decoration: none;
+            }
+            .lx-exp-btn-copy:hover,
+            .lx-exp-btn-key:hover {
+                background: #f1f5f9;
+            }
+        </style>
+
+        <div id="lx-license-expiry-backdrop" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr($headline); ?>"<?php echo $is_test_preview ? '' : ' style="display:none;"'; ?>>
+            <div id="lx-license-expiry-modal">
+                <div class="lx-exp-head">
+                    <div class="lx-exp-head-left">
+                        <span class="dashicons dashicons-warning" style="font-size:24px;width:24px;height:24px;"></span>
+                        <h2><?php echo esc_html($headline); ?></h2>
+                    </div>
+                    <button type="button" class="lx-exp-close" id="lx-exp-close-btn" title="<?php echo esc_attr__('Đóng', 'lx-landing'); ?>">&times;</button>
+                </div>
+                <div class="lx-exp-body">
+                    <div class="lx-exp-warn-box">
+                        <div style="font-weight:700;margin-bottom:6px;font-size:14px;">
+                            <?php echo esc_html__('Cảnh báo rủi ro bảo mật & gián đoạn hệ thống:', 'lx-landing'); ?>
+                        </div>
+                        <p style="margin:0 0 8px;">
+                            <?php echo esc_html__('Trong thời đại AI tự động hóa, các hệ thống bot tấn công dò mật khẩu (Brute-Force), rà quét lỗ hổng plugin, chèn mã độc và spam form hoạt động liên tục 24/7 từ xa — chỉ một sơ hở nhỏ cũng có thể khiến website bị chiếm quyền, mất dữ liệu đơn hàng hoặc tụt thứ hạng Google.', 'lx-landing'); ?>
+                        </p>
+                        <p style="margin:0;">
+                            <?php echo esc_html__('LX Kit Pro đang đóng vai trò lá chắn tự động bảo vệ website của bạn từ xa (tường lửa đăng nhập, khóa IP tấn công, giám sát & quét mã độc, bảo vệ file hệ thống và các công cụ vận hành bán hàng). Khi hết hạn, toàn bộ lớp khiên bảo vệ và tiện ích Pro sẽ ngừng hoạt động — hãy gia hạn ngay (chỉ từ 1.000đ/ngày) để website luôn an toàn và ổn định.', 'lx-landing'); ?>
+                        </p>
+                        <?php if ($exp_date !== '') : ?>
+                            <div style="margin-top:8px;font-size:12.5px;">
+                                <?php echo sprintf(esc_html__('Thời điểm hết hạn: %s', 'lx-landing'), '<strong>' . esc_html($exp_date) . '</strong>'); ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="lx-exp-plans">
+                        <div class="lx-exp-plan">
+                            <div class="lx-exp-plan-title"><?php echo esc_html__('Gói gia hạn 6 tháng', 'lx-landing'); ?></div>
+                            <div class="lx-exp-plan-price">200.000đ</div>
+                            <div class="lx-exp-plan-sub"><?php echo esc_html__('Đầy đủ bảo mật & tính năng', 'lx-landing'); ?></div>
+                        </div>
+                        <div class="lx-exp-plan is-best">
+                            <div class="lx-exp-plan-title"><?php echo esc_html__('Gói gia hạn 1 năm (Tiết kiệm)', 'lx-landing'); ?></div>
+                            <div class="lx-exp-plan-price">360.000đ</div>
+                            <div class="lx-exp-plan-sub"><?php echo esc_html__('Chỉ 1.000đ / ngày — Bảo vệ toàn diện', 'lx-landing'); ?></div>
+                        </div>
+                    </div>
+
+                    <div class="lx-exp-actions">
+                        <a href="<?php echo esc_url($zalo_url); ?>" target="_blank" rel="noopener noreferrer" class="lx-exp-btn-zalo">
+                            <?php echo sprintf(esc_html__('Liên hệ Zalo gia hạn: %s', 'lx-landing'), esc_html($zalo_phone)); ?>
+                        </a>
+                        <button type="button" class="lx-exp-btn-copy" id="lx-exp-copy-zalo" data-phone="<?php echo esc_attr($zalo_phone); ?>">
+                            <?php echo esc_html__('Copy SĐT', 'lx-landing'); ?>
+                        </button>
+                        <a href="<?php echo esc_url($license_url); ?>" class="lx-exp-btn-key">
+                            <?php echo esc_html__('Nhập Key', 'lx-landing'); ?>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+        (function() {
+            var isTest   = <?php echo $is_test_preview ? 'true' : 'false'; ?>;
+            var backdrop = document.getElementById('lx-license-expiry-backdrop');
+            var closeBtn = document.getElementById('lx-exp-close-btn');
+            var copyBtn  = document.getElementById('lx-exp-copy-zalo');
+            var snoozeKey = 'lx_kit_expiry_snooze_until';
+            var snoozeMs  = 2 * 60 * 60 * 1000;
+
+            function isSnoozed() {
+                if (isTest) return false;
+                if (document.cookie.indexOf('lx_kit_expiry_snooze=1') !== -1) {
+                    return true;
+                }
+                try {
+                    var until = parseInt(localStorage.getItem(snoozeKey) || '0', 10);
+                    if (until && Date.now() < until) {
+                        return true;
+                    }
+                } catch (e) {}
+                return false;
+            }
+
+            function setSnooze() {
+                if (isTest) return;
+                document.cookie = 'lx_kit_expiry_snooze=1; path=/; max-age=7200';
+                try {
+                    localStorage.setItem(snoozeKey, String(Date.now() + snoozeMs));
+                } catch (e) {}
+            }
+
+            if (backdrop && !isSnoozed()) {
+                backdrop.style.display = 'flex';
+            }
+
+            if (closeBtn && backdrop) {
+                closeBtn.addEventListener('click', function() {
+                    backdrop.style.display = 'none';
+                    setSnooze();
+                });
+            }
+            if (copyBtn) {
+                copyBtn.addEventListener('click', function() {
+                    var phone = copyBtn.getAttribute('data-phone') || '';
+                    if (!phone) return;
+                    if (navigator.clipboard && window.isSecureContext) {
+                        navigator.clipboard.writeText(phone);
+                    } else {
+                        var tmp = document.createElement('input');
+                        tmp.value = phone;
+                        document.body.appendChild(tmp);
+                        tmp.select();
+                        try { document.execCommand('copy'); } catch (e) {}
+                        document.body.removeChild(tmp);
+                    }
+                    copyBtn.textContent = '<?php echo esc_js(__('Đã copy!', 'lx-landing')); ?>';
+                    setTimeout(function() {
+                        copyBtn.textContent = '<?php echo esc_js(__('Copy SĐT', 'lx-landing')); ?>';
+                    }, 1800);
+                });
+            }
+        })();
+        </script>
+        <?php
+    }
+
+    /**
      * Thanh trạng thái Bản quyền & ô nhập Key nhanh ngay trên đầu trang Cài đặt chung (admin.php?page=lx-kit-pro).
      *
      * @param string $page_slug
@@ -1286,7 +1614,7 @@ class LX_Kit_Pro_License
         $val_modules  = $editing ? (array) ($editing['modules'] ?? []) : ($site_status['valid'] ? $site_status['modules'] : []);
         $val_exp      = $editing ? (int) ($editing['expires_at'] ?? 0) : 0;
         $val_exp_date = $val_exp > 0 ? gmdate('Y-m-d', $val_exp) : '';
-        $val_duration = $val_exp > 0 ? 'custom' : 'lifetime';
+        $val_duration = $editing ? ($val_exp > 0 ? 'custom' : 'lifetime') : '3m';
 
         $flash_key = 'lx_kit_author_flash_' . get_current_user_id();
         $flash     = get_transient($flash_key);
@@ -1378,6 +1706,9 @@ class LX_Kit_Pro_License
                     </p>
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <a href="<?php echo esc_url(add_query_arg('test_expiry_popup', '1', $console_url)); ?>" class="button button-secondary">
+                        <?php echo esc_html__('Test Popup Gia hạn', 'lx-landing'); ?>
+                    </a>
                     <a href="<?php echo esc_url(admin_url('admin.php?page=' . ($this->has_general_settings() ? self::MENU_SLUG : 'lx-kit-pro'))); ?>" class="button button-secondary">
                         <?php echo esc_html__('Mở trang Nhập Key của Khách →', 'lx-landing'); ?>
                     </a>
@@ -1453,13 +1784,13 @@ class LX_Kit_Pro_License
                         <div class="lx-ac-field">
                             <label for="lx_ac_duration"><?php echo esc_html__('Thời hạn sử dụng', 'lx-landing'); ?></label>
                             <select id="lx_ac_duration" name="duration">
-                                <option value="lifetime" <?php selected($val_duration, 'lifetime'); ?>><?php echo esc_html__('Vĩnh viễn (Lifetime)', 'lx-landing'); ?></option>
-                                <option value="7d" <?php selected($val_duration, '7d'); ?>><?php echo esc_html__('Dùng thử 7 ngày', 'lx-landing'); ?></option>
-                                <option value="1m" <?php selected($val_duration, '1m'); ?>><?php echo esc_html__('1 Tháng', 'lx-landing'); ?></option>
-                                <option value="3m" <?php selected($val_duration, '3m'); ?>><?php echo esc_html__('3 Tháng', 'lx-landing'); ?></option>
-                                <option value="6m" <?php selected($val_duration, '6m'); ?>><?php echo esc_html__('6 Tháng', 'lx-landing'); ?></option>
-                                <option value="1y" <?php selected($val_duration, '1y'); ?>><?php echo esc_html__('1 Năm', 'lx-landing'); ?></option>
+                                <option value="3m" <?php selected($val_duration, '3m'); ?>><?php echo esc_html__('3 Tháng (Bảo hành miễn phí mặc định)', 'lx-landing'); ?></option>
+                                <option value="6m" <?php selected($val_duration, '6m'); ?>><?php echo esc_html__('6 Tháng (200.000đ)', 'lx-landing'); ?></option>
+                                <option value="1y" <?php selected($val_duration, '1y'); ?>><?php echo esc_html__('1 Năm (360.000đ — 1k/ngày)', 'lx-landing'); ?></option>
                                 <option value="2y" <?php selected($val_duration, '2y'); ?>><?php echo esc_html__('2 Năm', 'lx-landing'); ?></option>
+                                <option value="1m" <?php selected($val_duration, '1m'); ?>><?php echo esc_html__('1 Tháng', 'lx-landing'); ?></option>
+                                <option value="7d" <?php selected($val_duration, '7d'); ?>><?php echo esc_html__('Dùng thử 7 ngày', 'lx-landing'); ?></option>
+                                <option value="lifetime" <?php selected($val_duration, 'lifetime'); ?>><?php echo esc_html__('Vĩnh viễn (Lifetime)', 'lx-landing'); ?></option>
                                 <option value="custom" <?php selected($val_duration, 'custom'); ?>><?php echo esc_html__('Chọn ngày cụ thể...', 'lx-landing'); ?></option>
                             </select>
                             <input type="date" id="lx_ac_custom_date" name="custom_expires_date" value="<?php echo esc_attr($val_exp_date); ?>" style="margin-top:8px;<?php echo $val_duration === 'custom' ? '' : 'display:none;'; ?>" />
