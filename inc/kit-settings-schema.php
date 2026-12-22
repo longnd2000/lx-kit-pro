@@ -24,7 +24,6 @@ function lx_kit_pro_register_settings_schema()
     $has_cf7_ai     = lx_kit_is_module_enabled('cf7_ai_mail');
     $has_disk_quota = lx_kit_is_module_enabled('disk_quota');
     $has_img_limit  = lx_kit_is_module_enabled('upload_image_limit');
-    $has_pin_lock   = lx_kit_is_module_enabled('general_pin_lock');
     $has_wp_reset   = lx_kit_is_module_enabled('wp_reset');
 
     $has_any_ai = lx_kit_is_module_enabled('global_ai')
@@ -112,35 +111,6 @@ function lx_kit_pro_register_settings_schema()
             'ui'            => 1,
             'ui_on_text'    => __('Bật', 'lx-landing'),
             'ui_off_text'   => __('Tắt', 'lx-landing'),
-        ];
-    }
-
-    if ($has_pin_lock) {
-        $system_fields[] = [
-            'key'           => 'field_lx_general_pin_lock_enabled',
-            'label'         => __('Bật khóa bảo mật bằng mã PIN', 'lx-landing'),
-            'name'          => 'lx_general_pin_lock_enabled',
-            'type'          => 'true_false',
-            'default_value' => 0,
-            'ui'            => 1,
-            'ui_on_text'    => __('Đang khóa', 'lx-landing'),
-            'ui_off_text'   => __('Tắt', 'lx-landing'),
-        ];
-        $system_fields[] = [
-            'key'               => 'field_lx_general_pin_code',
-            'label'             => __('Mã PIN bảo mật (Chỉ nhập số)', 'lx-landing'),
-            'name'              => 'lx_general_pin_code',
-            'type'              => 'text',
-            'placeholder'       => __('VD: 123456', 'lx-landing'),
-            'conditional_logic' => [
-                [
-                    [
-                        'field'    => 'field_lx_general_pin_lock_enabled',
-                        'operator' => '==',
-                        'value'    => '1',
-                    ],
-                ],
-            ],
         ];
     }
 

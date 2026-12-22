@@ -47,7 +47,6 @@ $has_custom_ls    = lx_kit_is_module_enabled('custom_code_litespeed');
 $has_dev_tools    = lx_kit_is_module_enabled('dev_maintenance_tools');
 $has_wp_reset     = lx_kit_is_module_enabled('wp_reset');
 $has_sec_cerber   = lx_kit_is_module_enabled('security_cerber');
-$has_pin_lock     = lx_kit_is_module_enabled('general_pin_lock');
 $has_sec_scan     = lx_kit_is_module_enabled('security_scanner');
 $has_global_ai    = lx_kit_is_module_enabled('global_ai');
 $has_seo_tools    = lx_kit_is_module_enabled('seo_tools');
@@ -79,6 +78,7 @@ $modules_to_load = array_merge($modules_to_load, [
     'chatbot-lead.php'       => $has_chatbot,
     'form-builder.php'       => $has_form_lead,
     'lead-inbox.php'         => $has_form_lead,
+    'cookie-consent.php'     => lx_kit_is_module_enabled('cookie_consent'),
 ]);
 
 // Frontend-only developer card
@@ -95,7 +95,6 @@ if ($is_back) {
         'cf7-auto-translate.php'       => $has_cf7_tr,
         'cf7-ai-mail.php'              => $has_cf7_ai,
         'global-ai-scanner.php'        => $has_global_ai,
-        'general-pin-lock.php'         => $has_pin_lock,
         'activity-log.php'             => $has_sec_cerber,
         'cerber-whitelabel.php'        => $has_sec_cerber,
         'security-scan.php'            => $has_sec_scan,

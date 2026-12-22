@@ -197,6 +197,14 @@ class LX_Kit_Pro_License
                 'has_settings_on_main' => true,
                 'admin_url'            => 'admin.php?page=lx-kit-pro',
             ],
+            'cookie_consent' => [
+                'label'                => 'Thông báo Đồng ý điều khoản Cookie',
+                'group'                => 'Hệ thống & Tối ưu',
+                'tier'                 => 'free',
+                'desc'                 => 'Hiển thị popup đồng ý điều khoản Cookie ở góc dưới màn hình cho khách truy cập.',
+                'has_settings_on_main' => false,
+                'admin_url'            => 'admin.php?page=lx-kit-cookie-consent',
+            ],
             'disk_quota' => [
                 'label'                => 'Theo dõi dung lượng lưu trữ (Disk Monitor)',
                 'group'                => 'Hệ thống & Tối ưu',
@@ -254,14 +262,6 @@ class LX_Kit_Pro_License
                 'desc'                 => 'Tường lửa đăng nhập, Anti-Spam, nhật ký hoạt động, phiên đăng nhập & khóa file read-only.',
                 'has_settings_on_main' => false,
                 'admin_url'            => 'admin.php?page=lx-cerber',
-            ],
-            'general_pin_lock' => [
-                'label'                => 'Khóa bảo mật trang cài đặt bằng mã PIN',
-                'group'                => 'Bảo mật & Giám sát',
-                'tier'                 => 'pro',
-                'desc'                 => 'Bật khóa mã PIN bảo vệ trang Cài đặt chung LX Kit Pro chống chỉnh sửa trái phép.',
-                'has_settings_on_main' => true,
-                'admin_url'            => 'admin.php?page=lx-kit-pro',
             ],
             'security_scanner' => [
                 'label'                => 'Quét Mã Độc & Giám sát File (FIM)',
@@ -457,7 +457,7 @@ class LX_Kit_Pro_License
             ],
             'security' => [
                 'label'   => 'Gói Bảo Mật Toàn Diện',
-                'modules' => ['security_cerber', 'general_pin_lock', 'security_scanner'],
+                'modules' => ['security_cerber', 'security_scanner'],
             ],
             'woo_pro' => [
                 'label'   => 'Gói WooCommerce Pro',
