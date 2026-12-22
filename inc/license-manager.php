@@ -28,8 +28,8 @@ class LX_Kit_Pro_License
 {
     const OPTION_LICENSE_KEY         = 'lx_kit_pro_license_key';
     const OPTION_ISSUED_LIST         = 'lx_kit_pro_author_issued_keys';
-    const OPTION_PLUGIN_PASSWORD_MD5 = 'lx_kit_pro_plugin_password_md5';
-    const DEFAULT_PLUGIN_PASSWORD    = '050620';
+    const OPTION_PLUGIN_PASSWORD_MD5  = 'lx_kit_pro_plugin_password_md5';
+    const DEFAULT_PLUGIN_PASSWORD_MD5 = '7a0826ff511fa1160a10410f7a02157f';
     const COOKIE_AUTHOR_UNLOCK       = 'lx_kit_pro_author_unlock';
     const AUTHOR_SESSION_TTL         = 7200;
     const KEY_PREFIX                 = 'LXKP1';
@@ -88,7 +88,7 @@ class LX_Kit_Pro_License
     }
 
     /**
-     * Lấy mã MD5 mật khẩu plugin đang lưu (mặc định là md5('050620')).
+     * Lấy mã MD5 mật khẩu plugin đang lưu.
      *
      * @return string
      */
@@ -96,7 +96,7 @@ class LX_Kit_Pro_License
     {
         $hash = (string) get_option(self::OPTION_PLUGIN_PASSWORD_MD5, '');
         if ($hash === '') {
-            $hash = md5(self::DEFAULT_PLUGIN_PASSWORD);
+            $hash = self::DEFAULT_PLUGIN_PASSWORD_MD5;
             update_option(self::OPTION_PLUGIN_PASSWORD_MD5, $hash, false);
         }
         return strtolower($hash);
@@ -1054,12 +1054,12 @@ class LX_Kit_Pro_License
             }
 
             if ($action === 'reset_plugin_password') {
-                $def_md5 = md5(self::DEFAULT_PLUGIN_PASSWORD);
+                $def_md5 = self::DEFAULT_PLUGIN_PASSWORD_MD5;
                 update_option(self::OPTION_PLUGIN_PASSWORD_MD5, $def_md5, false);
                 self::set_author_console_unlocked();
                 set_transient('lx_kit_author_flash_' . get_current_user_id(), [
                     'type'    => 'success',
-                    'message' => sprintf(__('Đã khôi phục mật khẩu mặc định (%1$s — MD5: %2$s).', 'lx-landing'), self::DEFAULT_PLUGIN_PASSWORD, $def_md5),
+                    'message' => sprintf(__('Đã khôi phục mật khẩu mặc định (MD5: %s).', 'lx-landing'), $def_md5),
                 ], 60);
                 wp_safe_redirect($console_url);
                 exit;
@@ -1637,7 +1637,7 @@ class LX_Kit_Pro_License
                         <?php echo esc_html__('Mật khẩu Plugin (Mã hóa MD5)', 'lx-landing'); ?>
                     </h2>
                     <span style="font-size:12px;color:#475569;background:#f1f5f9;padding:4px 10px;border-radius:999px;">
-                        <?php echo sprintf(esc_html__('Mặc định khi kích hoạt: %s', 'lx-landing'), '<code>' . esc_html(self::DEFAULT_PLUGIN_PASSWORD) . '</code>'); ?>
+                        <?php echo esc_html__('Lưu trữ dạng MD5 Hash', 'lx-landing'); ?>
                     </span>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
@@ -1658,7 +1658,7 @@ class LX_Kit_Pro_License
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
                         <button type="submit" name="lx_author_action" value="update_plugin_password" class="button button-primary"><?php echo esc_html__('Đổi mật khẩu', 'lx-landing'); ?></button>
-                        <button type="submit" name="lx_author_action" value="reset_plugin_password" class="button" onclick="return confirm('<?php echo esc_js(__('Khôi phục mật khẩu mặc định (050620)?', 'lx-landing')); ?>');"><?php echo esc_html__('Khôi phục mặc định', 'lx-landing'); ?></button>
+                        <button type="submit" name="lx_author_action" value="reset_plugin_password" class="button" onclick="return confirm('<?php echo esc_js(__('Khôi phục mật khẩu mặc định?', 'lx-landing')); ?>');"><?php echo esc_html__('Khôi phục mặc định', 'lx-landing'); ?></button>
                     </div>
                 </form>
             </div>

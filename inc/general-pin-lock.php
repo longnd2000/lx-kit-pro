@@ -74,13 +74,12 @@ function lx_is_theme_settings_general_request()
     }
     global $pagenow;
     $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
-    return ($pagenow === 'admin.php' && in_array($page, ['lx-kit-pro', 'theme-settings-general'], true));
+    return ($pagenow === 'admin.php' && $page === 'theme-settings-general');
 }
 
 function lx_get_pin_protected_page_slug()
 {
-    $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
-    return in_array($page, ['lx-kit-pro', 'theme-settings-general'], true) ? $page : 'lx-kit-pro';
+    return 'theme-settings-general';
 }
 
 /**

@@ -805,6 +805,8 @@ class LX_Kit_UI
                 break;
 
             case 'wysiwyg':
+            case 'editor':
+            case 'editor_content':
                 $editor_id = preg_replace('/[^a-zA-Z0-9_]/', '_', $input_name);
                 if (strpos($input_name, '[') !== false && substr_count($input_name, '[') > 1) {
                     $rows = 5;

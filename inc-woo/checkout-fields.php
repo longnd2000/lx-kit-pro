@@ -189,7 +189,7 @@ function lx_kit_register_checkout_fields_admin_page()
             'label'        => __('Danh sách trường bổ sung trên Checkout', 'lx-landing'),
             'name'         => 'lx_woo_custom_checkout_fields',
             'type'         => 'repeater',
-            'button_label' => __('+ Thêm trường mới', 'lx-landing'),
+            'button_label' => __('Thêm trường mới', 'lx-landing'),
             'instructions' => __('Các trường thêm tại đây sẽ hiển thị ở phần Thông tin thanh toán, lưu vào đơn hàng và hiện trong Chi tiết đơn hàng (Admin, Khách hàng, Email).', 'lx-landing'),
             'sub_fields'   => [
                 [

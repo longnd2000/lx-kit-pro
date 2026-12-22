@@ -70,7 +70,7 @@ function lx_kit_pro_activate()
 {
     update_option('lx_kit_pro_flush_rewrite', 1);
     if (get_option('lx_kit_pro_plugin_password_md5', '') === '') {
-        update_option('lx_kit_pro_plugin_password_md5', md5('050620'), false);
+        update_option('lx_kit_pro_plugin_password_md5', '7a0826ff511fa1160a10410f7a02157f', false);
     }
     if (class_exists('LX_Kit_Lead_Inbox')) {
         LX_Kit_Lead_Inbox::get_instance()->ensure_storage_ready();
