@@ -56,8 +56,10 @@ class LX_Admin_Products_Dashboard
         }
 
         add_filter('admin_body_class', array($this, 'add_admin_body_class'));
+        add_filter('default_hidden_columns', array($this, 'customize_default_hidden_columns'), 999, 2);
         add_action('admin_enqueue_scripts', array($this, 'enqueue_assets'));
-        add_action('admin_footer', array($this, 'render_dashboard_shell'));
+        add_action('admin_head', array($this, 'render_sidebar_menu_highlight_css'), 101);
+        add_action('admin_footer-edit.php', array($this, 'render_quick_stats_bar'));
         add_action('admin_footer', array($this, 'render_edit_back_button'));
 
         // AJAX Endpoints
@@ -149,30 +151,294 @@ class LX_Admin_Products_Dashboard
     }
 
     /**
+     * Cấu hình các cột hiển thị mặc định trên trang Danh sách sản phẩm gốc
+     * khi Smart Product được kích hoạt.
+     *
+     * @param array     $hidden Danh sách cột ẩn mặc định.
+     * @param WP_Screen $screen Screen hiện tại.
+     * @return array
+     */
+    public function customize_default_hidden_columns($hidden, $screen)
+    {
+        if (!$screen || !isset($screen->id) || $screen->id !== 'edit-product') {
+            return $hidden;
+        }
+
+        if (!is_array($hidden)) {
+            $hidden = array();
+        }
+
+        $visible_cols = array(
+            'thumb',
+            'is_in_stock',
+            'price',
+            'featured',
+            'lx_product_views',
+            'lx_product_sales',
+            'date',
+        );
+        $hidden = array_diff($hidden, $visible_cols);
+
+        $default_hidden_cols = array(
+            'sku',
+            'global_unique_id',
+            'product_cat',
+            'product_tag',
+            'taxonomy-product_brand',
+            'product_brand',
+            'wpseo-score',
+            'wpseo-score-readability',
+            'wpseo-title',
+            'wpseo-metadesc',
+            'wpseo-focuskw',
+            'wpseo-links',
+            'wpseo-linked',
+        );
+
+        foreach ($default_hidden_cols as $col) {
+            if (!in_array($col, $hidden, true)) {
+                $hidden[] = $col;
+            }
+        }
+
+        return array_values($hidden);
+    }
+
+    /**
+     * CSS làm nổi bật menu "Sản phẩm" trong sidebar WP Admin khi Smart Product đang bật.
+     */
+    public function render_sidebar_menu_highlight_css()
+    {
+        if (!current_user_can('edit_products')) {
+            return;
+        }
+        ?>
+        <style id="lx-smart-product-menu-highlight">
+            #adminmenu li#menu-posts-product {
+                margin: 4px 8px !important;
+                border-radius: 9px !important;
+                border-left: 4px solid #38bdf8 !important;
+                background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%) !important;
+                box-shadow: 0 3px 12px rgba(37, 99, 235, 0.35), inset 0 0 0 1px rgba(147, 197, 253, 0.4) !important;
+                transition: box-shadow 0.2s ease, filter 0.2s ease;
+            }
+            #adminmenu li#menu-posts-product > a.menu-top,
+            #adminmenu li#menu-posts-product > a.menu-top:hover,
+            #adminmenu li#menu-posts-product > a.menu-top:focus {
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px;
+                border-radius: 7px !important;
+                padding: 7px 9px !important;
+                min-height: 36px;
+                background: transparent !important;
+                box-shadow: none !important;
+                color: #ffffff !important;
+                box-sizing: border-box;
+            }
+            ul#adminmenu li#menu-posts-product > a.wp-has-current-submenu::after,
+            ul#adminmenu li#menu-posts-product > a.current::after {
+                display: none !important;
+            }
+            #adminmenu li#menu-posts-product .wp-menu-image {
+                float: none !important;
+                width: 22px !important;
+                height: 22px !important;
+                margin: 0 !important;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+            #adminmenu li#menu-posts-product .wp-menu-image::before {
+                color: #bae6fd !important;
+                padding: 0 !important;
+                width: 18px !important;
+                height: 18px !important;
+                font-size: 18px !important;
+                line-height: 18px !important;
+            }
+            #adminmenu li#menu-posts-product .wp-menu-name {
+                flex: 1 1 auto !important;
+                min-width: 0;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-weight: 700 !important;
+                font-size: 12.5px !important;
+                line-height: 1.35 !important;
+                color: #ffffff !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 6px;
+                white-space: nowrap !important;
+            }
+            #adminmenu li#menu-posts-product .wp-menu-name::after {
+                content: "SMART";
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2px 6px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.2);
+                border: 1px solid rgba(255, 255, 255, 0.35);
+                color: #ffffff;
+                font-size: 8.5px;
+                font-weight: 800;
+                line-height: 1;
+                letter-spacing: 0.06em;
+                flex-shrink: 0;
+            }
+            #adminmenu li#menu-posts-product:hover,
+            #adminmenu li#menu-posts-product.opensub,
+            #adminmenu li#menu-posts-product.wp-has-current-submenu,
+            #adminmenu li#menu-posts-product.current {
+                background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%) !important;
+                border-left-color: #ffffff !important;
+                box-shadow: 0 5px 16px rgba(14, 165, 233, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.55) !important;
+            }
+            #adminmenu li#menu-posts-product:hover .wp-menu-image::before,
+            #adminmenu li#menu-posts-product.opensub .wp-menu-image::before,
+            #adminmenu li#menu-posts-product.wp-has-current-submenu .wp-menu-image::before,
+            #adminmenu li#menu-posts-product.current .wp-menu-image::before {
+                color: #ffffff !important;
+            }
+            @media screen and (min-width: 961px) {
+                body:not(.folded) #adminmenu li#menu-posts-product.wp-has-current-submenu .wp-submenu,
+                body:not(.folded) #adminmenu li#menu-posts-product.wp-menu-open .wp-submenu {
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    max-width: 100% !important;
+                    left: 0 !important;
+                    margin: 0 !important;
+                    padding: 6px 0 !important;
+                    box-sizing: border-box !important;
+                    border-radius: 0 0 8px 8px !important;
+                    background-color: rgba(15, 23, 42, 0.94) !important;
+                }
+                body:not(.folded) #adminmenu li#menu-posts-product.wp-has-current-submenu .wp-submenu a,
+                body:not(.folded) #adminmenu li#menu-posts-product.wp-menu-open .wp-submenu a {
+                    padding: 5px 10px !important;
+                }
+            }
+            body.folded #adminmenu li#menu-posts-product {
+                margin: 4px 0 !important;
+                border-radius: 0 !important;
+            }
+            body.folded #adminmenu li#menu-posts-product > a.menu-top {
+                justify-content: center;
+                padding: 8px 0 !important;
+            }
+            body.folded #adminmenu li#menu-posts-product .wp-menu-name,
+            body.folded #adminmenu li#menu-posts-product .wp-menu-name::after {
+                display: none !important;
+            }
+        </style>
+        <?php
+    }
+
+    /**
+     * Render 6 KPI cards thống kê nhanh phía trên bảng danh sách sản phẩm gốc.
+     */
+    public function render_quick_stats_bar()
+    {
+        if (!$this->is_products_list_screen() || !current_user_can('edit_products')) {
+            return;
+        }
+
+        $kpis          = $this->get_kpi_stats();
+        $base_url      = admin_url('edit.php?post_type=product');
+        $cur_status    = isset($_GET['post_status']) ? sanitize_key(wp_unslash($_GET['post_status'])) : '';
+        $cur_stock     = isset($_GET['stock_status']) ? sanitize_key(wp_unslash($_GET['stock_status'])) : '';
+        $is_all_active = ($cur_status === '' && $cur_stock === '');
+
+        $cards = array(
+            array(
+                'label'  => __('Tổng sản phẩm', 'lx-landing'),
+                'value'  => number_format_i18n((int) $kpis['total']),
+                'url'    => $base_url,
+                'active' => $is_all_active,
+                'tone'   => 'blue',
+                'icon'   => 'dashicons-products',
+            ),
+            array(
+                'label'  => __('Đang bán', 'lx-landing'),
+                'value'  => number_format_i18n((int) $kpis['publish']),
+                'url'    => add_query_arg('post_status', 'publish', $base_url),
+                'active' => ($cur_status === 'publish'),
+                'tone'   => 'emerald',
+                'icon'   => 'dashicons-yes-alt',
+            ),
+            array(
+                'label'  => __('Bản nháp', 'lx-landing'),
+                'value'  => number_format_i18n((int) $kpis['draft']),
+                'url'    => add_query_arg('post_status', 'draft', $base_url),
+                'active' => ($cur_status === 'draft'),
+                'tone'   => 'slate',
+                'icon'   => 'dashicons-edit-page',
+            ),
+            array(
+                'label'  => __('Đang giảm giá', 'lx-landing'),
+                'value'  => number_format_i18n((int) $kpis['on_sale']),
+                'url'    => add_query_arg('product_type', '', $base_url),
+                'active' => false,
+                'tone'   => 'violet',
+                'icon'   => 'dashicons-tag',
+            ),
+            array(
+                'label'  => __('Sắp hết hàng', 'lx-landing'),
+                'value'  => number_format_i18n((int) $kpis['low_stock']),
+                'url'    => add_query_arg('stock_status', 'lowstock', $base_url),
+                'active' => ($cur_stock === 'lowstock'),
+                'tone'   => 'amber',
+                'icon'   => 'dashicons-warning',
+            ),
+            array(
+                'label'  => __('Hết hàng', 'lx-landing'),
+                'value'  => number_format_i18n((int) $kpis['outofstock']),
+                'url'    => add_query_arg('stock_status', 'outofstock', $base_url),
+                'active' => ($cur_stock === 'outofstock'),
+                'tone'   => 'rose',
+                'icon'   => 'dashicons-dismiss',
+            ),
+        );
+        ?>
+        <div id="lx-prd-native-kpis" class="lx-prd-native-kpis" style="display:none;">
+            <?php foreach ($cards as $card) : ?>
+                <a href="<?php echo self::esc($card['url']); ?>" class="lx-prd-nkpi-card is-<?php echo self::esc($card['tone']); ?><?php echo $card['active'] ? ' is-active' : ''; ?>">
+                    <span class="lx-prd-nkpi-icon"><span class="dashicons <?php echo self::esc($card['icon']); ?>" aria-hidden="true"></span></span>
+                    <span class="lx-prd-nkpi-body">
+                        <span class="lx-prd-nkpi-label"><?php echo self::esc($card['label']); ?></span>
+                        <span class="lx-prd-nkpi-value"><?php echo self::esc($card['value']); ?></span>
+                    </span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+        <script>
+        (function() {
+            var bar = document.getElementById('lx-prd-native-kpis');
+            if (!bar) { return; }
+            var anchor = document.querySelector('#wpbody-content .wrap > hr.wp-header-end')
+                || document.querySelector('#wpbody-content .wrap > ul.subsubsub');
+            if (anchor && anchor.parentNode) {
+                if (anchor.tagName === 'HR') {
+                    anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+                } else {
+                    anchor.parentNode.insertBefore(bar, anchor);
+                }
+                bar.style.display = 'grid';
+            }
+        })();
+        </script>
+        <?php
+    }
+
+    /**
      * Render "Back to Products Dashboard" button on Product Edit / New screen,
      * and "Mở Modern Dashboard" toggle button when in Classic mode.
      */
     public function render_edit_back_button()
     {
-        if ($this->is_products_list_screen() && $this->is_classic_mode() && current_user_can('edit_products')) {
-            $modern_url = remove_query_arg('lx_classic');
-            ?>
-            <a href="<?php echo self::esc($modern_url); ?>" id="lx-prd-switch-modern-btn" class="page-title-action" style="background:#1D3F78;border-color:#1D3F78;color:#fff;">
-                <?php echo self::esc(__('Mở Product Dashboard hiện đại', 'lx-landing')); ?>
-            </a>
-            <script>
-            (function() {
-                var btn = document.getElementById('lx-prd-switch-modern-btn');
-                var anchor = document.querySelector('#wpbody-content .wrap > a.page-title-action') || document.querySelector('#wpbody-content .wrap > h1.wp-heading-inline');
-                if (btn && anchor && anchor.parentNode) {
-                    anchor.parentNode.insertBefore(btn, anchor.nextSibling);
-                }
-            })();
-            </script>
-            <?php
-            return;
-        }
-
         if (!$this->is_product_edit_screen() || !current_user_can('edit_products')) {
             return;
         }
@@ -237,31 +503,20 @@ class LX_Admin_Products_Dashboard
     }
 
     /**
-     * Enqueue CSS, JS & localized initial state on Products List screen.
+     * Enqueue CSS on native Products List screen.
      */
     public function enqueue_assets()
     {
-        if (!$this->is_products_list_screen() || $this->is_classic_mode() || !current_user_can('edit_products')) {
+        if (!$this->is_products_list_screen() || !current_user_can('edit_products')) {
             return;
         }
 
         $css_path = LX_KIT_PRO_PATH . 'assets/css/admin-products.css';
-        $js_path  = LX_KIT_PRO_PATH . 'assets/js/admin/admin-products.js';
-
-        $css_ver = file_exists($css_path) ? (string) filemtime($css_path) : '1.0.0';
-        $js_ver  = file_exists($js_path) ? (string) filemtime($js_path) : '1.0.0';
-
-        // Ensure WP Media Library & WP Editor (TinyMCE / Quicktags) are available for Quick Edit Drawer
-        wp_enqueue_media();
-        wp_enqueue_editor();
+        $css_ver  = file_exists($css_path) ? (string) filemtime($css_path) : '1.0.0';
 
         if (file_exists($css_path)) {
             wp_enqueue_style('lx-admin-products-font', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', array(), null);
             wp_enqueue_style('lx-admin-products', LX_KIT_PRO_URL . 'assets/css/admin-products.css?t=' . $css_ver, array('lx-admin-products-font'), null);
-        }
-
-        if (file_exists($js_path)) {
-            wp_enqueue_script('lx-admin-products', LX_KIT_PRO_URL . 'assets/js/admin/admin-products.js?t=' . $js_ver, array('jquery'), null, true);
         }
     }
 

@@ -55,6 +55,10 @@ class LX_Admin_Orders_Dashboard
 
         // Assets & Report UI Mount
         add_action('admin_enqueue_scripts', array($this, 'enqueue_assets'));
+        add_action('admin_menu', array($this, 'register_smart_orders_menu'), 100);
+        add_filter('custom_menu_order', '__return_true', PHP_INT_MAX - 1);
+        add_filter('menu_order', array($this, 'position_smart_orders_menu'), PHP_INT_MAX - 1);
+        add_action('admin_head', array($this, 'render_sidebar_menu_highlight_css'), 102);
         add_action('admin_footer', array($this, 'render_dashboard_and_drawer'));
         add_action('admin_footer', array($this, 'render_edit_back_button'));
         add_action('current_screen', array($this, 'maybe_mark_edit_order_seen'));
@@ -406,6 +410,229 @@ class LX_Admin_Orders_Dashboard
         }
 
         return array_values($hidden);
+    }
+
+    /**
+     * Lấy slug menu Đơn hàng (HPOS hoặc CPT cổ điển).
+     *
+     * @return string
+     */
+    private function get_orders_menu_slug()
+    {
+        if (
+            class_exists('Automattic\\WooCommerce\\Utilities\\OrderUtil')
+            && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
+        ) {
+            return 'admin.php?page=wc-orders';
+        }
+        return 'edit.php?post_type=shop_order';
+    }
+
+    /**
+     * Đăng ký menu cấp 1 "Đơn hàng" dưới "Sản phẩm" khi Smart Order đang bật.
+     */
+    public function register_smart_orders_menu()
+    {
+        if (!class_exists('WooCommerce') || !current_user_can('edit_shop_orders')) {
+            return;
+        }
+
+        global $menu;
+        $orders_slug = $this->get_orders_menu_slug();
+
+        if (is_array($menu)) {
+            foreach ($menu as $k => $item) {
+                if (isset($item[2]) && in_array($item[2], array($orders_slug, 'wc-orders', 'admin.php?page=wc-orders', 'edit.php?post_type=shop_order'), true)) {
+                    if (isset($menu[$k][4])) {
+                        if (strpos($menu[$k][4], 'lx-smart-order-menu') === false) {
+                            $menu[$k][4] .= ' lx-smart-order-menu';
+                        }
+                    } else {
+                        $menu[$k][4] = 'lx-smart-order-menu';
+                    }
+                    return;
+                }
+            }
+        }
+
+        add_menu_page(
+            __('Đơn hàng', 'lx-landing'),
+            __('Đơn hàng', 'lx-landing'),
+            'edit_shop_orders',
+            $orders_slug,
+            '',
+            'dashicons-clipboard',
+            '55.56'
+        );
+
+        if (is_array($menu)) {
+            foreach ($menu as $k => $item) {
+                if (isset($item[2]) && $item[2] === $orders_slug) {
+                    $menu[$k][4] = trim((isset($menu[$k][4]) ? $menu[$k][4] : '') . ' lx-smart-order-menu');
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * Đặt menu "Đơn hàng" ngay bên dưới menu "Sản phẩm" nếu chưa được sắp xếp.
+     *
+     * @param array $menu_order Thứ tự menu hiện tại.
+     * @return array
+     */
+    public function position_smart_orders_menu($menu_order)
+    {
+        if (!is_array($menu_order)) {
+            return $menu_order;
+        }
+
+        $product_slug = 'edit.php?post_type=product';
+        if (!in_array($product_slug, $menu_order, true)) {
+            return $menu_order;
+        }
+
+        $orders_slug = $this->get_orders_menu_slug();
+        $candidates  = array_unique(array($orders_slug, 'admin.php?page=wc-orders', 'wc-orders', 'edit.php?post_type=shop_order'));
+        $found_slug  = '';
+        foreach ($candidates as $cand) {
+            if (in_array($cand, $menu_order, true)) {
+                $found_slug = $cand;
+                break;
+            }
+        }
+
+        if ($found_slug === '') {
+            return $menu_order;
+        }
+
+        $menu_order      = array_values(array_diff($menu_order, array($found_slug)));
+        $product_indices = array_keys($menu_order, $product_slug, true);
+        if (!empty($product_indices)) {
+            $product_idx = end($product_indices);
+            array_splice($menu_order, $product_idx + 1, 0, array($found_slug));
+        }
+
+        return $menu_order;
+    }
+
+    /**
+     * CSS làm nổi bật menu "Đơn hàng" trong sidebar WP Admin khi Smart Order đang bật.
+     */
+    public function render_sidebar_menu_highlight_css()
+    {
+        if (!current_user_can('edit_shop_orders')) {
+            return;
+        }
+        ?>
+        <style id="lx-smart-order-menu-highlight">
+            #adminmenu li.lx-smart-order-menu {
+                margin: 4px 8px !important;
+                border-radius: 9px !important;
+                border-left: 4px solid #fda4af !important;
+                background: linear-gradient(135deg, #be123c 0%, #e11d48 55%, #ea580c 100%) !important;
+                box-shadow: 0 3px 12px rgba(225, 29, 72, 0.34), inset 0 0 0 1px rgba(254, 205, 211, 0.42) !important;
+                transition: box-shadow 0.2s ease, filter 0.2s ease;
+            }
+            #adminmenu li.lx-smart-order-menu > a.menu-top,
+            #adminmenu li.lx-smart-order-menu > a.menu-top:hover,
+            #adminmenu li.lx-smart-order-menu > a.menu-top:focus {
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px;
+                border-radius: 7px !important;
+                padding: 7px 9px !important;
+                min-height: 36px;
+                background: transparent !important;
+                box-shadow: none !important;
+                color: #ffffff !important;
+                box-sizing: border-box;
+            }
+            ul#adminmenu li.lx-smart-order-menu > a.wp-has-current-submenu::after,
+            ul#adminmenu li.lx-smart-order-menu > a.current::after {
+                display: none !important;
+            }
+            #adminmenu li.lx-smart-order-menu .wp-menu-image {
+                float: none !important;
+                width: 22px !important;
+                height: 22px !important;
+                margin: 0 !important;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+            #adminmenu li.lx-smart-order-menu .wp-menu-image::before {
+                color: #fecdd3 !important;
+                padding: 0 !important;
+                width: 18px !important;
+                height: 18px !important;
+                font-size: 18px !important;
+                line-height: 18px !important;
+            }
+            #adminmenu li.lx-smart-order-menu .wp-menu-name {
+                flex: 1 1 auto !important;
+                min-width: 0;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-weight: 700 !important;
+                font-size: 12.5px !important;
+                line-height: 1.35 !important;
+                color: #ffffff !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 6px;
+                white-space: nowrap !important;
+            }
+            #adminmenu li.lx-smart-order-menu .wp-menu-name::after {
+                content: "SMART";
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2px 6px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.2);
+                border: 1px solid rgba(255, 255, 255, 0.35);
+                color: #ffffff;
+                font-size: 8.5px;
+                font-weight: 800;
+                line-height: 1;
+                letter-spacing: 0.06em;
+                flex-shrink: 0;
+            }
+            #adminmenu li.lx-smart-order-menu:hover,
+            #adminmenu li.lx-smart-order-menu.opensub,
+            #adminmenu li.lx-smart-order-menu.wp-has-current-submenu,
+            #adminmenu li.lx-smart-order-menu.current,
+            body.woocommerce_page_wc-orders #adminmenu li.lx-smart-order-menu,
+            body.post-type-shop_order #adminmenu li.lx-smart-order-menu {
+                background: linear-gradient(135deg, #e11d48 0%, #f97316 100%) !important;
+                border-left-color: #ffffff !important;
+                box-shadow: 0 5px 16px rgba(249, 115, 22, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.55) !important;
+            }
+            #adminmenu li.lx-smart-order-menu:hover .wp-menu-image::before,
+            #adminmenu li.lx-smart-order-menu.opensub .wp-menu-image::before,
+            #adminmenu li.lx-smart-order-menu.wp-has-current-submenu .wp-menu-image::before,
+            #adminmenu li.lx-smart-order-menu.current .wp-menu-image::before,
+            body.woocommerce_page_wc-orders #adminmenu li.lx-smart-order-menu .wp-menu-image::before,
+            body.post-type-shop_order #adminmenu li.lx-smart-order-menu .wp-menu-image::before {
+                color: #ffffff !important;
+            }
+            body.folded #adminmenu li.lx-smart-order-menu {
+                margin: 4px 0 !important;
+                border-radius: 0 !important;
+            }
+            body.folded #adminmenu li.lx-smart-order-menu > a.menu-top {
+                justify-content: center;
+                padding: 8px 0 !important;
+            }
+            body.folded #adminmenu li.lx-smart-order-menu .wp-menu-name,
+            body.folded #adminmenu li.lx-smart-order-menu .wp-menu-name::after {
+                display: none !important;
+            }
+        </style>
+        <?php
     }
 
     /**

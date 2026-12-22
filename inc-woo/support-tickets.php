@@ -1375,13 +1375,14 @@ class LX_Support_Tickets
             $menu_title .= ' <span class="awaiting-mod lx-tickets-menu-badge count-' . (int) $unread . '"><span class="pending-count">' . (int) $unread . '</span></span>';
         }
 
-        add_submenu_page(
-            'lx-kit-pro',
+        add_menu_page(
             __('Hỗ trợ Ticket khách hàng', 'lx-landing'),
             $menu_title,
             'manage_woocommerce',
             'lx-support-tickets',
-            array($this, 'render_admin_page')
+            array($this, 'render_admin_page'),
+            'dashicons-format-chat',
+            '55.57'
         );
     }
 

@@ -1,0 +1,351 @@
+/* LX Kit Pro — Basic Self-Contained Styles for My Account Wallet (lx-wallet) */
+
+.lx-wallet-premium-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  box-sizing: border-box;
+}
+
+.lx-wallet-balance-wrap {
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
+  box-sizing: border-box;
+}
+
+.lx-wallet-balance-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lx-wallet-balance-header .title,
+.lx-wallet-balance-title,
+.lx-wallet-balance-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  margin: 0 0 4px;
+}
+
+.lx-wallet-balance-header .amount,
+.lx-wallet-balance-amount {
+  font-size: 28px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.lx-wallet-balance-header .icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lx-wallet-header-icon {
+  font-size: 22px;
+  color: #ffffff;
+}
+
+/* Action Tabs (Nạp tiền / Rút tiền) & History Tabs */
+.lx-wallet-action-tabs,
+.lx-wallet-history-tabs,
+.lx-history-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.lx-action-tab,
+.lx-history-tab,
+.lx-history-tab-btn,
+.lx-wallet-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.lx-action-tab:hover,
+.lx-history-tab:hover,
+.lx-history-tab-btn:hover,
+.lx-wallet-tab-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.lx-action-tab.active,
+.lx-history-tab.active,
+.lx-history-tab-btn.active,
+.lx-wallet-tab-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+/* Sections & Form Controls */
+.lx-wallet-action-section h3,
+.lx-wallet-premium-card h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.lx-wallet-form-group {
+  margin-bottom: 14px;
+}
+
+.lx-wallet-form-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.lx-wallet-form-group input[type="text"],
+.lx-wallet-form-group input[type="number"],
+.lx-wallet-form-group select,
+.lx-wallet-form-group textarea {
+  width: 100%;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.lx-wallet-form-group input:focus,
+.lx-wallet-form-group select:focus,
+.lx-wallet-form-group textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+/* Payment / Withdrawal Method Cards */
+.lx-wallet-payment-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.lx-wallet-method-card {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  cursor: pointer;
+  margin: 0 !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lx-wallet-method-card:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.lx-wallet-method-card.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* VietQR Box */
+.lx-wallet-vietqr-box {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  background: #f0f9ff;
+}
+
+.lx-wallet-vietqr-img {
+  max-width: 200px;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 6px;
+}
+
+.lx-wallet-qr-caption {
+  margin: 8px 0 12px;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.lx-wallet-vietqr-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lx-wallet-vietqr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.lx-wallet-copy-inline {
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lx-wallet-copy-inline:hover {
+  background: #e2e8f0;
+}
+
+/* Submit & Load More Buttons */
+.lx-wallet-submit-btn,
+.lx-load-more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.lx-wallet-submit-btn:hover,
+.lx-load-more-btn:hover {
+  background: #1d4ed8;
+}
+
+.lx-load-more-container {
+  margin-top: 14px;
+  text-align: center;
+}
+
+/* Pending Orders Banner */
+.lx-wallet-pending-orders {
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13.5px;
+}
+
+/* History Tabs & Table */
+.lx-history-tab-content {
+  display: none;
+}
+
+.lx-history-tab-content.active {
+  display: block;
+}
+
+.lx-wallet-table-scroll {
+  overflow-x: auto;
+}
+
+.lx-wallet-table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.lx-wallet-table-scroll th,
+.lx-wallet-table-scroll td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.lx-wallet-table-scroll th {
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.lx-no-transactions {
+  margin: 8px 0 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 13.5px;
+  text-align: center;
+}
+
+.lx-wallet-table-scroll mark.order-status {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.lx-wallet-table-scroll mark.order-status.completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.lx-wallet-table-scroll mark.order-status.on-hold {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.lx-wallet-table-scroll mark.order-status.cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}

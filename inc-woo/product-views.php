@@ -246,11 +246,6 @@ function lx_is_classic_product_list_screen()
         return false;
     }
 
-    // Nếu Modern Product Dashboard đang bật thì chỉ render thanh classic khi người dùng bật lx_classic=1
-    if (class_exists('LX_Admin_Products_Dashboard') && !(isset($_GET['lx_classic']) && $_GET['lx_classic'] === '1')) {
-        return false;
-    }
-
     return true;
 }
 

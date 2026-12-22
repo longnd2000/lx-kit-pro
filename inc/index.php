@@ -79,8 +79,6 @@ $modules_to_load = array_merge($modules_to_load, [
     'chatbot-ajax.php'       => $has_chatbot,
     'chatbot-lead.php'       => $has_chatbot,
     'form-builder.php'       => $has_form_lead,
-    'form-handler.php'       => $has_form_lead,
-    'contact-form.php'       => $has_form_lead,
     'lead-inbox.php'         => $has_form_lead,
 ]);
 
@@ -111,7 +109,6 @@ if ($is_back) {
         'maintenance-upsell.php'       => $has_dev_tools,
         'wp-reset.php'                 => $has_wp_reset,
         'post-demo.php'                => $has_post_demo,
-        'form-tools.php'               => $has_form_lead,
         'yoast-ai.php'                 => $has_seo_tools,
         'admin-seo-check.php'          => $has_seo_tools,
     ]);
@@ -131,4 +128,37 @@ foreach ($modules_to_load as $file => $should_load) {
     if (file_exists($file_path)) {
         require_once $file_path;
     }
+}
+
+// ── 5. Theme-Shared Form Modules (trì hoãn sau after_setup_theme để tránh đụng hàm với theme LX Landing) ──
+if ($has_form_lead) {
+    add_action('after_setup_theme', function () use ($is_back) {
+        if (!function_exists('lx_translate_text_gtx')) {
+            $path = __DIR__ . '/form-handler.php';
+            if (file_exists($path)) {
+                require_once $path;
+            }
+        } elseif (class_exists('WPCF7')) {
+            if (function_exists('lx_sync_to_cf7_acf_hook') && !has_action('lx_kit/save_post', 'lx_sync_to_cf7_acf_hook')) {
+                add_action('lx_kit/save_post', 'lx_sync_to_cf7_acf_hook', 20);
+            }
+            if (function_exists('lx_auto_translate_lx_form_on_save') && !has_action('lx_kit/save_post', 'lx_auto_translate_lx_form_on_save')) {
+                add_action('lx_kit/save_post', 'lx_auto_translate_lx_form_on_save', 99);
+            }
+        }
+
+        if (!function_exists('lx_handle_homepage_contact_submission')) {
+            $path = __DIR__ . '/contact-form.php';
+            if (file_exists($path)) {
+                require_once $path;
+            }
+        }
+
+        if ($is_back && !class_exists('LX_Form_Tools')) {
+            $path = __DIR__ . '/form-tools.php';
+            if (file_exists($path)) {
+                require_once $path;
+            }
+        }
+    }, 20);
 }

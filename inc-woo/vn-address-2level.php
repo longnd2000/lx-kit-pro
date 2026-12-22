@@ -52,7 +52,7 @@ function lx_kit_vn_get_provinces_data()
  * Ghi đè danh sách Tỉnh/Thành phố cho quốc gia VN trong WooCommerce
  * để country-select.js của WooCommerce/Flatsome/Elementor nhận diện đúng ngay lập tức.
  */
-add_filter('woocommerce_states', 'lx_kit_vn_override_wc_states', 999);
+add_filter('woocommerce_states', 'lx_kit_vn_override_wc_states', 99999);
 function lx_kit_vn_override_wc_states($states)
 {
     $data = lx_kit_vn_get_provinces_data();
@@ -63,9 +63,53 @@ function lx_kit_vn_override_wc_states($states)
 }
 
 /**
+ * Ghi đè locale mặc định của VN trong WooCommerce (mặc định WC ẩn trường state của VN)
+ * để address-i18n.js hiển thị đúng Tỉnh/Thành phố -> Xã/Phường -> Địa chỉ cụ thể.
+ */
+add_filter('woocommerce_get_country_locale', 'lx_kit_vn_override_country_locale', 99999);
+function lx_kit_vn_override_country_locale($locale)
+{
+    if (!is_array($locale)) {
+        $locale = array();
+    }
+    if (!isset($locale['VN']) || !is_array($locale['VN'])) {
+        $locale['VN'] = array();
+    }
+
+    $locale['VN']['state'] = array(
+        'required' => true,
+        'hidden'   => false,
+        'label'    => __('Tỉnh, thành phố', 'lx-landing'),
+        'priority' => 40,
+    );
+    $locale['VN']['city'] = array(
+        'required' => true,
+        'hidden'   => false,
+        'label'    => __('Xã, phường', 'lx-landing'),
+        'priority' => 50,
+    );
+    $locale['VN']['address_1'] = array(
+        'required' => true,
+        'hidden'   => false,
+        'label'    => __('Địa chỉ cụ thể', 'lx-landing'),
+        'priority' => 60,
+    );
+    $locale['VN']['address_2'] = array(
+        'required' => false,
+        'hidden'   => true,
+    );
+    $locale['VN']['postcode'] = array(
+        'required' => false,
+        'hidden'   => true,
+    );
+
+    return $locale;
+}
+
+/**
  * Chuẩn hóa cấu trúc trường địa chỉ mặc định (áp dụng cho cả Checkout & My Account).
  */
-add_filter('woocommerce_default_address_fields', 'lx_kit_vn_default_address_fields', 999);
+add_filter('woocommerce_default_address_fields', 'lx_kit_vn_default_address_fields', 99999);
 function lx_kit_vn_default_address_fields($fields)
 {
     $data = lx_kit_vn_get_provinces_data();
@@ -106,7 +150,7 @@ function lx_kit_vn_default_address_fields($fields)
 /**
  * Áp dụng chuẩn địa chỉ cấp 2 cho trang Thanh toán (Checkout - Billing & Shipping).
  */
-add_filter('woocommerce_checkout_fields', 'lx_kit_vn_checkout_fields', 999);
+add_filter('woocommerce_checkout_fields', 'lx_kit_vn_checkout_fields', 99999);
 function lx_kit_vn_checkout_fields($fields)
 {
     $data = lx_kit_vn_get_provinces_data();
@@ -116,23 +160,27 @@ function lx_kit_vn_checkout_fields($fields)
             continue;
         }
 
-        if (isset($fields[$section][$section . '_state'])) {
-            $fields[$section][$section . '_state']['type']     = 'select';
-            $fields[$section][$section . '_state']['options']  = $data['options'];
-            $fields[$section][$section . '_state']['label']    = __('Tỉnh, thành phố', 'lx-landing');
-            $fields[$section][$section . '_state']['required'] = true;
-            $fields[$section][$section . '_state']['priority'] = 40;
-            $fields[$section][$section . '_state']['class']    = array('form-row-wide', 'address-field');
+        if (!isset($fields[$section][$section . '_state']) || !is_array($fields[$section][$section . '_state'])) {
+            $fields[$section][$section . '_state'] = array();
         }
+        $fields[$section][$section . '_state']['type']        = 'select';
+        $fields[$section][$section . '_state']['options']     = $data['options'];
+        $fields[$section][$section . '_state']['label']       = __('Tỉnh, thành phố', 'lx-landing');
+        $fields[$section][$section . '_state']['placeholder'] = __('Chọn Tỉnh, thành phố...', 'lx-landing');
+        $fields[$section][$section . '_state']['required']    = true;
+        $fields[$section][$section . '_state']['priority']    = 40;
+        $fields[$section][$section . '_state']['class']       = array('form-row-wide', 'address-field', 'update_totals_on_change');
 
-        if (isset($fields[$section][$section . '_city'])) {
-            $fields[$section][$section . '_city']['type']     = 'select';
-            $fields[$section][$section . '_city']['options']  = array('' => __('Chọn Xã, phường...', 'lx-landing'));
-            $fields[$section][$section . '_city']['label']    = __('Xã, phường', 'lx-landing');
-            $fields[$section][$section . '_city']['required'] = true;
-            $fields[$section][$section . '_city']['priority'] = 50;
-            $fields[$section][$section . '_city']['class']    = array('form-row-wide', 'address-field');
+        if (!isset($fields[$section][$section . '_city']) || !is_array($fields[$section][$section . '_city'])) {
+            $fields[$section][$section . '_city'] = array();
         }
+        $fields[$section][$section . '_city']['type']        = 'select';
+        $fields[$section][$section . '_city']['options']     = array('' => __('Chọn Xã, phường...', 'lx-landing'));
+        $fields[$section][$section . '_city']['label']       = __('Xã, phường', 'lx-landing');
+        $fields[$section][$section . '_city']['placeholder'] = __('Chọn Xã, phường...', 'lx-landing');
+        $fields[$section][$section . '_city']['required']    = true;
+        $fields[$section][$section . '_city']['priority']    = 50;
+        $fields[$section][$section . '_city']['class']       = array('form-row-wide', 'address-field');
 
         if (isset($fields[$section][$section . '_address_1'])) {
             $fields[$section][$section . '_address_1']['label']       = __('Địa chỉ cụ thể', 'lx-landing');
@@ -149,13 +197,32 @@ function lx_kit_vn_checkout_fields($fields)
 }
 
 /**
- * Đảm bảo quốc gia mặc định là VN khi chưa chọn.
+ * Cố định Quốc gia/Khu vực là Việt Nam (VN) và không cho thay đổi.
  */
-add_filter('default_checkout_billing_country', 'lx_kit_vn_default_country', 20);
-add_filter('default_checkout_shipping_country', 'lx_kit_vn_default_country', 20);
+add_filter('woocommerce_countries_allowed_countries', 'lx_kit_vn_lock_allowed_countries', 99999);
+add_filter('woocommerce_countries_shipping_countries', 'lx_kit_vn_lock_allowed_countries', 99999);
+function lx_kit_vn_lock_allowed_countries($countries)
+{
+    return array('VN' => __('Việt Nam', 'lx-landing'));
+}
+
+add_filter('default_checkout_billing_country', 'lx_kit_vn_default_country', 99999);
+add_filter('default_checkout_shipping_country', 'lx_kit_vn_default_country', 99999);
 function lx_kit_vn_default_country($country)
 {
-    return empty($country) ? 'VN' : $country;
+    return 'VN';
+}
+
+add_filter('woocommerce_checkout_posted_data', 'lx_kit_vn_force_posted_country', 99999);
+function lx_kit_vn_force_posted_country($data)
+{
+    if (is_array($data)) {
+        $data['billing_country'] = 'VN';
+        if (isset($data['shipping_country'])) {
+            $data['shipping_country'] = 'VN';
+        }
+    }
+    return $data;
 }
 
 /**
@@ -282,7 +349,7 @@ function lx_kit_vn_address_cascade_script()
             $ward.empty().append('<option value="">Chọn Xã, phường...</option>');
 
             if (!provinceCode) {
-                $ward.val('').trigger('change', ['lx_auto']);
+                $ward.val('').trigger('change.select2');
                 return;
             }
 
@@ -302,7 +369,7 @@ function lx_kit_vn_address_cascade_script()
                 $ward.append(options).prop('disabled', false);
 
                 setTimeout(function () {
-                    $ward.val(matched || '').trigger('change', ['lx_auto']);
+                    $ward.val(matched || '').trigger('change.select2');
                 }, 60);
             });
         }
@@ -339,15 +406,18 @@ function lx_kit_vn_address_cascade_script()
 
             var valToSet = $state.val() || savedValues[prefix].state || $state.attr('data-saved-value') || '';
             if (valToSet) {
-                var matchedVal = '';
+                var matchedVal  = '';
+                var matchedText = '';
                 $state.find('option').each(function () {
                     if ($(this).val().toLowerCase() === valToSet.toLowerCase() || $(this).text().toLowerCase() === valToSet.toLowerCase()) {
-                        matchedVal = $(this).val();
+                        matchedVal  = $(this).val();
+                        matchedText = $(this).text();
                         return false;
                     }
                 });
                 if (matchedVal) {
-                    $state.val(matchedVal).trigger('change', ['lx_auto']);
+                    $state.val(matchedVal).trigger('change.select2');
+                    populateWards(prefix, matchedVal, $.trim(matchedText));
                 }
             }
         }
@@ -359,7 +429,7 @@ function lx_kit_vn_address_cascade_script()
             syncInitialSection('billing');
             syncInitialSection('shipping');
 
-            $(document.body).on('updated_checkout country_to_state_changed', function () {
+            $(document.body).on('country_to_state_changed', function () {
                 setTimeout(function () {
                     syncInitialSection('billing');
                     syncInitialSection('shipping');

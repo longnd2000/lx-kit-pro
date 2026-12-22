@@ -517,17 +517,30 @@ class LX_Wallet_Frontend {
     }
 
     public static function filter_my_account_orders( $args ) {
-        if ( ! isset( $args['meta_query'] ) ) {
-            $args['meta_query'] = array();
+        global $wpdb;
+
+        $exclude_ids = array();
+        if (
+            class_exists( 'Automattic\\WooCommerce\\Utilities\\OrderUtil' )
+            && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
+        ) {
+            $meta_table = $wpdb->prefix . 'wc_orders_meta';
+            if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $meta_table ) ) === $meta_table ) {
+                $exclude_ids = $wpdb->get_col(
+                    "SELECT DISTINCT order_id FROM {$meta_table} WHERE meta_key IN ('_is_wallet_deposit', '_is_wallet_withdrawal')"
+                );
+            }
+        } else {
+            $exclude_ids = $wpdb->get_col(
+                "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_is_wallet_deposit', '_is_wallet_withdrawal')"
+            );
         }
-        $args['meta_query'][] = array(
-            'key'     => '_is_wallet_deposit',
-            'compare' => 'NOT EXISTS'
-        );
-        $args['meta_query'][] = array(
-            'key'     => '_is_wallet_withdrawal',
-            'compare' => 'NOT EXISTS'
-        );
+
+        if ( ! empty( $exclude_ids ) ) {
+            $existing = isset( $args['exclude'] ) && is_array( $args['exclude'] ) ? $args['exclude'] : array();
+            $args['exclude'] = array_values( array_unique( array_merge( $existing, array_map( 'absint', $exclude_ids ) ) ) );
+        }
+
         return $args;
     }
 

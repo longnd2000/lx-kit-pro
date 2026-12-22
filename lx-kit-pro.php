@@ -69,6 +69,9 @@ if (file_exists(LX_KIT_PRO_PATH . 'inc-woo/main.php')) {
 function lx_kit_pro_activate()
 {
     update_option('lx_kit_pro_flush_rewrite', 1);
+    if (get_option('lx_kit_pro_plugin_password_md5', '') === '') {
+        update_option('lx_kit_pro_plugin_password_md5', md5('050620'), false);
+    }
     if (class_exists('LX_Kit_Lead_Inbox')) {
         LX_Kit_Lead_Inbox::get_instance()->ensure_storage_ready();
     }

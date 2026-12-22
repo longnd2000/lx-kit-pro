@@ -48,6 +48,9 @@ class LX_Kit_Lead_Inbox
         if (is_admin()) {
             add_action('admin_init', array($this, 'ensure_storage_ready'));
             add_action('admin_menu', array($this, 'register_admin_menu'), 55);
+            add_filter('custom_menu_order', '__return_true', PHP_INT_MAX);
+            add_filter('menu_order', array($this, 'position_admin_menu'), PHP_INT_MAX);
+            add_action('admin_head', array($this, 'render_sidebar_menu_highlight_css'), 104);
             add_action('admin_post_lx_lead_inbox_export_csv', array($this, 'handle_export_csv'));
         }
     }
@@ -226,24 +229,161 @@ class LX_Kit_Lead_Inbox
     }
 
     /**
-     * Register "Lead Inbox" submenu under LX Kit Pro.
+     * Register "Hộp thư" (Lead Inbox) top-level menu right below Contact Form.
      */
     public function register_admin_menu()
     {
         $unread     = self::get_unread_count();
-        $menu_title = __('Lead Inbox', 'lx-landing');
+        $menu_title = __('Hộp thư', 'lx-landing');
         if ($unread > 0) {
             $menu_title .= ' <span class="awaiting-mod count-' . $unread . '"><span class="pending-count">' . $unread . '</span></span>';
         }
 
-        add_submenu_page(
-            'lx-kit-pro',
-            __('Lead Inbox — Dữ liệu Form liên hệ', 'lx-landing'),
+        add_menu_page(
+            __('Hộp thư — Dữ liệu Form liên hệ', 'lx-landing'),
             $menu_title,
             'manage_options',
             'lx-kit-lead-inbox',
-            array($this, 'render_page')
+            array($this, 'render_page'),
+            'dashicons-email-alt',
+            31
         );
+    }
+
+    /**
+     * Position "Hộp thư" menu right below Contact Form in sidebar.
+     *
+     * @param array $menu_order Current menu order.
+     * @return array
+     */
+    public function position_admin_menu($menu_order)
+    {
+        if (!is_array($menu_order)) {
+            return $menu_order;
+        }
+
+        $inbox_slug = 'lx-kit-lead-inbox';
+        if (!in_array($inbox_slug, $menu_order, true)) {
+            return $menu_order;
+        }
+
+        $menu_order = array_values(array_diff($menu_order, array($inbox_slug)));
+
+        $anchor_slugs = array('wpcf7', 'wpcf7-dashboard', 'edit.php?post_type=lx_form');
+        $insert_after = false;
+        foreach ($anchor_slugs as $anchor) {
+            $indices = array_keys($menu_order, $anchor, true);
+            if (!empty($indices)) {
+                $insert_after = end($indices);
+                break;
+            }
+        }
+
+        if ($insert_after !== false) {
+            array_splice($menu_order, $insert_after + 1, 0, array($inbox_slug));
+        } else {
+            $menu_order[] = $inbox_slug;
+        }
+
+        return $menu_order;
+    }
+
+    /**
+     * Highlight "Hộp thư" menu in WP Admin sidebar.
+     */
+    public function render_sidebar_menu_highlight_css()
+    {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+        ?>
+        <style id="lx-lead-inbox-menu-highlight">
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox {
+                margin: 4px 8px !important;
+                border-radius: 9px !important;
+                border-left: 4px solid #fcd34d !important;
+                background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #0891b2 100%) !important;
+                box-shadow: 0 3px 12px rgba(13, 148, 136, 0.34), inset 0 0 0 1px rgba(153, 246, 228, 0.42) !important;
+                transition: box-shadow 0.2s ease, filter 0.2s ease;
+            }
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox > a.menu-top,
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox > a.menu-top:hover,
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox > a.menu-top:focus {
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px;
+                border-radius: 7px !important;
+                padding: 7px 9px !important;
+                min-height: 36px;
+                background: transparent !important;
+                box-shadow: none !important;
+                color: #ffffff !important;
+                box-sizing: border-box;
+            }
+            ul#adminmenu li#toplevel_page_lx-kit-lead-inbox > a.wp-has-current-submenu::after,
+            ul#adminmenu li#toplevel_page_lx-kit-lead-inbox > a.current::after {
+                display: none !important;
+            }
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox .wp-menu-image {
+                float: none !important;
+                width: 22px !important;
+                height: 22px !important;
+                margin: 0 !important;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox .wp-menu-image::before {
+                color: #fde68a !important;
+                padding: 0 !important;
+                width: 18px !important;
+                height: 18px !important;
+                font-size: 18px !important;
+                line-height: 18px !important;
+            }
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox .wp-menu-name {
+                flex: 1 1 auto !important;
+                min-width: 0;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-weight: 700 !important;
+                font-size: 12.5px !important;
+                line-height: 1.35 !important;
+                color: #ffffff !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 6px;
+                white-space: nowrap !important;
+            }
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox:hover,
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox.opensub,
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox.wp-has-current-submenu,
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox.current {
+                background: linear-gradient(135deg, #0d9488 0%, #06b6d4 100%) !important;
+                border-left-color: #ffffff !important;
+                box-shadow: 0 5px 16px rgba(6, 182, 212, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.55) !important;
+            }
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox:hover .wp-menu-image::before,
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox.opensub .wp-menu-image::before,
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox.wp-has-current-submenu .wp-menu-image::before,
+            #adminmenu li#toplevel_page_lx-kit-lead-inbox.current .wp-menu-image::before {
+                color: #ffffff !important;
+            }
+            body.folded #adminmenu li#toplevel_page_lx-kit-lead-inbox {
+                margin: 4px 0 !important;
+                border-radius: 0 !important;
+            }
+            body.folded #adminmenu li#toplevel_page_lx-kit-lead-inbox > a.menu-top {
+                justify-content: center;
+                padding: 8px 0 !important;
+            }
+            body.folded #adminmenu li#toplevel_page_lx-kit-lead-inbox .wp-menu-name {
+                display: none !important;
+            }
+        </style>
+        <?php
     }
 
     /**

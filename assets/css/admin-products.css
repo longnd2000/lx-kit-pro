@@ -47,12 +47,424 @@ body.lx-products-modern-active .wrap > a.page-title-action:not(.lx-ai-import-btn
     color: #ffffff;
 }
 
-/* Hide legacy WP Products List Table while preserving notices & header actions */
-body.lx-products-modern-active .wrap > ul.subsubsub,
-body.lx-products-modern-active .wrap > form#posts-filter,
-body.lx-products-modern-active #screen-meta-links,
-body.lx-products-modern-active #screen-meta {
-    display: none !important;
+/* Style native WP Products List Table directly (Clean SaaS Admin UI) */
+body.lx-products-modern-active .wrap > ul.subsubsub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    float: none;
+    margin: 14px 0 12px;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+body.lx-products-modern-active .wrap > ul.subsubsub li {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    font-size: 0;
+}
+
+body.lx-products-modern-active .wrap > ul.subsubsub li a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #475569;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body.lx-products-modern-active .wrap > ul.subsubsub li a:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+body.lx-products-modern-active .wrap > ul.subsubsub li a.current {
+    background: #1D3F78;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+body.lx-products-modern-active .wrap > ul.subsubsub li a .count {
+    font-size: 11.5px;
+    opacity: 0.8;
+}
+
+body.lx-products-modern-active .wrap > ul.subsubsub li a.current .count {
+    color: #dbeafe;
+    opacity: 1;
+}
+
+body.lx-products-modern-active form#posts-filter .search-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+}
+
+body.lx-products-modern-active form#posts-filter .search-box input[type="search"] {
+    height: 36px;
+    min-width: 260px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+body.lx-products-modern-active form#posts-filter .search-box input[type="search"]:focus {
+    border-color: #1D3F78;
+    box-shadow: 0 0 0 2px rgba(29, 63, 120, 0.14);
+    outline: none;
+}
+
+body.lx-products-modern-active form#posts-filter .tablenav {
+    height: auto;
+    margin: 10px 0;
+    padding: 10px 14px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+body.lx-products-modern-active form#posts-filter .tablenav .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+}
+
+body.lx-products-modern-active form#posts-filter .tablenav select {
+    height: 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 0 28px 0 10px;
+    font-size: 12.5px;
+    color: #1e293b;
+    background-color: #ffffff;
+}
+
+body.lx-products-modern-active form#posts-filter .tablenav .button,
+body.lx-products-modern-active form#posts-filter .search-box .button {
+    height: 34px;
+    line-height: 32px;
+    padding: 0 13px;
+    border-radius: 7px;
+    border-color: #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+body.lx-products-modern-active form#posts-filter .tablenav .button:hover,
+body.lx-products-modern-active form#posts-filter .search-box .button:hover {
+    background: #eef2f7;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+body.lx-products-modern-active form#posts-filter .tablenav-pages {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: #475569;
+}
+
+body.lx-products-modern-active form#posts-filter .tablenav-pages .pagination-links .button,
+body.lx-products-modern-active form#posts-filter .tablenav-pages .pagination-links .tablenav-pages-navspan.button {
+    min-width: 30px;
+    height: 30px;
+    line-height: 28px;
+    padding: 0 8px;
+    border-radius: 6px;
+}
+
+body.lx-products-modern-active table.wp-list-table {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+body.lx-products-modern-active table.wp-list-table thead th,
+body.lx-products-modern-active table.wp-list-table thead td,
+body.lx-products-modern-active table.wp-list-table tfoot th,
+body.lx-products-modern-active table.wp-list-table tfoot td {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    padding: 11px 10px;
+}
+
+body.lx-products-modern-active table.wp-list-table tbody tr {
+    transition: background-color 0.12s ease;
+}
+
+body.lx-products-modern-active table.wp-list-table tbody tr:hover td,
+body.lx-products-modern-active table.wp-list-table tbody tr:hover th {
+    background-color: #f8fafc;
+}
+
+body.lx-products-modern-active table.wp-list-table tbody td,
+body.lx-products-modern-active table.wp-list-table tbody th.check-column {
+    padding: 12px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+    font-size: 13px;
+    color: #1e293b;
+}
+
+body.lx-products-modern-active table.wp-list-table tbody tr:last-child td,
+body.lx-products-modern-active table.wp-list-table tbody tr:last-child th {
+    border-bottom: none;
+}
+
+body.lx-products-modern-active table.wp-list-table td.column-thumb img,
+body.lx-products-modern-active table.wp-list-table td.thumb img {
+    width: 44px;
+    height: 44px;
+    max-width: 44px;
+    max-height: 44px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+body.lx-products-modern-active table.wp-list-table .row-title {
+    font-weight: 600;
+    font-size: 13.5px;
+    color: #0f172a;
+}
+
+body.lx-products-modern-active table.wp-list-table .row-title:hover {
+    color: #1D3F78;
+}
+
+body.lx-products-modern-active table.wp-list-table a:focus,
+body.lx-products-modern-active table.wp-list-table .row-title:focus,
+body.lx-products-modern-active table.wp-list-table .row-actions a:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+body.lx-products-modern-active table.wp-list-table .row-actions {
+    margin-top: 3px;
+    font-size: 12px;
+}
+
+body.lx-products-modern-active table.wp-list-table mark.instock,
+body.lx-products-modern-active table.wp-list-table mark.outofstock,
+body.lx-products-modern-active table.wp-list-table mark.onbackorder {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+body.lx-products-modern-active table.wp-list-table mark.instock {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+body.lx-products-modern-active table.wp-list-table mark.outofstock {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+body.lx-products-modern-active table.wp-list-table mark.onbackorder {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+/* Native Quick KPI Stats Bar above Products List */
+body.lx-products-modern-active .lx-prd-native-kpis {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0 10px;
+}
+
+@media (max-width: 1200px) {
+    body.lx-products-modern-active .lx-prd-native-kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    body.lx-products-modern-active .lx-prd-native-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+body.lx-products-modern-active .lx-prd-nkpi-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 13px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    text-decoration: none;
+    color: #0f172a;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+body.lx-products-modern-active .lx-prd-nkpi-card:hover {
+    border-color: #94a3b8;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+    transform: translateY(-1px);
+}
+
+body.lx-products-modern-active .lx-prd-nkpi-card.is-active {
+    border-color: #1D3F78;
+    box-shadow: 0 0 0 1px #1D3F78, 0 4px 12px rgba(29, 63, 120, 0.1);
+}
+
+body.lx-products-modern-active .lx-prd-nkpi-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+body.lx-products-modern-active .lx-prd-nkpi-icon .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+}
+
+body.lx-products-modern-active .lx-prd-nkpi-card.is-blue .lx-prd-nkpi-icon { background: #eff6ff; color: #1d4ed8; }
+body.lx-products-modern-active .lx-prd-nkpi-card.is-emerald .lx-prd-nkpi-icon { background: #ecfdf5; color: #059669; }
+body.lx-products-modern-active .lx-prd-nkpi-card.is-slate .lx-prd-nkpi-icon { background: #f1f5f9; color: #475569; }
+body.lx-products-modern-active .lx-prd-nkpi-card.is-violet .lx-prd-nkpi-icon { background: #f5f3ff; color: #6d28d9; }
+body.lx-products-modern-active .lx-prd-nkpi-card.is-amber .lx-prd-nkpi-icon { background: #fffbeb; color: #d97706; }
+body.lx-products-modern-active .lx-prd-nkpi-card.is-rose .lx-prd-nkpi-icon { background: #fef2f2; color: #dc2626; }
+
+body.lx-products-modern-active .lx-prd-nkpi-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+body.lx-products-modern-active .lx-prd-nkpi-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.lx-products-modern-active .lx-prd-nkpi-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Refined Views & Sales Columns */
+body.lx-products-modern-active table.wp-list-table th.column-lx_product_views,
+body.lx-products-modern-active table.wp-list-table td.column-lx_product_views,
+body.lx-products-modern-active table.wp-list-table th.column-lx_product_sales,
+body.lx-products-modern-active table.wp-list-table td.column-lx_product_sales {
+    width: 120px;
+    text-align: center !important;
+    white-space: nowrap;
+}
+
+body.lx-products-modern-active table.wp-list-table th.column-lx_product_views a,
+body.lx-products-modern-active table.wp-list-table th.column-lx_product_sales a {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    padding: 0;
+}
+
+body.lx-products-modern-active table.wp-list-table .lx-views-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 54px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+body.lx-products-modern-active table.wp-list-table .lx-views-badge .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    line-height: 14px;
+    margin: 0;
+}
+
+body.lx-products-modern-active table.wp-list-table .lx-views-badge.is-zero {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #64748b;
+}
+
+body.lx-products-modern-active table.wp-list-table .lx-views-badge.is-active {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+}
+
+body.lx-products-modern-active table.wp-list-table .lx-views-badge.is-hot {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #047857;
+}
+
+body.lx-products-modern-active table.wp-list-table .lx-views-badge.is-sales {
+    background: #fff7ed;
+    border-color: #fed7aa;
+    color: #c2410c;
 }
 
 /* ==========================================================================

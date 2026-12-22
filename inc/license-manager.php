@@ -26,10 +26,14 @@ if (!defined('LX_KIT_PRO_LICENSE_SECRET_KEY')) {
 
 class LX_Kit_Pro_License
 {
-    const OPTION_LICENSE_KEY = 'lx_kit_pro_license_key';
-    const OPTION_ISSUED_LIST = 'lx_kit_pro_author_issued_keys';
-    const KEY_PREFIX         = 'LXKP1';
-    const MENU_SLUG          = 'lx-kit-pro-license';
+    const OPTION_LICENSE_KEY         = 'lx_kit_pro_license_key';
+    const OPTION_ISSUED_LIST         = 'lx_kit_pro_author_issued_keys';
+    const OPTION_PLUGIN_PASSWORD_MD5 = 'lx_kit_pro_plugin_password_md5';
+    const DEFAULT_PLUGIN_PASSWORD    = '050620';
+    const COOKIE_AUTHOR_UNLOCK       = 'lx_kit_pro_author_unlock';
+    const AUTHOR_SESSION_TTL         = 7200;
+    const KEY_PREFIX                 = 'LXKP1';
+    const MENU_SLUG                  = 'lx-kit-pro-license';
 
     /**
      * @var self|null
@@ -81,6 +85,83 @@ class LX_Kit_Pro_License
             return true;
         }
         return false;
+    }
+
+    /**
+     * Lấy mã MD5 mật khẩu plugin đang lưu (mặc định là md5('050620')).
+     *
+     * @return string
+     */
+    public static function get_plugin_password_hash()
+    {
+        $hash = (string) get_option(self::OPTION_PLUGIN_PASSWORD_MD5, '');
+        if ($hash === '') {
+            $hash = md5(self::DEFAULT_PLUGIN_PASSWORD);
+            update_option(self::OPTION_PLUGIN_PASSWORD_MD5, $hash, false);
+        }
+        return strtolower($hash);
+    }
+
+    /**
+     * Kiểm tra phiên mở khóa màn hình &mod=admin của người dùng hiện tại.
+     *
+     * @return bool
+     */
+    public static function is_author_console_unlocked()
+    {
+        $user_id = get_current_user_id();
+        if ($user_id <= 0 || empty($_COOKIE[self::COOKIE_AUTHOR_UNLOCK])) {
+            return false;
+        }
+        $token = sanitize_text_field(wp_unslash($_COOKIE[self::COOKIE_AUTHOR_UNLOCK]));
+        if ($token === '') {
+            return false;
+        }
+        $data = get_transient('lx_kit_author_unlock_' . $user_id . '_' . md5($token));
+        if (!is_array($data) || empty($data['pw_hash'])) {
+            return false;
+        }
+        return hash_equals(self::get_plugin_password_hash(), (string) $data['pw_hash']);
+    }
+
+    /**
+     * Lưu phiên mở khóa màn hình &mod=admin vào HttpOnly cookie + transient.
+     */
+    private static function set_author_console_unlocked()
+    {
+        $user_id = get_current_user_id();
+        if ($user_id <= 0) {
+            return;
+        }
+        $token = wp_generate_password(40, false, false);
+        set_transient('lx_kit_author_unlock_' . $user_id . '_' . md5($token), [
+            'pw_hash' => self::get_plugin_password_hash(),
+            'time'    => time(),
+        ], self::AUTHOR_SESSION_TTL);
+
+        $secure   = is_ssl();
+        $httponly = true;
+        $expire   = time() + self::AUTHOR_SESSION_TTL;
+        if (!headers_sent()) {
+            setcookie(self::COOKIE_AUTHOR_UNLOCK, $token, $expire, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, $secure, $httponly);
+        }
+        $_COOKIE[self::COOKIE_AUTHOR_UNLOCK] = $token;
+    }
+
+    /**
+     * Xóa phiên mở khóa màn hình &mod=admin.
+     */
+    private static function clear_author_console_unlock()
+    {
+        $user_id = get_current_user_id();
+        if ($user_id > 0 && !empty($_COOKIE[self::COOKIE_AUTHOR_UNLOCK])) {
+            $token = sanitize_text_field(wp_unslash($_COOKIE[self::COOKIE_AUTHOR_UNLOCK]));
+            delete_transient('lx_kit_author_unlock_' . $user_id . '_' . md5($token));
+        }
+        if (!headers_sent()) {
+            setcookie(self::COOKIE_AUTHOR_UNLOCK, '', time() - HOUR_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl(), true);
+        }
+        unset($_COOKIE[self::COOKIE_AUTHOR_UNLOCK]);
     }
 
     /**
@@ -900,11 +981,89 @@ class LX_Kit_Pro_License
             exit;
         }
 
-        // ── 1. Tác giả (?page=lx-kit-pro&mod=admin): Tạo Key / Áp dụng cho site / Xóa lịch sử ──
+        // ── 0. Mở khóa / Khóa phiên màn hình &mod=admin ──
+        if (isset($_POST['lx_author_unlock_submit'])) {
+            check_admin_referer('lx_kit_pro_author_unlock_nonce', '_lx_author_unlock_nonce');
+            $console_url = admin_url('admin.php?page=lx-kit-pro&mod=admin');
+            $entered_pw  = isset($_POST['lx_plugin_password']) ? (string) wp_unslash($_POST['lx_plugin_password']) : '';
+
+            if ($entered_pw !== '' && hash_equals(self::get_plugin_password_hash(), md5($entered_pw))) {
+                self::set_author_console_unlocked();
+            } else {
+                set_transient('lx_kit_author_flash_' . get_current_user_id(), [
+                    'type'    => 'error',
+                    'message' => __('Mật khẩu plugin không chính xác.', 'lx-landing'),
+                ], 60);
+            }
+            wp_safe_redirect($console_url);
+            exit;
+        }
+
+        if (isset($_POST['lx_author_lock_session'])) {
+            check_admin_referer('lx_kit_pro_author_console_nonce', '_lx_author_nonce');
+            self::clear_author_console_unlock();
+            wp_safe_redirect(admin_url('admin.php?page=lx-kit-pro&mod=admin'));
+            exit;
+        }
+
+        // ── 1. Tác giả (?page=lx-kit-pro&mod=admin): Tạo Key / Áp dụng cho site / Mật khẩu / Xóa lịch sử ──
         if (isset($_POST['lx_author_action'])) {
             check_admin_referer('lx_kit_pro_author_console_nonce', '_lx_author_nonce');
             $action      = sanitize_key(wp_unslash($_POST['lx_author_action']));
             $console_url = admin_url('admin.php?page=lx-kit-pro&mod=admin');
+
+            if (!self::is_author_console_unlocked()) {
+                set_transient('lx_kit_author_flash_' . get_current_user_id(), [
+                    'type'    => 'error',
+                    'message' => __('Phiên đã hết hạn. Vui lòng nhập mật khẩu plugin để tiếp tục.', 'lx-landing'),
+                ], 60);
+                wp_safe_redirect($console_url);
+                exit;
+            }
+
+            if ($action === 'update_plugin_password') {
+                $new_pw     = isset($_POST['new_plugin_password']) ? trim((string) wp_unslash($_POST['new_plugin_password'])) : '';
+                $confirm_pw = isset($_POST['confirm_plugin_password']) ? trim((string) wp_unslash($_POST['confirm_plugin_password'])) : '';
+
+                if ($new_pw === '') {
+                    set_transient('lx_kit_author_flash_' . get_current_user_id(), [
+                        'type'    => 'error',
+                        'message' => __('Vui lòng nhập mật khẩu mới.', 'lx-landing'),
+                    ], 60);
+                    wp_safe_redirect($console_url);
+                    exit;
+                }
+                if ($confirm_pw !== '' && $new_pw !== $confirm_pw) {
+                    set_transient('lx_kit_author_flash_' . get_current_user_id(), [
+                        'type'    => 'error',
+                        'message' => __('Mật khẩu xác nhận không khớp.', 'lx-landing'),
+                    ], 60);
+                    wp_safe_redirect($console_url);
+                    exit;
+                }
+
+                $new_md5 = md5($new_pw);
+                update_option(self::OPTION_PLUGIN_PASSWORD_MD5, $new_md5, false);
+                self::set_author_console_unlocked();
+                set_transient('lx_kit_author_flash_' . get_current_user_id(), [
+                    'type'    => 'success',
+                    'message' => sprintf(__('Đã cập nhật mật khẩu plugin (MD5: %s).', 'lx-landing'), $new_md5),
+                ], 60);
+                wp_safe_redirect($console_url);
+                exit;
+            }
+
+            if ($action === 'reset_plugin_password') {
+                $def_md5 = md5(self::DEFAULT_PLUGIN_PASSWORD);
+                update_option(self::OPTION_PLUGIN_PASSWORD_MD5, $def_md5, false);
+                self::set_author_console_unlocked();
+                set_transient('lx_kit_author_flash_' . get_current_user_id(), [
+                    'type'    => 'success',
+                    'message' => sprintf(__('Đã khôi phục mật khẩu mặc định (%1$s — MD5: %2$s).', 'lx-landing'), self::DEFAULT_PLUGIN_PASSWORD, $def_md5),
+                ], 60);
+                wp_safe_redirect($console_url);
+                exit;
+            }
 
             if ($action === 'generate' || $action === 'apply_here') {
                 $edit_id          = isset($_POST['edit_id']) ? sanitize_text_field(wp_unslash($_POST['edit_id'])) : '';
@@ -998,6 +1157,10 @@ class LX_Kit_Pro_License
 
         // Xóa 1 key khỏi lịch sử trong &mod=admin
         if (self::is_author_console_request() && isset($_GET['lx_del_lic'], $_GET['_wpnonce'])) {
+            if (!self::is_author_console_unlocked()) {
+                wp_safe_redirect(admin_url('admin.php?page=lx-kit-pro&mod=admin'));
+                exit;
+            }
             $del_id = sanitize_text_field(wp_unslash($_GET['lx_del_lic']));
             if (wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'])), 'lx_author_del_' . $del_id)) {
                 $issued = get_option(self::OPTION_ISSUED_LIST, []);
@@ -1141,6 +1304,52 @@ class LX_Kit_Pro_License
             $flash = null;
         }
 
+        if (!self::is_author_console_unlocked()) {
+            ?>
+            <div style="max-width:460px;margin:60px auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px;box-shadow:0 10px 30px rgba(15,23,42,.08);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                    <span class="dashicons dashicons-lock" style="font-size:28px;width:28px;height:28px;color:#2563eb;"></span>
+                    <h1 style="margin:0;font-size:20px;font-weight:700;color:#0f172a;"><?php echo esc_html__('Xác thực Mật khẩu Plugin', 'lx-landing'); ?></h1>
+                </div>
+                <p style="margin:0 0 18px;color:#64748b;font-size:13.5px;line-height:1.5;">
+                    <?php echo esc_html__('Vui lòng nhập mật khẩu plugin để truy cập bảng điều khiển tác giả (&mod=admin).', 'lx-landing'); ?>
+                </p>
+                <?php if ($flash) : ?>
+                    <div class="notice notice-<?php echo esc_attr($flash['type']); ?>" style="margin:0 0 14px 0;">
+                        <p><?php echo esc_html($flash['message']); ?></p>
+                    </div>
+                <?php endif; ?>
+                <form method="post" action="<?php echo esc_url($console_url); ?>">
+                    <?php wp_nonce_field('lx_kit_pro_author_unlock_nonce', '_lx_author_unlock_nonce'); ?>
+                    <input type="hidden" name="lx_author_console_post" value="1" />
+                    <label for="lx_plugin_password_input" style="display:block;font-weight:600;font-size:13px;color:#1e293b;margin-bottom:6px;">
+                        <?php echo esc_html__('Mật khẩu Plugin', 'lx-landing'); ?>
+                    </label>
+                    <div style="display:flex;gap:8px;margin-bottom:16px;">
+                        <input type="password" id="lx_plugin_password_input" name="lx_plugin_password" required autofocus autocomplete="current-password" style="flex:1;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;" placeholder="••••••" />
+                        <button type="button" class="button" id="lx-ac-toggle-pw" style="padding:0 12px;"><?php echo esc_html__('Hiện', 'lx-landing'); ?></button>
+                    </div>
+                    <button type="submit" name="lx_author_unlock_submit" value="1" class="button button-primary button-large" style="width:100%;height:40px;font-weight:600;">
+                        <?php echo esc_html__('Mở khóa &mod=admin', 'lx-landing'); ?>
+                    </button>
+                </form>
+            </div>
+            <script>
+            jQuery(function($) {
+                $('#lx-ac-toggle-pw').on('click', function() {
+                    var $inp = $('#lx_plugin_password_input');
+                    var isPw = $inp.attr('type') === 'password';
+                    $inp.attr('type', isPw ? 'text' : 'password');
+                    $(this).text(isPw ? '<?php echo esc_js(__('Ẩn', 'lx-landing')); ?>' : '<?php echo esc_js(__('Hiện', 'lx-landing')); ?>');
+                });
+            });
+            </script>
+            <?php
+            return;
+        }
+
+        $plugin_pw_md5 = self::get_plugin_password_hash();
+
         // Soi nhanh key nếu vừa submit form soi key
         $inspect_raw = isset($_POST['lx_inspect_key_input']) ? trim((string) wp_unslash($_POST['lx_inspect_key_input'])) : '';
         $inspected   = $inspect_raw !== '' ? $this->verify_key($inspect_raw, true) : null;
@@ -1150,7 +1359,7 @@ class LX_Kit_Pro_License
             .lx-ac-card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:22px; box-shadow:0 1px 3px rgba(0,0,0,.04); margin-bottom:20px; }
             .lx-ac-grid-2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px; }
             .lx-ac-field label { display:block; font-weight:600; color:#1e293b; margin-bottom:6px; font-size:13px; }
-            .lx-ac-field input[type="text"], .lx-ac-field input[type="date"], .lx-ac-field select, .lx-ac-field textarea { width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13.5px; }
+            .lx-ac-field input[type="text"], .lx-ac-field input[type="password"], .lx-ac-field input[type="date"], .lx-ac-field select, .lx-ac-field textarea { width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13.5px; }
             .lx-ac-group { border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:14px; background:#f8fafc; }
             .lx-ac-group h3 { margin:0 0 12px 0; font-size:14px; font-weight:700; color:#0f172a; display:flex; justify-content:space-between; align-items:center; }
             .lx-ac-mod-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(265px, 1fr)); gap:10px; }
@@ -1180,6 +1389,11 @@ class LX_Kit_Pro_License
                     <a href="<?php echo esc_url(admin_url('admin.php?page=' . ($this->has_general_settings() ? self::MENU_SLUG : 'lx-kit-pro'))); ?>" class="button button-secondary">
                         <?php echo esc_html__('Mở trang Nhập Key của Khách →', 'lx-landing'); ?>
                     </a>
+                    <form method="post" action="<?php echo esc_url($console_url); ?>" style="margin:0;">
+                        <?php wp_nonce_field('lx_kit_pro_author_console_nonce', '_lx_author_nonce'); ?>
+                        <input type="hidden" name="lx_author_console_post" value="1" />
+                        <button type="submit" name="lx_author_lock_session" value="1" class="button"><?php echo esc_html__('Khóa phiên', 'lx-landing'); ?></button>
+                    </form>
                     <div style="padding:8px 14px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12.5px;">
                         <?php echo esc_html__('Website hiện tại:', 'lx-landing'); ?>
                         <strong><?php echo esc_html($current_domain); ?></strong> —
@@ -1413,6 +1627,40 @@ class LX_Kit_Pro_License
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
+            </div>
+
+            <!-- Khối Mật khẩu Plugin (MD5) -->
+            <div class="lx-ac-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                    <h2 style="margin:0;font-size:16px;color:#0f172a;display:flex;align-items:center;gap:8px;">
+                        <span class="dashicons dashicons-shield-alt" style="color:#059669;"></span>
+                        <?php echo esc_html__('Mật khẩu Plugin (Mã hóa MD5)', 'lx-landing'); ?>
+                    </h2>
+                    <span style="font-size:12px;color:#475569;background:#f1f5f9;padding:4px 10px;border-radius:999px;">
+                        <?php echo sprintf(esc_html__('Mặc định khi kích hoạt: %s', 'lx-landing'), '<code>' . esc_html(self::DEFAULT_PLUGIN_PASSWORD) . '</code>'); ?>
+                    </span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+                    <span style="font-size:13px;font-weight:600;color:#334155;"><?php echo esc_html__('Mã MD5 đang lưu:', 'lx-landing'); ?></span>
+                    <code id="lx-ac-pw-md5" style="font-size:13px;padding:3px 8px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;user-select:all;"><?php echo esc_html($plugin_pw_md5); ?></code>
+                    <button type="button" class="button button-small lx-ac-copy-row" data-key="<?php echo esc_attr($plugin_pw_md5); ?>"><?php echo esc_html__('Copy MD5', 'lx-landing'); ?></button>
+                </div>
+                <form method="post" action="<?php echo esc_url($console_url); ?>" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+                    <?php wp_nonce_field('lx_kit_pro_author_console_nonce', '_lx_author_nonce'); ?>
+                    <input type="hidden" name="lx_author_console_post" value="1" />
+                    <div class="lx-ac-field" style="flex:1 1 220px;">
+                        <label for="lx_new_plugin_password"><?php echo esc_html__('Mật khẩu mới (tự mã hóa MD5 khi lưu)', 'lx-landing'); ?></label>
+                        <input type="password" id="lx_new_plugin_password" name="new_plugin_password" autocomplete="new-password" placeholder="<?php echo esc_attr__('Nhập mật khẩu mới...', 'lx-landing'); ?>" />
+                    </div>
+                    <div class="lx-ac-field" style="flex:1 1 220px;">
+                        <label for="lx_confirm_plugin_password"><?php echo esc_html__('Xác nhận mật khẩu mới', 'lx-landing'); ?></label>
+                        <input type="password" id="lx_confirm_plugin_password" name="confirm_plugin_password" autocomplete="new-password" placeholder="<?php echo esc_attr__('Nhập lại mật khẩu mới...', 'lx-landing'); ?>" />
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="submit" name="lx_author_action" value="update_plugin_password" class="button button-primary"><?php echo esc_html__('Đổi mật khẩu', 'lx-landing'); ?></button>
+                        <button type="submit" name="lx_author_action" value="reset_plugin_password" class="button" onclick="return confirm('<?php echo esc_js(__('Khôi phục mật khẩu mặc định (050620)?', 'lx-landing')); ?>');"><?php echo esc_html__('Khôi phục mặc định', 'lx-landing'); ?></button>
+                    </div>
+                </form>
             </div>
         </div>
 

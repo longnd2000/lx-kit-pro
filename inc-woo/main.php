@@ -59,12 +59,13 @@ function lx_kit_pro_woo_init_framework()
         'flash-sale.php'               => $has_flash_sale && (is_admin() || get_option('options_lx_fs_enable', false)),
         'ai-cart.php'                  => $has_ai_cart && (is_admin() || wp_doing_ajax() || get_option('options_lx_woo_ai_cart_enable', false)),
         'product-views.php'            => $has_smart_product,
-        'order-again.php'              => $has_vn_enhance,
+        'order-again.php'              => $has_vn_enhance && !function_exists('lx_woo_get_valid_order_again_statuses'),
         'myaccount-orders-enhance.php' => $has_vn_enhance,
-        'affiliate.php'                => $has_affiliate && (bool) get_option('options_lx_aff_enable', false),
-        'lx-wallet.php'                => $has_wallet && (bool) (get_option('options_lx_woo_enable_wallet', false) || get_option('lx_wallet_enabled', 'no') === 'yes'),
-        'support-tickets.php'          => $has_tickets,
+        'affiliate.php'                => $has_affiliate && !function_exists('lx_is_affiliate_enabled') && (bool) get_option('options_lx_aff_enable', false),
+        'lx-wallet.php'                => $has_wallet && !function_exists('lx_is_wallet_enabled') && (bool) (get_option('options_lx_woo_enable_wallet', false) || get_option('lx_wallet_enabled', 'no') === 'yes'),
+        'support-tickets.php'          => $has_tickets && !class_exists('LX_Support_Tickets'),
         'vn-address-2level.php'        => $has_vn_enhance && !empty(get_option('options_lx_woo_vn_address_2level_enable', 0)),
+        'checkout-fields.php'          => $has_vn_enhance,
         'hooks-admin-invoice.php'      => $has_smart_order,
         'admin-lang-tool.php'          => $has_vn_enhance,
         'admin-ai-import-product.php'  => $has_ai_import,
@@ -82,6 +83,208 @@ function lx_kit_pro_woo_init_framework()
             require_once $module_path;
         }
     }
+
+    if ($has_tickets && is_admin()) {
+        add_filter('custom_menu_order', '__return_true', PHP_INT_MAX);
+        add_filter('menu_order', 'lx_kit_pro_position_support_tickets_menu', PHP_INT_MAX);
+        add_action('admin_head', 'lx_kit_pro_highlight_support_tickets_menu_css', 103);
+    }
+
+    if (($has_wallet || $has_affiliate || $has_tickets) && !is_admin()) {
+        add_action('wp_enqueue_scripts', function () use ($has_wallet, $has_affiliate, $has_tickets) {
+            lx_kit_pro_enqueue_myaccount_module_assets($has_wallet, $has_affiliate, $has_tickets);
+        }, 30);
+    }
 }
 
-add_action('after_setup_theme', 'lx_kit_pro_woo_init_framework', 10);
+/**
+ * Nạp CSS cơ bản cho Ví của tôi, Chương trình AFF và Hỗ trợ Ticket trên My Account (tương thích mọi theme).
+ */
+function lx_kit_pro_enqueue_myaccount_module_assets($has_wallet = false, $has_affiliate = false, $has_tickets = false)
+{
+    if (!function_exists('is_account_page') || !is_account_page()) {
+        return;
+    }
+
+    $map = array(
+        'lx-wallet-frontend'    => $has_wallet ? 'assets/css/lx-wallet-frontend.css' : '',
+        'lx-affiliate-frontend' => $has_affiliate ? 'assets/css/lx-affiliate-frontend.css' : '',
+        'lx-tickets-frontend'   => $has_tickets ? 'assets/css/lx-tickets-frontend.css' : '',
+    );
+
+    foreach ($map as $handle => $rel_path) {
+        if ($rel_path === '') {
+            continue;
+        }
+        $full_path = LX_KIT_PRO_PATH . $rel_path;
+        if (file_exists($full_path)) {
+            wp_enqueue_style(
+                $handle,
+                LX_KIT_PRO_URL . $rel_path,
+                array(),
+                (string) filemtime($full_path)
+            );
+        }
+    }
+}
+
+/**
+ * Đặt menu "Hỗ trợ Ticket" ngay dưới "Đơn hàng" (hoặc dưới "Sản phẩm" nếu không có Đơn hàng).
+ *
+ * @param array $menu_order Thứ tự menu hiện tại.
+ * @return array
+ */
+function lx_kit_pro_position_support_tickets_menu($menu_order)
+{
+    if (!is_array($menu_order)) {
+        return $menu_order;
+    }
+
+    $ticket_slug = 'lx-support-tickets';
+    if (!in_array($ticket_slug, $menu_order, true)) {
+        return $menu_order;
+    }
+
+    $menu_order = array_values(array_diff($menu_order, array($ticket_slug)));
+
+    $anchor_slugs = array(
+        'admin.php?page=wc-orders',
+        'wc-orders',
+        'edit.php?post_type=shop_order',
+        'edit.php?post_type=product',
+    );
+
+    $insert_after = false;
+    foreach ($anchor_slugs as $anchor) {
+        $indices = array_keys($menu_order, $anchor, true);
+        if (!empty($indices)) {
+            $insert_after = end($indices);
+            break;
+        }
+    }
+
+    if ($insert_after !== false) {
+        array_splice($menu_order, $insert_after + 1, 0, array($ticket_slug));
+    } else {
+        $menu_order[] = $ticket_slug;
+    }
+
+    return $menu_order;
+}
+
+/**
+ * CSS làm nổi bật menu "Hỗ trợ Ticket" trong sidebar WP Admin.
+ */
+function lx_kit_pro_highlight_support_tickets_menu_css()
+{
+    if (!current_user_can('manage_woocommerce')) {
+        return;
+    }
+    ?>
+    <style id="lx-support-tickets-menu-highlight">
+        #adminmenu li#toplevel_page_lx-support-tickets {
+            margin: 4px 8px !important;
+            border-radius: 9px !important;
+            border-left: 4px solid #c4b5fd !important;
+            background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 55%, #4f46e5 100%) !important;
+            box-shadow: 0 3px 12px rgba(109, 40, 217, 0.34), inset 0 0 0 1px rgba(221, 214, 254, 0.42) !important;
+            transition: box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        #adminmenu li#toplevel_page_lx-support-tickets > a.menu-top,
+        #adminmenu li#toplevel_page_lx-support-tickets > a.menu-top:hover,
+        #adminmenu li#toplevel_page_lx-support-tickets > a.menu-top:focus {
+            display: flex !important;
+            align-items: center !important;
+            gap: 6px;
+            border-radius: 7px !important;
+            padding: 7px 9px !important;
+            min-height: 36px;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: #ffffff !important;
+            box-sizing: border-box;
+        }
+        ul#adminmenu li#toplevel_page_lx-support-tickets > a.wp-has-current-submenu::after,
+        ul#adminmenu li#toplevel_page_lx-support-tickets > a.current::after {
+            display: none !important;
+        }
+        #adminmenu li#toplevel_page_lx-support-tickets .wp-menu-image {
+            float: none !important;
+            width: 22px !important;
+            height: 22px !important;
+            margin: 0 !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        #adminmenu li#toplevel_page_lx-support-tickets .wp-menu-image::before {
+            color: #ddd6fe !important;
+            padding: 0 !important;
+            width: 18px !important;
+            height: 18px !important;
+            font-size: 18px !important;
+            line-height: 18px !important;
+        }
+        #adminmenu li#toplevel_page_lx-support-tickets .wp-menu-name {
+            flex: 1 1 auto !important;
+            min-width: 0;
+            padding: 0 !important;
+            margin: 0 !important;
+            font-weight: 700 !important;
+            font-size: 12.5px !important;
+            line-height: 1.35 !important;
+            color: #ffffff !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 6px;
+            white-space: nowrap !important;
+        }
+        #adminmenu li#toplevel_page_lx-support-tickets .wp-menu-name::after {
+            content: "SMART";
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            color: #ffffff;
+            font-size: 8.5px;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: 0.06em;
+            flex-shrink: 0;
+        }
+        #adminmenu li#toplevel_page_lx-support-tickets:hover,
+        #adminmenu li#toplevel_page_lx-support-tickets.opensub,
+        #adminmenu li#toplevel_page_lx-support-tickets.wp-has-current-submenu,
+        #adminmenu li#toplevel_page_lx-support-tickets.current {
+            background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%) !important;
+            border-left-color: #ffffff !important;
+            box-shadow: 0 5px 16px rgba(99, 102, 241, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.55) !important;
+        }
+        #adminmenu li#toplevel_page_lx-support-tickets:hover .wp-menu-image::before,
+        #adminmenu li#toplevel_page_lx-support-tickets.opensub .wp-menu-image::before,
+        #adminmenu li#toplevel_page_lx-support-tickets.wp-has-current-submenu .wp-menu-image::before,
+        #adminmenu li#toplevel_page_lx-support-tickets.current .wp-menu-image::before {
+            color: #ffffff !important;
+        }
+        body.folded #adminmenu li#toplevel_page_lx-support-tickets {
+            margin: 4px 0 !important;
+            border-radius: 0 !important;
+        }
+        body.folded #adminmenu li#toplevel_page_lx-support-tickets > a.menu-top {
+            justify-content: center;
+            padding: 8px 0 !important;
+        }
+        body.folded #adminmenu li#toplevel_page_lx-support-tickets .wp-menu-name,
+        body.folded #adminmenu li#toplevel_page_lx-support-tickets .wp-menu-name::after {
+            display: none !important;
+        }
+    </style>
+    <?php
+}
+
+add_action('after_setup_theme', 'lx_kit_pro_woo_init_framework', 20);
