@@ -133,7 +133,7 @@ class LX_Kit_Cerber
             'block_subnet'              => 0,
             'ignore_allowed_ip'         => 1,
             'allowed_ips'               => '',
-            'custom_login_slug'         => '',
+            'custom_login_slug'         => 'admin',
             'wplogin_mode'              => 'allow', // allow | block
             'strict_wplogin_block'      => 0,
             'disable_dashboard_redirect'=> 0,
@@ -1963,7 +1963,7 @@ class LX_Kit_Cerber
                     <tr>
                         <th><?php echo self::esc(__('Đường dẫn đăng nhập riêng', 'lx-landing')); ?></th>
                         <td>
-                            <code><?php echo self::esc(home_url('/')); ?></code><input type="text" name="cfg[custom_login_slug]" value="<?php echo self::esc($cfg['custom_login_slug']); ?>" placeholder="dang-nhap" style="width:180px;">
+                            <code><?php echo self::esc(home_url('/')); ?></code><input type="text" name="cfg[custom_login_slug]" value="<?php echo self::esc($cfg['custom_login_slug']); ?>" placeholder="admin" style="width:180px;">
                             <p class="description"><?php echo self::esc(__('Để trống nếu giữ nguyên đường dẫn wp-login.php mặc định.', 'lx-landing')); ?></p>
                         </td>
                     </tr>
@@ -2167,7 +2167,7 @@ class LX_Kit_Cerber
         }
 
         if ($login_slug === '') {
-            $login_slug = 'dang-nhap';
+            $login_slug = 'admin';
         }
 
         $preset = array(
