@@ -32,18 +32,16 @@ Bộ công cụ hỗ trợ & mở rộng toàn diện cho **WordPress** và **Wo
 ## Quy trình phát hành bản cập nhật (Dành cho tác giả)
 
 1. Cập nhật số phiên bản khớp nhau tại cả 2 vị trí trong `lx-kit-pro.php`:
-   - Header `Version:`
+   - Header `Version:` (được Auto-Updater và GitHub Actions dùng để so sánh phiên bản)
    - Hằng số `LX_KIT_PRO_VERSION`
 2. Cập nhật mục **Lịch sử phiên bản (Changelog)** trong `README.md` (nếu cần).
-3. Commit, push lên nhánh `main` và đẩy tag phát hành dạng `v*` (ví dụ `v1.0.1`):
+3. Commit và push lên nhánh `main`:
    ```bash
    git add .
    git commit -m "Release v1.0.1"
    git push origin main
-   git tag v1.0.1
-   git push origin v1.0.1
    ```
-4. GitHub Actions (`.github/workflows/release.yml`) sẽ tự động đóng gói `lx-kit-pro.zip` sạch và tạo Release mới trên GitHub để toàn bộ website khách hàng tự cập nhật.
+4. GitHub Actions (`.github/workflows/release.yml`) sẽ tự đọc số `Version:` trong `lx-kit-pro.php`. Nếu chưa có Release cho phiên bản đó, hệ thống tự động tạo tag `v1.0.1`, đóng gói `lx-kit-pro.zip` sạch và phát hành Release mới để toàn bộ website khách hàng tự cập nhật. *(Nếu chưa đổi `Version:`, push lên `main` sẽ bỏ qua không phát hành bản mới.)*
 
 ## Lịch sử phiên bản (Changelog)
 

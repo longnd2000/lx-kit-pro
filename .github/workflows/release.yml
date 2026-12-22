@@ -2,6 +2,8 @@ name: Build & Release LX Kit Pro
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
 
@@ -14,8 +16,35 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine release tag from plugin version
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            VERSION=$(grep -m1 -E '^[[:space:]]*\*[[:space:]]*Version:' lx-kit-pro.php | sed -E 's/.*Version:[[:space:]]*([^[:space:]]+).*/\1/' | tr -d '[:space:]')
+            if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+([-.][A-Za-z0-9.]+)?$ ]]; then
+              echo "Could not parse valid Version from lx-kit-pro.php (got: '$VERSION')"
+              exit 1
+            fi
+            TAG="v${VERSION}"
+          fi
+
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Skipping."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build clean plugin ZIP
+        if: steps.meta.outputs.should_release == 'true'
         run: |
           mkdir -p /tmp/build/lx-kit-pro
           rsync -a --exclude='.git' --exclude='.github' --exclude='.gitignore' --exclude='.DS_Store' --exclude='node_modules' ./ /tmp/build/lx-kit-pro/
@@ -23,7 +52,10 @@ jobs:
           zip -r "${{ github.workspace }}/lx-kit-pro.zip" lx-kit-pro
 
       - name: Publish GitHub Release
+        if: steps.meta.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: lx-kit-pro.zip
           generate_release_notes: true
