@@ -349,7 +349,7 @@ function lx_get_default_orders_menu_slug() {
  * Đếm số lượng tin nhắn CF7 chưa xem trong bảng CFDB7 ({prefix}db7_forms).
  */
 function lx_get_cfdb7_unread_count() {
-    if (!class_exists('CFDB7_Wp_Main_Page')) {
+    if (!class_exists('CFDB7_Wp_Main_Page') && !class_exists('LX_Kit_Lead_Inbox')) {
         return 0;
     }
 
@@ -576,11 +576,7 @@ function lx_get_orders_unread_count() {
  * @return bool
  */
 function lx_kit_is_highlighted_menu_enabled() {
-    $val = get_option('options_lx_enable_highlighted_admin_menu', null);
-    if ($val === null || $val === '') {
-        return true;
-    }
-    return ($val === '1' || $val === 1 || $val === true);
+    return false;
 }
 
 /**
@@ -589,14 +585,7 @@ function lx_kit_is_highlighted_menu_enabled() {
  * @return bool
  */
 function lx_kit_is_extensions_group_enabled() {
-    if (!lx_kit_is_highlighted_menu_enabled()) {
-        return false;
-    }
-    $val = get_option('options_lx_enable_extensions_group_menu', null);
-    if ($val === null || $val === '') {
-        return true;
-    }
-    return ($val === '1' || $val === 1 || $val === true);
+    return false;
 }
 
 /**
@@ -1483,48 +1472,6 @@ function lx_highlight_core_admin_menus_css() {
         body.folded #adminmenu li.lx-menu-core-highlight .wp-menu-name {
             display: none !important;
         }
-        <?php
-        $lx_compact_menu = !empty(get_option('options_lx_compact_admin_menu', false));
-        if (!$lx_compact_menu && function_exists('lx_get_field')) {
-            $lx_compact_menu = !empty(lx_get_field('lx_compact_admin_menu', 'option'));
-        }
-        if ($lx_compact_menu) {
-            $full_menu_users = get_option('options_lx_compact_menu_full_users', []);
-            if ((!is_array($full_menu_users) || empty($full_menu_users)) && function_exists('lx_get_field')) {
-                $acf_full_users = lx_get_field('lx_compact_menu_full_users', 'option');
-                if (is_array($acf_full_users)) {
-                    $full_menu_users = $acf_full_users;
-                }
-            }
-
-            $allowed_full_ids = [];
-            if (is_array($full_menu_users)) {
-                foreach ($full_menu_users as $u) {
-                    if (is_numeric($u)) {
-                        $allowed_full_ids[] = (int) $u;
-                    } elseif (is_object($u) && isset($u->ID)) {
-                        $allowed_full_ids[] = (int) $u->ID;
-                    } elseif (is_array($u) && isset($u['ID'])) {
-                        $allowed_full_ids[] = (int) $u['ID'];
-                    }
-                }
-            }
-
-            $current_uid = get_current_user_id();
-            if ($current_uid > 0 && in_array($current_uid, $allowed_full_ids, true) && current_user_can('manage_options')) {
-                $lx_compact_menu = false;
-            }
-        }
-        if ($lx_compact_menu) :
-        ?>
-        /* Chế độ Menu Admin Rút Gọn: Ẩn toàn bộ menu phụ bằng CSS, vẫn truy cập URL trực tiếp bình thường */
-        #adminmenu > li:not(#menu-dashboard):not(.lx-menu-core-highlight):not(#collapse-menu):not(.wp-menu-separator) {
-            display: none !important;
-        }
-        #adminmenu > li.wp-menu-separator:not(:nth-child(2)) {
-            display: none !important;
-        }
-        <?php endif; ?>
     </style>
     <?php
 }

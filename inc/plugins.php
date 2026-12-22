@@ -89,15 +89,6 @@ function lx_required_plugins()
             'optional' => true,
             'setup_url' => 'options-general.php?page=addtoany',
         ],
-        // plugin active khi golive
-        [
-            'name' => 'LX Cerber',
-            'slug' => 'wp-cerber',
-            'zip_url' => 'https://downloads.wpcerber.com/plugin/wp-cerber.zip',
-            'optional' => true,
-            'setup_url' => 'admin.php?page=cerber-security&tab=main',
-        ],
-
         [
             'name' => 'Yoast SEO',
             'slug' => 'wordpress-seo',
@@ -116,13 +107,6 @@ function lx_required_plugins()
             'slug' => 'litespeed-cache',
             'optional' => true,
             'setup_url' => 'admin.php?page=litespeed-toolbox#import_export',
-        ],
-        [
-            'name' => 'Contact Form CFDB7',
-            'slug' => 'contact-form-cfdb7',
-            'required_by' => 'contact-form-7',
-            'form' => true,
-            'setup_url' => 'admin.php?page=cfdb7-list.php',
         ],
         [
             'name' => 'WP Mail SMTP',
@@ -332,7 +316,7 @@ function lx_run_quick_setup_plugins()
     $setup_performed = false;
 
     // 1. Chạy thiết lập cho từng plugin được hỗ trợ nếu đang kích hoạt
-    $supported = ['tinymce-advanced', 'fixed-toc', 'add-to-any', 'wp-cerber', 'polylang', 'redirection', 'easy-table-of-contents', 'woocommerce', 'wordpress-seo'];
+    $supported = ['tinymce-advanced', 'fixed-toc', 'add-to-any', 'polylang', 'redirection', 'easy-table-of-contents', 'woocommerce', 'wordpress-seo'];
     foreach ($supported as $slug) {
         $result = lx_run_quick_setup_single_plugin($slug);
         if ($result && !is_wp_error($result)) {
@@ -1254,7 +1238,7 @@ add_filter('plugins_api', 'lx_override_plugin_api', 20, 3);
  */
 function lx_render_plugin_setup_column($p)
 {
-    $supported = ['tinymce-advanced', 'fixed-toc', 'add-to-any', 'wp-cerber', 'polylang', 'redirection', 'easy-table-of-contents', 'woocommerce', 'wordpress-seo'];
+    $supported = ['tinymce-advanced', 'fixed-toc', 'add-to-any', 'polylang', 'redirection', 'easy-table-of-contents', 'woocommerce', 'wordpress-seo'];
     $has_output = false;
 
     if ($p['status'] === 'active') {

@@ -34,6 +34,11 @@ $core_modules = [
     'conversion-widgets.php' => true,
     'chatbot-ajax.php'       => true,
     'chatbot-lead.php'       => true,
+    'form-builder.php'       => true,
+    'form-handler.php'       => true,
+    'contact-form.php'       => true,
+    'lead-inbox.php'         => true,
+    'lx-cerber.php'          => true,
 ];
 
 // Frontend-only developer card
@@ -57,6 +62,7 @@ if ($is_admin || $is_ajax || $is_cron || $is_cli) {
         'media-cleaner.php'            => true,
         'auto-update-plugins.php'      => true,
         'post-demo.php'                => true,
+        'form-tools.php'               => true,
         'cf7-ai-mail.php'              => true,
         'post-editor-defaults.php'     => true,
         'yoast-ai.php'                 => true,

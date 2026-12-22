@@ -20,10 +20,10 @@ function lx_kit_pro_register_settings_schema()
         return;
     }
 
-    // 1. Menu Admin & Hệ thống vận hành
+    // 1. Vận hành Hệ thống
     lx_kit_register_field_group([
         'key'        => 'group_lx_kit_pro_admin_system',
-        'title'      => __('1. Menu Admin Nổi Bật & Vận hành Hệ thống', 'lx-landing'),
+        'title'      => __('1. Vận hành Hệ thống', 'lx-landing'),
         'menu_order' => 0,
         'location'   => [
             [
@@ -35,68 +35,6 @@ function lx_kit_pro_register_settings_schema()
             ],
         ],
         'fields'     => [
-            [
-                'key'           => 'field_lx_enable_highlighted_admin_menu',
-                'label'         => __('Menu Admin Nổi Bật (LX Kit Pro)', 'lx-landing'),
-                'name'          => 'lx_enable_highlighted_admin_menu',
-                'type'          => 'true_false',
-                'instructions'  => __('Làm nổi bật nhóm menu cốt lõi (Trang quản trị, Bài viết, Trang, Thư viện, Sản phẩm, Đơn hàng, Inbox, LX Kit Pro, Mở rộng...) và đưa lên đầu sidebar.', 'lx-landing'),
-                'default_value' => 1,
-                'ui'            => 1,
-                'ui_on_text'    => __('Bật', 'lx-landing'),
-                'ui_off_text'   => __('Tắt', 'lx-landing'),
-            ],
-            [
-                'key'               => 'field_lx_enable_extensions_group_menu',
-                'label'             => __('Gom nhóm menu "Mở rộng"', 'lx-landing'),
-                'name'              => 'lx_enable_extensions_group_menu',
-                'type'              => 'true_false',
-                'instructions'      => __('Gom các CPT mở rộng, Tài khoản, Menu Settings và Tổng quan vào mục "Mở rộng".', 'lx-landing'),
-                'default_value'     => 1,
-                'ui'                => 1,
-                'ui_on_text'        => __('Bật', 'lx-landing'),
-                'ui_off_text'       => __('Tắt', 'lx-landing'),
-                'conditional_logic' => [
-                    [
-                        [
-                            'field'    => 'field_lx_enable_highlighted_admin_menu',
-                            'operator' => '==',
-                            'value'    => '1',
-                        ],
-                    ],
-                ],
-            ],
-            [
-                'key'           => 'field_lx_compact_admin_menu',
-                'label'         => __('Chế độ Menu Admin Rút Gọn', 'lx-landing'),
-                'name'          => 'lx_compact_admin_menu',
-                'type'          => 'true_false',
-                'default_value' => 0,
-                'ui'            => 1,
-                'ui_on_text'    => __('Rút gọn', 'lx-landing'),
-                'ui_off_text'   => __('Đầy đủ', 'lx-landing'),
-            ],
-            [
-                'key'               => 'field_lx_compact_menu_full_users',
-                'label'             => __('User Admin được phép xem Menu Đầy Đủ', 'lx-landing'),
-                'name'              => 'lx_compact_menu_full_users',
-                'type'              => 'select',
-                'choices'           => [],
-                'ui'                => 1,
-                'allow_null'        => 1,
-                'multiple'          => 1,
-                'return_format'     => 'value',
-                'placeholder'       => __('Tìm theo user hoặc email...', 'lx-landing'),
-                'conditional_logic' => [
-                    [
-                        [
-                            'field'    => 'field_lx_compact_admin_menu',
-                            'operator' => '==',
-                            'value'    => '1',
-                        ],
-                    ],
-                ],
-            ],
             [
                 'key'           => 'field_lx_enable_cf7_auto_translate',
                 'label'         => __('Bật dịch tự động Contact Form 7', 'lx-landing'),
@@ -262,25 +200,6 @@ function lx_kit_pro_register_settings_schema()
         ]);
     }
 }
-
-add_filter('lx_kit/load_field/name=lx_compact_menu_full_users', function ($field) {
-    if (!is_admin()) {
-        return $field;
-    }
-
-    $admins  = get_users(['role__in' => ['administrator'], 'orderby' => 'user_login', 'order' => 'ASC']);
-    $choices = [];
-    foreach ((array) $admins as $user) {
-        if (!is_object($user) || empty($user->ID)) {
-            continue;
-        }
-        $login = !empty($user->user_login) ? $user->user_login : $user->display_name;
-        $email = !empty($user->user_email) ? $user->user_email : __('chưa có email', 'lx-landing');
-        $choices[(string) $user->ID] = $login . ' - ' . $email;
-    }
-    $field['choices'] = $choices;
-    return $field;
-});
 
 add_action('admin_footer', function () {
     $screen = function_exists('get_current_screen') ? get_current_screen() : null;

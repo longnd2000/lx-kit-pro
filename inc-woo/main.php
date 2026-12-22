@@ -33,11 +33,17 @@ function lx_kit_pro_woo_init_framework()
         'flash-sale.php'               => (is_admin() || get_option('options_lx_fs_enable', false)),
         'ai-cart.php'                  => (is_admin() || wp_doing_ajax() || get_option('options_lx_woo_ai_cart_enable', false)),
         'product-views.php'            => true,
+        'order-again.php'              => true,
+        'myaccount-orders-enhance.php' => true,
+        'affiliate.php'                => (bool) get_option('options_lx_aff_enable', false),
+        'lx-wallet.php'                => (bool) (get_option('options_lx_woo_enable_wallet', false) || get_option('lx_wallet_enabled', 'no') === 'yes'),
+        'support-tickets.php'          => true,
+        'vn-address-2level.php'        => !empty(get_option('options_lx_woo_vn_address_2level_enable', 0)),
         'hooks-admin-invoice.php'      => true,
         'admin-lang-tool.php'          => true,
         'admin-ai-import-product.php'  => true,
-        'admin-orders-dashboard.php'   => (is_admin() || wp_doing_ajax()),
-        'admin-products-dashboard.php' => (is_admin() || wp_doing_ajax()),
+        'admin-orders-dashboard.php'   => ((is_admin() || wp_doing_ajax()) && !empty(get_option('options_lx_woo_smart_order_enable', 0))),
+        'admin-products-dashboard.php' => ((is_admin() || wp_doing_ajax()) && !empty(get_option('options_lx_woo_smart_product_enable', 0))),
     ];
 
     foreach ($woo_modules as $module => $should_load) {

@@ -765,12 +765,14 @@
                 highlightNewOrderRows(highlightIds);
             }
 
-            fetchReport(
-                state.currentPeriod,
-                $('#lx-report-date-from').val(),
-                $('#lx-report-date-to').val(),
-                { silent: true }
-            );
+            if (cfg.statsEnabled !== false) {
+                fetchReport(
+                    state.currentPeriod,
+                    $('#lx-report-date-from').val(),
+                    $('#lx-report-date-to').val(),
+                    { silent: true }
+                );
+            }
 
             if (opts.manualToast) {
                 showToast(cfg.i18n.refreshed || 'Đã làm mới danh sách đơn hàng.', 'success');
@@ -1067,7 +1069,9 @@
                     syncOrdersMenuBadge(res.data.unreadCount);
                 }
                 showToast(cfg.i18n.statusUpdated + ' (' + res.data.statusLabel + ')', 'success');
-                fetchReport(state.currentPeriod, $('#lx-report-date-from').val(), $('#lx-report-date-to').val());
+                if (cfg.statsEnabled !== false) {
+                    fetchReport(state.currentPeriod, $('#lx-report-date-from').val(), $('#lx-report-date-to').val());
+                }
                 if (typeof onDone === 'function') {
                     onDone(res.data);
                 }
@@ -1749,7 +1753,9 @@
         syncUnseenRowClasses();
         syncOrdersMenuBadge(state.unreadOrdersCount);
         collectVisibleOrderIds();
-        initLiveOrdersSync();
+        if (cfg.liveEnabled !== false) {
+            initLiveOrdersSync();
+        }
 
         var $searchInput = $('#orders-search-input-search-input');
         if ($searchInput.length && !$searchInput.attr('placeholder')) {
@@ -1806,17 +1812,19 @@
             $('#lx-orders-toggle-charts').attr('aria-expanded', 'true');
         }
 
-        try {
-            var initialRaw = $dash.attr('data-initial-report');
-            if (initialRaw) {
-                var parsedInitial = JSON.parse(initialRaw);
-                if (parsedInitial && parsedInitial.period) {
-                    state.currentPeriod = parsedInitial.period;
+        if (cfg.statsEnabled !== false) {
+            try {
+                var initialRaw = $dash.attr('data-initial-report');
+                if (initialRaw) {
+                    var parsedInitial = JSON.parse(initialRaw);
+                    if (parsedInitial && parsedInitial.period) {
+                        state.currentPeriod = parsedInitial.period;
+                    }
+                    renderReport(parsedInitial);
                 }
-                renderReport(parsedInitial);
+            } catch (err) {
+                fetchReport('30days');
             }
-        } catch (err) {
-            fetchReport('30days');
         }
 
         // Redraw SVG chart cleanly on resize (debounced) so text stays crisp

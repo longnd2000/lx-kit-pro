@@ -96,6 +96,26 @@ class LX_Admin_Orders_Dashboard
     }
 
     /**
+     * Check whether Smart Order statistics & report bar is enabled.
+     *
+     * @return bool
+     */
+    private function is_stats_enabled()
+    {
+        return filter_var(get_option('options_lx_woo_smart_order_stats_enable', 1), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Check whether Smart Order live polling is enabled.
+     *
+     * @return bool
+     */
+    private function is_live_enabled()
+    {
+        return filter_var(get_option('options_lx_woo_smart_order_live_enable', 1), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
      * Format order date column in Vietnamese standard dd/mm/YYYY.
      *
      * @param string $format Default format.
@@ -289,6 +309,8 @@ class LX_Admin_Orders_Dashboard
                 'currency'          => html_entity_decode(wp_strip_all_tags(get_woocommerce_currency_symbol()), ENT_QUOTES, 'UTF-8'),
                 'searchHint'        => __('Tìm theo mã đơn, tên khách, SĐT, email, sản phẩm...', 'lx-landing'),
                 'liveCheckInterval' => 10000,
+                'statsEnabled'      => $this->is_stats_enabled(),
+                'liveEnabled'       => $this->is_live_enabled(),
                 'initialSnapshot'   => $snapshot,
                 'unreadCount'       => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
                 'exportBase'        => add_query_arg(array(
@@ -1640,55 +1662,68 @@ class LX_Admin_Orders_Dashboard
             return;
         }
 
+        $stats_enabled = $this->is_stats_enabled();
+        $live_enabled  = $this->is_live_enabled();
+
         $initial_period = '30days';
-        $initial_report = $this->get_report_data($initial_period);
-        if (empty($initial_report['kpis']['totalOrders'])) {
-            $all_report = $this->get_report_data('all');
-            if (!empty($all_report['kpis']['totalOrders'])) {
-                $initial_period = 'all';
-                $initial_report = $all_report;
+        $initial_report = array(
+            'periodLabel' => '',
+            'kpis'        => array(),
+        );
+        if ($stats_enabled) {
+            $initial_report = $this->get_report_data($initial_period);
+            if (empty($initial_report['kpis']['totalOrders'])) {
+                $all_report = $this->get_report_data('all');
+                if (!empty($all_report['kpis']['totalOrders'])) {
+                    $initial_period = 'all';
+                    $initial_report = $all_report;
+                }
             }
         }
         $kpis            = $initial_report['kpis'];
         $base_orders_url = admin_url('admin.php?page=wc-orders');
         $unread_count    = function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0;
         ?>
-        <div id="lx-orders-dashboard" class="lx-orders-dashboard" data-initial-report="<?php echo self::esc(wp_json_encode($initial_report, JSON_UNESCAPED_UNICODE)); ?>">
+        <div id="lx-orders-dashboard" class="lx-orders-dashboard" data-initial-report="<?php echo $stats_enabled ? self::esc(wp_json_encode($initial_report, JSON_UNESCAPED_UNICODE)) : ''; ?>">
             <div class="lx-ord-top-bar">
                 <div class="lx-ord-top-left">
                     <span class="lx-ord-brand-title">
-                        <?php echo self::esc(__('Báo cáo đơn hàng', 'lx-landing')); ?>
+                        <?php echo self::esc($stats_enabled ? __('Báo cáo đơn hàng', 'lx-landing') : __('Quản lý đơn hàng', 'lx-landing')); ?>
                     </span>
-                    <div class="lx-ord-period-tabs" role="tablist" aria-label="<?php echo self::esc(__('Khoảng thời gian báo cáo', 'lx-landing')); ?>">
-                        <button type="button" class="lx-ord-period-btn" data-period="today"><?php echo self::esc(__('Hôm nay', 'lx-landing')); ?></button>
-                        <button type="button" class="lx-ord-period-btn" data-period="7days"><?php echo self::esc(__('7 ngày', 'lx-landing')); ?></button>
-                        <button type="button" class="lx-ord-period-btn<?php echo $initial_period === '30days' ? ' is-active' : ''; ?>" data-period="30days"><?php echo self::esc(__('30 ngày', 'lx-landing')); ?></button>
-                        <button type="button" class="lx-ord-period-btn" data-period="this_month"><?php echo self::esc(__('Tháng này', 'lx-landing')); ?></button>
-                        <button type="button" class="lx-ord-period-btn" data-period="last_month"><?php echo self::esc(__('Tháng trước', 'lx-landing')); ?></button>
-                        <button type="button" class="lx-ord-period-btn<?php echo $initial_period === 'all' ? ' is-active' : ''; ?>" data-period="all"><?php echo self::esc(__('Tất cả', 'lx-landing')); ?></button>
-                        <button type="button" class="lx-ord-period-btn" id="lx-report-custom-toggle" data-period="custom"><?php echo self::esc(__('Tùy chọn', 'lx-landing')); ?></button>
-                    </div>
-                    <div class="lx-ord-custom-period" id="lx-report-custom-wrap" style="display:none;">
-                        <input type="date" id="lx-report-date-from" class="lx-ord-mini-date" aria-label="<?php echo self::esc(__('Báo cáo từ ngày', 'lx-landing')); ?>">
-                        <span>&rarr;</span>
-                        <input type="date" id="lx-report-date-to" class="lx-ord-mini-date" aria-label="<?php echo self::esc(__('Báo cáo đến ngày', 'lx-landing')); ?>">
-                        <button type="button" id="lx-report-apply-custom" class="lx-ord-btn-apply"><?php echo self::esc(__('Áp dụng', 'lx-landing')); ?></button>
-                    </div>
+                    <?php if ($stats_enabled) : ?>
+                        <div class="lx-ord-period-tabs" role="tablist" aria-label="<?php echo self::esc(__('Khoảng thời gian báo cáo', 'lx-landing')); ?>">
+                            <button type="button" class="lx-ord-period-btn" data-period="today"><?php echo self::esc(__('Hôm nay', 'lx-landing')); ?></button>
+                            <button type="button" class="lx-ord-period-btn" data-period="7days"><?php echo self::esc(__('7 ngày', 'lx-landing')); ?></button>
+                            <button type="button" class="lx-ord-period-btn<?php echo $initial_period === '30days' ? ' is-active' : ''; ?>" data-period="30days"><?php echo self::esc(__('30 ngày', 'lx-landing')); ?></button>
+                            <button type="button" class="lx-ord-period-btn" data-period="this_month"><?php echo self::esc(__('Tháng này', 'lx-landing')); ?></button>
+                            <button type="button" class="lx-ord-period-btn" data-period="last_month"><?php echo self::esc(__('Tháng trước', 'lx-landing')); ?></button>
+                            <button type="button" class="lx-ord-period-btn<?php echo $initial_period === 'all' ? ' is-active' : ''; ?>" data-period="all"><?php echo self::esc(__('Tất cả', 'lx-landing')); ?></button>
+                            <button type="button" class="lx-ord-period-btn" id="lx-report-custom-toggle" data-period="custom"><?php echo self::esc(__('Tùy chọn', 'lx-landing')); ?></button>
+                        </div>
+                        <div class="lx-ord-custom-period" id="lx-report-custom-wrap" style="display:none;">
+                            <input type="date" id="lx-report-date-from" class="lx-ord-mini-date" aria-label="<?php echo self::esc(__('Báo cáo từ ngày', 'lx-landing')); ?>">
+                            <span>&rarr;</span>
+                            <input type="date" id="lx-report-date-to" class="lx-ord-mini-date" aria-label="<?php echo self::esc(__('Báo cáo đến ngày', 'lx-landing')); ?>">
+                            <button type="button" id="lx-report-apply-custom" class="lx-ord-btn-apply"><?php echo self::esc(__('Áp dụng', 'lx-landing')); ?></button>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="lx-ord-top-right">
-                    <div class="lx-ord-live-group">
-                        <button type="button" id="lx-orders-live-toggle" class="lx-ord-live-pill is-on" aria-pressed="true" title="<?php echo self::esc(__('Tự động kiểm tra và tải đơn mới mỗi 10 giây (không cần F5)', 'lx-landing')); ?>">
-                            <span class="lx-ord-live-dot" aria-hidden="true"></span>
-                            <span id="lx-orders-live-label"><?php echo self::esc(__('Live 10s', 'lx-landing')); ?></span>
-                        </button>
-                        <button type="button" id="lx-orders-sound-toggle" class="lx-ord-ctl-btn lx-ord-ctl-icon is-active" aria-pressed="true" title="<?php echo self::esc(__('Bật / Tắt chuông báo đơn mới', 'lx-landing')); ?>">
-                            <span class="dashicons dashicons-bell"></span>
-                        </button>
-                        <button type="button" id="lx-orders-manual-refresh" class="lx-ord-ctl-btn lx-ord-ctl-icon" title="<?php echo self::esc(__('Làm mới bảng đơn hàng & báo cáo ngay', 'lx-landing')); ?>">
-                            <span class="dashicons dashicons-update"></span>
-                        </button>
-                    </div>
+                    <?php if ($live_enabled) : ?>
+                        <div class="lx-ord-live-group">
+                            <button type="button" id="lx-orders-live-toggle" class="lx-ord-live-pill is-on" aria-pressed="true" title="<?php echo self::esc(__('Tự động kiểm tra và tải đơn mới mỗi 10 giây (không cần F5)', 'lx-landing')); ?>">
+                                <span class="lx-ord-live-dot" aria-hidden="true"></span>
+                                <span id="lx-orders-live-label"><?php echo self::esc(__('Live 10s', 'lx-landing')); ?></span>
+                            </button>
+                            <button type="button" id="lx-orders-sound-toggle" class="lx-ord-ctl-btn lx-ord-ctl-icon is-active" aria-pressed="true" title="<?php echo self::esc(__('Bật / Tắt chuông báo đơn mới', 'lx-landing')); ?>">
+                                <span class="dashicons dashicons-bell"></span>
+                            </button>
+                            <button type="button" id="lx-orders-manual-refresh" class="lx-ord-ctl-btn lx-ord-ctl-icon" title="<?php echo self::esc(__('Làm mới bảng đơn hàng & báo cáo ngay', 'lx-landing')); ?>">
+                                <span class="dashicons dashicons-update"></span>
+                            </button>
+                        </div>
+                    <?php endif; ?>
 
                     <button type="button" id="lx-orders-mark-all-seen" class="lx-ord-ctl-btn lx-ord-mark-all-btn<?php echo $unread_count > 0 ? '' : ' is-hidden'; ?>" title="<?php echo self::esc(__('Đánh dấu tất cả đơn hàng chờ xử lý là đã xem', 'lx-landing')); ?>">
                         <span class="dashicons dashicons-yes-alt"></span>
@@ -1700,14 +1735,16 @@ class LX_Admin_Orders_Dashboard
                         <span><?php echo self::esc(__('Xuất CSV', 'lx-landing')); ?></span>
                     </a>
 
-                    <button type="button" id="lx-orders-toggle-charts" class="lx-ord-ctl-btn" aria-expanded="false" title="<?php echo self::esc(__('Hiện / Ẩn biểu đồ chi tiết', 'lx-landing')); ?>">
-                        <span class="dashicons dashicons-chart-line"></span>
-                        <span><?php echo self::esc(__('Biểu đồ', 'lx-landing')); ?></span>
-                    </button>
+                    <?php if ($stats_enabled) : ?>
+                        <button type="button" id="lx-orders-toggle-charts" class="lx-ord-ctl-btn" aria-expanded="false" title="<?php echo self::esc(__('Hiện / Ẩn biểu đồ chi tiết', 'lx-landing')); ?>">
+                            <span class="dashicons dashicons-chart-line"></span>
+                            <span><?php echo self::esc(__('Biểu đồ', 'lx-landing')); ?></span>
+                        </button>
 
-                    <button type="button" id="lx-orders-toggle-panel" class="lx-ord-ctl-btn lx-ord-ctl-icon" aria-expanded="true" title="<?php echo self::esc(__('Thu gọn / Mở rộng báo cáo', 'lx-landing')); ?>">
-                        <span class="dashicons dashicons-arrow-up-alt2"></span>
-                    </button>
+                        <button type="button" id="lx-orders-toggle-panel" class="lx-ord-ctl-btn lx-ord-ctl-icon" aria-expanded="true" title="<?php echo self::esc(__('Thu gọn / Mở rộng báo cáo', 'lx-landing')); ?>">
+                            <span class="dashicons dashicons-arrow-up-alt2"></span>
+                        </button>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -1726,6 +1763,7 @@ class LX_Admin_Orders_Dashboard
                 </div>
             </div>
 
+            <?php if ($stats_enabled) : ?>
             <div id="lx-orders-report-body" class="lx-ord-report-body">
                 <!-- KPI Cards -->
                 <div class="lx-ord-kpi-grid">
@@ -1824,6 +1862,7 @@ class LX_Admin_Orders_Dashboard
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
         </div>
 
         <!-- Slide-Over Quick Detail Drawer -->

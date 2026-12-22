@@ -42,28 +42,17 @@ function lx_security_register_settings()
 add_action('admin_init', 'lx_security_register_settings');
 
 /**
- * Add security settings page to the menu.
+ * Menu "Bảo mật website" đã được gộp vào tab của LX Cerber (admin.php?page=lx-cerber&tab=hardening).
  */
-function lx_security_add_menu()
-{
-    add_submenu_page(
-        'lx-kit-pro',
-        __('Cấu hình Bảo mật website', 'lx-landing'),
-        __('Bảo mật website', 'lx-landing'),
-        'manage_options',
-        'lx-security',
-        'lx_render_security_page',
-        2
-    );
-}
-add_action('admin_menu', 'lx_security_add_menu', 30);
 
 /**
- * Enqueue Media Uploader for the security settings page.
+ * Enqueue Media Uploader for the security settings page / LX Cerber hardening tab.
  */
 function lx_security_admin_scripts($hook)
 {
-    if ((isset($_GET['page']) && $_GET['page'] === 'lx-security') || substr((string) $hook, -17) === '_page_lx-security') {
+    $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
+    $tab  = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
+    if ($page === 'lx-security' || ($page === 'lx-cerber' && $tab === 'hardening') || substr((string) $hook, -17) === '_page_lx-security') {
         wp_enqueue_media();
     }
 }

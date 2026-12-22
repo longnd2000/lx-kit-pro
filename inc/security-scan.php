@@ -15,28 +15,17 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Đăng ký submenu trong Cài đặt (Settings -> Quét bảo mật)
+ * Menu "Quét bảo mật" đã được gộp vào tab của LX Cerber (admin.php?page=lx-cerber&tab=scan).
  */
-function lx_security_scan_add_admin_menu()
-{
-    add_submenu_page(
-        'lx-kit-pro',
-        __('Quét bảo mật', 'lx-landing'),
-        __('Quét bảo mật', 'lx-landing'),
-        'manage_options',
-        'lx-security-scan',
-        'lx_security_scan_admin_page_render',
-        4
-    );
-}
-add_action('admin_menu', 'lx_security_scan_add_admin_menu', 30);
 
 /**
  * Nạp script & style cho trang quản trị quét bảo mật
  */
 function lx_security_scan_enqueue_assets($hook)
 {
-    if ((!isset($_GET['page']) || $_GET['page'] !== 'lx-security-scan') && substr((string) $hook, -22) !== '_page_lx-security-scan') {
+    $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
+    $tab  = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
+    if ($page !== 'lx-security-scan' && !($page === 'lx-cerber' && $tab === 'scan') && substr((string) $hook, -22) !== '_page_lx-security-scan') {
         return;
     }
     wp_enqueue_script('jquery');
@@ -72,6 +61,10 @@ function lx_security_scan_get_stored_data()
                 continue;
             }
         }
+        if ($item_id === 'user_default_admin_exists') {
+            $needs_update = true;
+            continue;
+        }
         if (strpos($item_id, 'vuln_plugin_') === 0) {
             $stored_plugin_updates[] = !empty($loc) ? $loc : ($item['title'] ?? '');
             $needs_update = true;
@@ -82,10 +75,10 @@ function lx_security_scan_get_stored_data()
                 $needs_update = true;
                 continue;
             }
-            $sec_url = admin_url('admin.php?page=lx-security');
+            $sec_url = admin_url('admin.php?page=lx-cerber&tab=hardening');
             if (($item['action_url'] ?? '') !== $sec_url) {
-                $item['location']     = 'LX Kit Pro -> Bảo mật website (Chế độ Read-Only)';
-                $item['solution']     = __('Vào LX Kit Pro -> Bảo mật website và kích hoạt tùy chọn "Chế độ Read-Only (Lock Files & Plugins)".', 'lx-landing');
+                $item['location']     = 'LX Kit Pro -> LX Cerber -> Bảo mật website (Chế độ Read-Only)';
+                $item['solution']     = __('Vào LX Kit Pro -> LX Cerber -> Bảo mật website và kích hoạt tùy chọn "Chế độ Read-Only (Lock Files & Plugins)".', 'lx-landing');
                 $item['action_url']   = $sec_url;
                 $item['action_label'] = __('Mở Cài đặt Bảo mật', 'lx-landing');
                 $needs_update         = true;
@@ -4353,23 +4346,57 @@ function lx_security_scan_stage_passwords()
     $issues = [];
     $logs   = [];
 
-    $logs[] = ['msg' => 'Kiểm tra danh sách tài khoản quản trị và thiết lập đăng ký...', 'type' => 'info'];
+    $logs[] = ['msg' => 'Kiểm tra mật khẩu mạnh cho toàn bộ tài khoản Quản trị viên (Administrator) và thiết lập đăng ký...', 'type' => 'info'];
 
-    // 1. Kiểm tra user 'admin' hoặc 'administrator'
-    $admin_user = get_user_by('login', 'admin');
-    if ($admin_user && user_can($admin_user, 'manage_options')) {
-        $issues[] = [
-            'id'       => 'user_default_admin_exists',
-            'severity' => 'critical',
-            'category' => 'Tài khoản',
-            'title'    => __('Tài khoản quản trị có tên người dùng mặc định "admin"', 'lx-landing'),
-            'location' => 'User: admin (ID: ' . $admin_user->ID . ')',
-            'desc'     => __('Tên đăng nhập "admin" là mục tiêu số một của các cuộc tấn công dò mật khẩu tự động (Brute-Force).', 'lx-landing'),
-            'solution' => __('Tạo một tài khoản quản trị viên mới với tên khác, chuyển quyền và xóa tài khoản "admin".', 'lx-landing'),
-        ];
-        $logs[] = ['msg' => 'Cảnh báo nghiêm trọng: Tồn tại tài khoản "admin" có quyền quản trị!', 'type' => 'crit'];
-    } else {
-        $logs[] = ['msg' => 'Tốt: Không tồn tại tài khoản mặc định "admin".', 'type' => 'ok'];
+    // 1. Kiểm tra mật khẩu mạnh nhất cho toàn bộ tài khoản Administrator (giữ nguyên tên user admin, chỉ bắt buộc mật khẩu mạnh)
+    $admin_users   = get_users(['role' => 'administrator']);
+    $common_weaks  = ['admin', '123456', '12345678', '123456789', 'password', 'admin123', 'admin@123', 'qwerty', '111111', '123123', 'abc123', 'root', '1234567890'];
+    foreach ($admin_users as $au) {
+        $login     = (string) $au->user_login;
+        $hash      = (string) $au->user_pass;
+        $edit_link = get_edit_user_link($au->ID);
+        $is_weak   = false;
+
+        $check_list = array_unique(array_merge([$login, $login . '123', $login . '@123'], $common_weaks));
+        foreach ($check_list as $cand) {
+            if (wp_check_password($cand, $hash, $au->ID)) {
+                $is_weak = true;
+                break;
+            }
+        }
+
+        if ($is_weak) {
+            $issues[] = [
+                'id'           => 'user_admin_weak_password_' . $au->ID,
+                'severity'     => 'critical',
+                'category'     => 'Tài khoản',
+                'title'        => sprintf(__('Tài khoản quản trị "%s" đang sử dụng mật khẩu yếu', 'lx-landing'), $login),
+                'location'     => 'User: ' . $login . ' (ID: ' . $au->ID . ')',
+                'desc'         => __('Tài khoản Quản trị viên (Administrator) có mật khẩu dễ đoán rất dễ bị dò tìm tự động (Brute-Force).', 'lx-landing'),
+                'solution'     => __('Bắt buộc đổi sang mật khẩu nâng cao loại mạnh nhất (tối thiểu 12 ký tự, gồm chữ HOA, chữ thường, số và ký tự đặc biệt).', 'lx-landing'),
+                'action_url'   => $edit_link ? ($edit_link . '#password') : admin_url('profile.php#password'),
+                'action_label' => __('Đổi mật khẩu mạnh ngay', 'lx-landing'),
+            ];
+            $logs[] = ['msg' => sprintf('Cảnh báo nghiêm trọng: Tài khoản quản trị "%s" đang dùng mật khẩu yếu!', $login), 'type' => 'crit'];
+        } else {
+            $verified = get_user_meta($au->ID, '_lx_strong_pw_verified', true);
+            if ($verified === '1') {
+                $logs[] = ['msg' => sprintf('Tốt: Tài khoản quản trị "%s" đã đạt chuẩn mật khẩu mạnh nhất.', $login), 'type' => 'ok'];
+            } else {
+                $issues[] = [
+                    'id'           => 'user_admin_verify_strong_pw_' . $au->ID,
+                    'severity'     => ($login === 'admin') ? 'warning' : 'notice',
+                    'category'     => 'Tài khoản',
+                    'title'        => sprintf(__('Tài khoản quản trị "%s" cần xác nhận mật khẩu nâng cao mạnh nhất', 'lx-landing'), $login),
+                    'location'     => 'User: ' . $login . ' (ID: ' . $au->ID . ')',
+                    'desc'         => __('Tất cả tài khoản Administrator (bao gồm tài khoản mặc định "admin") phải sử dụng mật khẩu tối thiểu 12 ký tự gồm chữ HOA, chữ thường, số và ký tự đặc biệt.', 'lx-landing'),
+                    'solution'     => __('Cập nhật mật khẩu nâng cao loại mạnh nhất trong hồ sơ tài khoản (hoặc đăng nhập lại để hệ thống tự xác thực độ mạnh).', 'lx-landing'),
+                    'action_url'   => $edit_link ? ($edit_link . '#password') : admin_url('profile.php#password'),
+                    'action_label' => __('Cập nhật mật khẩu mạnh', 'lx-landing'),
+                ];
+                $logs[] = ['msg' => sprintf('Lưu ý: Tài khoản quản trị "%s" chưa được xác nhận đạt chuẩn mật khẩu mạnh nhất.', $login), 'type' => 'warn'];
+            }
+        }
     }
 
     // 2. Kiểm tra users_can_register
@@ -4407,7 +4434,6 @@ function lx_security_scan_stage_passwords()
     }
 
     // 3. Đếm số lượng quản trị viên
-    $admin_users = get_users(['role' => 'administrator']);
     $logs[] = ['msg' => 'Tổng số tài khoản có quyền Quản trị viên (Administrator): ' . count($admin_users), 'type' => 'info'];
     if (count($admin_users) > 5) {
         $issues[] = [
@@ -4520,10 +4546,10 @@ function lx_security_scan_stage_database()
             'severity'     => 'warning',
             'category'     => 'Cấu hình',
             'title'        => __('Trình chỉnh sửa tệp Theme/Plugin trong trang quản trị đang bật', 'lx-landing'),
-            'location'     => 'LX Kit Pro -> Bảo mật website (Chế độ Read-Only)',
+            'location'     => 'LX Kit Pro -> LX Cerber -> Bảo mật website (Chế độ Read-Only)',
             'desc'         => __('Nếu tài khoản quản trị bị lộ, tin tặc có thể vào menu "Sửa tệp giao diện" để chèn trực tiếp mã độc vào website.', 'lx-landing'),
-            'solution'     => __('Vào LX Kit Pro -> Bảo mật website và kích hoạt tùy chọn "Chế độ Read-Only (Lock Files & Plugins)".', 'lx-landing'),
-            'action_url'   => admin_url('admin.php?page=lx-security'),
+            'solution'     => __('Vào LX Kit Pro -> LX Cerber -> Bảo mật website và kích hoạt tùy chọn "Chế độ Read-Only (Lock Files & Plugins)".', 'lx-landing'),
+            'action_url'   => admin_url('admin.php?page=lx-cerber&tab=hardening'),
             'action_label' => __('Mở Cài đặt Bảo mật', 'lx-landing'),
         ];
         $logs[] = ['msg' => 'Cảnh báo: Chế độ Read-Only (DISALLOW_FILE_EDIT) chưa được bật tại Cài đặt -> Bảo mật.', 'type' => 'warn'];
