@@ -297,14 +297,6 @@ class LX_Kit_Pro_License
                 'has_settings_on_main' => false,
                 'admin_url'            => 'admin.php?page=smart-translate',
             ],
-            'post_demo' => [
-                'label'                => 'Tạo Bài viết / Sản phẩm Demo bằng AI',
-                'group'                => 'AI, SEO & Nội dung',
-                'tier'                 => 'pro',
-                'desc'                 => 'Tự phân tích ngành hàng, tạo danh mục, bài viết/sản phẩm mẫu kèm ảnh thật tự động.',
-                'has_settings_on_main' => false,
-                'admin_url'            => 'admin.php?page=lx-post-demo',
-            ],
 
             // ── Nhóm 4: Form & Thu Lead ────────────────────────────
             'form_lead_inbox' => [
@@ -461,7 +453,7 @@ class LX_Kit_Pro_License
             ],
             'ai' => [
                 'label'   => 'Gói AI Suite',
-                'modules' => ['global_ai', 'chatbot_conversion', 'post_demo', 'seo_tools', 'cf7_ai_mail', 'woo_ai_cart', 'woo_ai_import'],
+                'modules' => ['global_ai', 'chatbot_conversion', 'seo_tools', 'cf7_ai_mail', 'woo_ai_cart', 'woo_ai_import'],
             ],
             'security' => [
                 'label'   => 'Gói Bảo Mật Toàn Diện',
@@ -792,7 +784,7 @@ class LX_Kit_Pro_License
             return false;
         }
         $catalog = self::get_module_catalog();
-        $ai_mods = ['global_ai', 'seo_tools', 'post_demo', 'cf7_ai_mail', 'form_lead_inbox', 'chatbot_conversion', 'woo_ai_cart', 'woo_ai_import'];
+        $ai_mods = ['global_ai', 'seo_tools', 'cf7_ai_mail', 'form_lead_inbox', 'chatbot_conversion', 'woo_ai_cart', 'woo_ai_import'];
 
         foreach ($enabled as $slug) {
             if (!empty($catalog[$slug]['has_settings_on_main']) || in_array($slug, $ai_mods, true)) {

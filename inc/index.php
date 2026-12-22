@@ -52,7 +52,6 @@ $has_sec_scan     = lx_kit_is_module_enabled('security_scanner');
 $has_global_ai    = lx_kit_is_module_enabled('global_ai');
 $has_seo_tools    = lx_kit_is_module_enabled('seo_tools');
 $has_translate    = lx_kit_is_module_enabled('smart_translate');
-$has_post_demo    = lx_kit_is_module_enabled('post_demo');
 $has_form_lead    = lx_kit_is_module_enabled('form_lead_inbox');
 $has_chatbot      = lx_kit_is_module_enabled('chatbot_conversion');
 
@@ -108,7 +107,6 @@ if ($is_back) {
         'auto-update-plugins.php'      => $has_dev_tools,
         'maintenance-upsell.php'       => $has_dev_tools,
         'wp-reset.php'                 => $has_wp_reset,
-        'post-demo.php'                => $has_post_demo,
         'yoast-ai.php'                 => $has_seo_tools,
         'admin-seo-check.php'          => $has_seo_tools,
     ]);

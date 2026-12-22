@@ -29,7 +29,6 @@ function lx_kit_pro_register_settings_schema()
 
     $has_any_ai = lx_kit_is_module_enabled('global_ai')
         || lx_kit_is_module_enabled('seo_tools')
-        || lx_kit_is_module_enabled('post_demo')
         || $has_cf7_ai
         || lx_kit_is_module_enabled('form_lead_inbox')
         || lx_kit_is_module_enabled('chatbot_conversion')
