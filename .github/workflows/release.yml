@@ -1,0 +1,29 @@
+name: Build & Release LX Kit Pro
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build clean plugin ZIP
+        run: |
+          mkdir -p /tmp/build/lx-kit-pro
+          rsync -a --exclude='.git' --exclude='.github' --exclude='.gitignore' --exclude='.DS_Store' --exclude='node_modules' ./ /tmp/build/lx-kit-pro/
+          cd /tmp/build
+          zip -r "${{ github.workspace }}/lx-kit-pro.zip" lx-kit-pro
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: lx-kit-pro.zip
+          generate_release_notes: true

@@ -75,6 +75,17 @@ function lx_kit_pro_activate()
 }
 register_activation_hook(__FILE__, 'lx_kit_pro_activate');
 
+/**
+ * Dọn lịch cron tự cập nhật khi hủy kích hoạt plugin.
+ */
+function lx_kit_pro_deactivate()
+{
+    if (function_exists('wp_clear_scheduled_hook')) {
+        wp_clear_scheduled_hook('lx_kit_pro_auto_update_cron');
+    }
+}
+register_deactivation_hook(__FILE__, 'lx_kit_pro_deactivate');
+
 add_action('init', 'lx_kit_pro_maybe_flush_rewrites', 99);
 function lx_kit_pro_maybe_flush_rewrites()
 {

@@ -39,6 +39,7 @@ $core_modules = [
     'contact-form.php'       => true,
     'lead-inbox.php'         => true,
     'lx-cerber.php'          => true,
+    'plugin-updater.php'     => true,
 ];
 
 // Frontend-only developer card
