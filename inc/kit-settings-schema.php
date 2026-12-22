@@ -24,7 +24,6 @@ function lx_kit_pro_register_settings_schema()
     $has_cf7_ai     = lx_kit_is_module_enabled('cf7_ai_mail');
     $has_disk_quota = lx_kit_is_module_enabled('disk_quota');
     $has_img_limit  = lx_kit_is_module_enabled('upload_image_limit');
-    $has_wp_reset   = lx_kit_is_module_enabled('wp_reset');
 
     $has_any_ai = lx_kit_is_module_enabled('global_ai')
         || lx_kit_is_module_enabled('seo_tools')
@@ -181,33 +180,6 @@ function lx_kit_pro_register_settings_schema()
                 ],
             ],
             'fields'     => $ai_fields,
-        ]);
-    }
-
-    // 3. WP Reset Local
-    if ($has_wp_reset && current_user_can('manage_options') && function_exists('lx_get_wp_reset_settings_html')) {
-        lx_kit_register_field_group([
-            'key'        => 'group_lx_kit_pro_wp_reset',
-            'title'      => __('3. Làm mới WordPress (Reset WP Local)', 'lx-landing'),
-            'menu_order' => 99,
-            'location'   => [
-                [
-                    [
-                        'param'    => 'options_page',
-                        'operator' => '==',
-                        'value'    => 'lx-kit-pro',
-                    ],
-                ],
-            ],
-            'fields'     => [
-                [
-                    'key'     => 'field_lx_wp_reset_action',
-                    'label'   => __('Xóa trắng & Cài mới WordPress', 'lx-landing'),
-                    'name'    => '',
-                    'type'    => 'message',
-                    'message' => lx_get_wp_reset_settings_html(),
-                ],
-            ],
         ]);
     }
 }

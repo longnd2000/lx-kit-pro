@@ -45,7 +45,6 @@ $has_img_limit    = lx_kit_is_module_enabled('upload_image_limit');
 $has_media_opt    = lx_kit_is_module_enabled('media_optimizer');
 $has_custom_ls    = lx_kit_is_module_enabled('custom_code_litespeed');
 $has_dev_tools    = lx_kit_is_module_enabled('dev_maintenance_tools');
-$has_wp_reset     = lx_kit_is_module_enabled('wp_reset');
 $has_sec_cerber   = lx_kit_is_module_enabled('security_cerber');
 $has_sec_scan     = lx_kit_is_module_enabled('security_scanner');
 $has_global_ai    = lx_kit_is_module_enabled('global_ai');
@@ -101,11 +100,9 @@ if ($is_back) {
         'security-scan-filesystem.php' => $has_sec_scan,
         'media-cleaner.php'            => $has_media_opt,
         'litespeed-importer.php'       => $has_custom_ls,
-        'plugins.php'                  => $has_dev_tools,
         'theme-zipper.php'             => $has_dev_tools,
         'auto-update-plugins.php'      => $has_dev_tools,
         'maintenance-upsell.php'       => $has_dev_tools,
-        'wp-reset.php'                 => $has_wp_reset,
         'yoast-ai.php'                 => $has_seo_tools,
         'admin-seo-check.php'          => $has_seo_tools,
     ]);

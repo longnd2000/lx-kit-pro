@@ -180,12 +180,10 @@ class LX_Admin_SEO_Check {
             ];
         }
 
-        $smart_plugin_url = admin_url('admin.php?page=lx-kit-pro-plugins');
-        $actions_html     = '';
+        $actions_html = '';
         if ($this->can_manage()) {
             $actions_html = '<button type="button" class="lx-seo-action-btn primary" id="lx-seo-btn-install-lscwp"><span class="dashicons dashicons-download" style="font-size:13px;width:13px;height:13px;line-height:13px;"></span> Cài đặt &amp; Kích hoạt ngay</button>';
         }
-        $actions_html .= '<a href="' . esc_url($smart_plugin_url) . '" target="_blank" class="lx-seo-action-btn secondary"><span class="dashicons dashicons-admin-plugins" style="font-size:13px;width:13px;height:13px;line-height:13px;"></span> Mở Smart Plugin</a>';
 
         return [
             'key'          => 'litespeed_cache',

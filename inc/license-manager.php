@@ -242,20 +242,12 @@ class LX_Kit_Pro_License
                 'admin_url'            => 'admin.php?page=wp-headers-and-footers',
             ],
             'dev_maintenance_tools' => [
-                'label'                => 'Smart Plugins, Theme Zipper & Bảo trì',
+                'label'                => 'Theme Zipper, Auto Update & Bảo trì',
                 'group'                => 'Hệ thống & Tối ưu',
                 'tier'                 => 'free',
-                'desc'                 => 'Cài nhanh plugin khuyên dùng, nén theme sạch, tự cập nhật plugin & nhắc bảo trì.',
+                'desc'                 => 'Nén theme sạch, tự cập nhật plugin & nhắc bảo trì website.',
                 'has_settings_on_main' => false,
-                'admin_url'            => 'admin.php?page=lx-kit-pro-plugins',
-            ],
-            'wp_reset' => [
-                'label'                => 'Làm mới WordPress (Reset WP Local)',
-                'group'                => 'Hệ thống & Tối ưu',
-                'tier'                 => 'free',
-                'desc'                 => 'Xóa trắng dữ liệu bài viết/sản phẩm/uploads để dựng site mới nhưng giữ lại tài khoản Admin.',
-                'has_settings_on_main' => true,
-                'admin_url'            => 'admin.php?page=lx-kit-pro',
+                'admin_url'            => '',
             ],
 
             // ── Nhóm 2: Bảo mật & Giám sát ─────────────────────────

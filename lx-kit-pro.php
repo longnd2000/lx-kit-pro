@@ -113,9 +113,6 @@ function lx_kit_pro_plugin_action_links($links)
     if (function_exists('lx_kit_has_general_settings') && lx_kit_has_general_settings()) {
         $custom[] = '<a href="' . htmlspecialchars(admin_url('admin.php?page=lx-kit-pro'), ENT_QUOTES, 'UTF-8') . '">' . __('Cài đặt', 'lx-landing') . '</a>';
     }
-    if (function_exists('lx_kit_is_module_enabled') && lx_kit_is_module_enabled('dev_maintenance_tools')) {
-        $custom[] = '<a href="' . htmlspecialchars(admin_url('admin.php?page=lx-kit-pro-plugins'), ENT_QUOTES, 'UTF-8') . '">' . __('Smart Plugins', 'lx-landing') . '</a>';
-    }
     return array_merge($custom, $links);
 }
 add_filter('plugin_action_links_' . LX_KIT_PRO_BASENAME, 'lx_kit_pro_plugin_action_links');
