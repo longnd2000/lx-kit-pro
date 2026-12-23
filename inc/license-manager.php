@@ -62,7 +62,8 @@ class LX_Kit_Pro_License
 
     private function __construct()
     {
-        add_action('admin_menu', [$this, 'register_admin_menus'], 25);
+        add_action('admin_menu', [$this, 'register_parent_menu'], 20);
+        add_action('admin_menu', [$this, 'register_admin_menus'], 26);
         add_action('admin_init', [$this, 'handle_form_actions']);
         add_action('admin_notices', [$this, 'render_unlicensed_admin_notice']);
         add_action('admin_footer', [$this, 'render_expiry_renewal_popup']);
@@ -249,6 +250,14 @@ class LX_Kit_Pro_License
                 'has_settings_on_main' => false,
                 'admin_url'            => '',
             ],
+            'zalo_login' => [
+                'label'                => 'Đăng nhập bằng Zalo (OAuth 2.0 & PKCE)',
+                'group'                => 'Hệ thống & Tối ưu',
+                'tier'                 => 'pro',
+                'desc'                 => 'Đăng nhập / đăng ký và liên kết tài khoản WordPress & WooCommerce qua Zalo OAuth v4 (PKCE), shortcode & block.',
+                'has_settings_on_main' => false,
+                'admin_url'            => 'admin.php?page=lx-kit-zalo-login',
+            ],
 
             // ── Nhóm 2: Bảo mật & Giám sát ─────────────────────────
             'security_cerber' => [
@@ -301,7 +310,7 @@ class LX_Kit_Pro_License
                 'tier'                 => 'pro',
                 'desc'                 => 'Tạo form đồng bộ Contact Form 7, lưu trữ dữ liệu Lead vào database & xuất CSV.',
                 'has_settings_on_main' => false,
-                'admin_url'            => 'admin.php?page=lx-lead-inbox',
+                'admin_url'            => 'admin.php?page=lx-kit-lead-inbox',
             ],
             'cf7_ai_mail' => [
                 'label'                => 'Gợi ý nội dung Mail AI Contact Form 7',
@@ -359,7 +368,7 @@ class LX_Kit_Pro_License
                 'tier'                 => 'pro',
                 'desc'                 => 'Ví nội bộ trong My Account, nạp tiền VietQR, thanh toán đơn hàng và lịch sử giao dịch.',
                 'has_settings_on_main' => true,
-                'admin_url'            => 'admin.php?page=lx-wallet-admin',
+                'admin_url'            => 'admin.php?page=lx-kit-pro',
             ],
             'woo_affiliate' => [
                 'label'                => 'Woo: Affiliate (Tiếp thị liên kết)',
@@ -367,7 +376,7 @@ class LX_Kit_Pro_License
                 'tier'                 => 'pro',
                 'desc'                 => 'Link giới thiệu, theo dõi lượt click/đơn hàng, tính hoa hồng tự động và quản lý rút tiền.',
                 'has_settings_on_main' => true,
-                'admin_url'            => 'admin.php?page=lx-affiliate-admin',
+                'admin_url'            => 'admin.php?page=lx-kit-pro',
             ],
             'woo_flash_sale' => [
                 'label'                => 'Woo: Chiến dịch Flash Sale',
@@ -460,7 +469,7 @@ class LX_Kit_Pro_License
                 'modules' => [
                     'woo_smart_product', 'woo_smart_order', 'woo_ai_import', 'woo_ai_cart',
                     'woo_wallet', 'woo_affiliate', 'woo_flash_sale', 'woo_global_services',
-                    'woo_support_tickets', 'woo_google_login', 'woo_telegram', 'woo_vn_enhance',
+                    'woo_support_tickets', 'woo_google_login', 'zalo_login', 'woo_telegram', 'woo_vn_enhance',
                 ],
             ],
         ];
@@ -791,10 +800,12 @@ class LX_Kit_Pro_License
     }
 
     /**
-     * Đăng ký menu Bản quyền trong WP Admin.
-     * Nếu đang truy cập ?page=lx-kit-pro&mod=admin -> gắn callback trang quản lý Keygen của tác giả.
+     * Đăng ký menu cấp 1 "LX Kit Pro" sớm (priority 20 — TRƯỚC LX_Kit_UI ở priority 25)
+     * khi chưa có trang Cài đặt chung hoặc đang ở màn hình ẩn &mod=admin.
+     * Nhờ đó mọi submenu bán lẻ (Google Login, Zalo Login, Cookie, Flash Sale, Telegram, Smart Translate...)
+     * đều gắn đúng vào parent menu đã tồn tại và tạo URL admin.php?page=... hợp lệ.
      */
-    public function register_admin_menus()
+    public function register_parent_menu()
     {
         if (self::is_author_console_request()) {
             add_menu_page(
@@ -816,16 +827,6 @@ class LX_Kit_Pro_License
                     'lx-kit-pro',
                     [$this, 'render_author_console'],
                     0
-                );
-            } else {
-                add_submenu_page(
-                    'lx-kit-pro',
-                    __('Bản quyền & Nhập Key', 'lx-landing'),
-                    __('Bản quyền (Nhập Key)', 'lx-landing'),
-                    'manage_options',
-                    self::MENU_SLUG,
-                    [$this, 'render_license_page'],
-                    1
                 );
             }
             return;
@@ -851,7 +852,15 @@ class LX_Kit_Pro_License
                 [$this, 'render_license_page'],
                 0
             );
-        } else {
+        }
+    }
+
+    /**
+     * Đăng ký submenu "Bản quyền (Nhập Key)" (priority 26 — SAU khi LX_Kit_UI đăng ký menu cha ở priority 25).
+     */
+    public function register_admin_menus()
+    {
+        if ($this->has_general_settings()) {
             add_submenu_page(
                 'lx-kit-pro',
                 __('Bản quyền & Nhập Key', 'lx-landing'),
@@ -2192,9 +2201,15 @@ class LX_Kit_Pro_License
                                         <div style="font-size:12.5px;color:#475569;line-height:1.45;">
                                             <?php echo esc_html($item['desc']); ?>
                                         </div>
-                                        <?php if (!empty($item['admin_url'])) : ?>
+                                        <?php
+                                        $target_admin_url = (string) ($item['admin_url'] ?? '');
+                                        if ($slug === 'security_scanner' && in_array('security_cerber', $status['modules'], true)) {
+                                            $target_admin_url = 'admin.php?page=lx-cerber&tab=scan';
+                                        }
+                                        ?>
+                                        <?php if ($target_admin_url !== '') : ?>
                                             <div style="margin-top:10px;">
-                                                <a href="<?php echo esc_url(admin_url($item['admin_url'])); ?>" class="button button-small">
+                                                <a href="<?php echo esc_url(admin_url($target_admin_url)); ?>" class="button button-small">
                                                     <?php echo esc_html__('Mở cấu hình →', 'lx-landing'); ?>
                                                 </a>
                                             </div>

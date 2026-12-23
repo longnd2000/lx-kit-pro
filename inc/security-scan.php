@@ -15,8 +15,24 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Menu "Quét bảo mật" đã được gộp vào tab của LX Cerber (admin.php?page=lx-cerber&tab=scan).
+ * Menu "Quét bảo mật" được gộp vào tab của LX Cerber (admin.php?page=lx-cerber&tab=scan).
+ * Nếu website chỉ kích hoạt lẻ module security_scanner (không có LX Cerber), tự mở submenu riêng dưới LX Kit Pro.
  */
+add_action('admin_menu', 'lx_security_scan_register_standalone_menu', 50);
+function lx_security_scan_register_standalone_menu()
+{
+    if (class_exists('LX_Kit_Cerber')) {
+        return;
+    }
+    add_submenu_page(
+        'lx-kit-pro',
+        __('Quét bảo mật & Mã độc', 'lx-landing'),
+        __('Quét bảo mật', 'lx-landing'),
+        'manage_options',
+        'lx-security-scan',
+        'lx_security_scan_admin_page_render'
+    );
+}
 
 /**
  * Nạp script & style cho trang quản trị quét bảo mật
