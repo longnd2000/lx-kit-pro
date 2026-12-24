@@ -97,6 +97,16 @@ class LX_Zalo_Admin
                     'conditional_logic' => [[['field' => 'field_lx_zalo_enable', 'operator' => '==', 'value' => '1']]],
                 ],
                 [
+                    'key'               => 'field_lx_zalo_hide_default_login_form',
+                    'label'             => __('Ẩn form đăng nhập mặc định của WooCommerce', 'lx-landing'),
+                    'name'              => 'lx_woo_hide_default_login_form',
+                    'type'              => 'true_false',
+                    'ui'                => 1,
+                    'default_value'     => 0,
+                    'message'           => __('Ẩn ô nhập tài khoản/mật khẩu và form đăng ký mặc định của WooCommerce, chỉ giữ lại nút đăng nhập Zalo / Google.', 'lx-landing'),
+                    'conditional_logic' => [[['field' => 'field_lx_zalo_enable', 'operator' => '==', 'value' => '1']]],
+                ],
+                [
                     'key'     => 'field_lx_zalo_instructions',
                     'label'   => __('Hướng dẫn tích hợp & Bảo mật', 'lx-landing'),
                     'name'    => '',

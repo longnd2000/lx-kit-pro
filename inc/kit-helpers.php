@@ -271,3 +271,75 @@ function lx_kit_pro_register_fallback_helpers()
         }
     }
 }
+
+/**
+ * Kiểm tra có nên ẩn form đăng nhập/đăng ký mặc định của WooCommerce để chỉ dùng Google / Zalo hay không.
+ *
+ * @return bool
+ */
+function lx_kit_woo_should_hide_default_login()
+{
+    if (is_admin() || is_user_logged_in() || !class_exists('WooCommerce')) {
+        return false;
+    }
+
+    if (!function_exists('lx_kit_get_field') || !function_exists('lx_kit_is_module_enabled')) {
+        return false;
+    }
+
+    if (!lx_kit_get_field('lx_woo_hide_default_login_form', 'option')) {
+        return false;
+    }
+
+    $google_ready = lx_kit_is_module_enabled('woo_google_login')
+        && (bool) lx_kit_get_field('lx_woo_enable_google_login', 'option')
+        && trim((string) lx_kit_get_field('lx_woo_google_client_id', 'option')) !== ''
+        && trim((string) lx_kit_get_field('lx_woo_google_client_secret', 'option')) !== '';
+
+    $zalo_ready = lx_kit_is_module_enabled('zalo_login')
+        && class_exists('LX_Zalo_OAuth_Controller')
+        && LX_Zalo_OAuth_Controller::is_enabled();
+
+    return $google_ready || $zalo_ready;
+}
+
+add_filter('body_class', function ($classes) {
+    if (lx_kit_woo_should_hide_default_login()) {
+        $classes[] = 'lx-woo-social-only-login';
+    }
+    return $classes;
+});
+
+add_action('wp_head', function () {
+    if (!lx_kit_woo_should_hide_default_login()) {
+        return;
+    }
+    ?>
+    <style id="lx-woo-social-only-login-css">
+        body.lx-woo-social-only-login form.woocommerce-form-login .woocommerce-form-row,
+        body.lx-woo-social-only-login form.woocommerce-form-login .form-row,
+        body.lx-woo-social-only-login form.woocommerce-form-login .woocommerce-form-login__rememberme,
+        body.lx-woo-social-only-login form.woocommerce-form-login .woocommerce-form-login__submit,
+        body.lx-woo-social-only-login form.woocommerce-form-login .lost_password,
+        body.lx-woo-social-only-login form.woocommerce-form-login .lx-cerber-recaptcha-wrap,
+        body.lx-woo-social-only-login form.woocommerce-form-login button[name="login"],
+        body.lx-woo-social-only-login form.woocommerce-form-login .lx_google_separator,
+        body.lx-woo-social-only-login form.woocommerce-form-login .lx_zalo_separator,
+        body.lx-woo-social-only-login #customer_login .u-column2,
+        body.lx-woo-social-only-login #customer_login .col-2,
+        body.lx-woo-social-only-login form.woocommerce-form-register {
+            display: none !important;
+        }
+        body.lx-woo-social-only-login #customer_login {
+            display: block !important;
+        }
+        body.lx-woo-social-only-login #customer_login .u-column1,
+        body.lx-woo-social-only-login #customer_login .col-1 {
+            float: none !important;
+            width: 100% !important;
+            max-width: 460px !important;
+            margin: 0 auto !important;
+        }
+    </style>
+    <?php
+}, 90);

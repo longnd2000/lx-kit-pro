@@ -87,6 +87,16 @@ function lx_kit_woo_register_submenus_and_fields()
                 'conditional_logic' => [[['field' => 'field_lx_woo_enable_google_login', 'operator' => '==', 'value' => '1']]],
             ],
             [
+                'key'               => 'field_lx_woo_hide_default_login_form',
+                'label'             => __('Ẩn form đăng nhập mặc định của WooCommerce', 'lx-landing'),
+                'name'              => 'lx_woo_hide_default_login_form',
+                'type'              => 'true_false',
+                'ui'                => 1,
+                'default_value'     => 0,
+                'message'           => __('Ẩn ô nhập tài khoản/mật khẩu và form đăng ký mặc định của WooCommerce, chỉ giữ lại nút đăng nhập Google / Zalo.', 'lx-landing'),
+                'conditional_logic' => [[['field' => 'field_lx_woo_enable_google_login', 'operator' => '==', 'value' => '1']]],
+            ],
+            [
                 'key'               => 'field_lx_woo_google_login_instructions',
                 'label'             => __('Hướng dẫn lấy thông tin cấu hình', 'lx-landing'),
                 'name'              => '',

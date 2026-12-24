@@ -255,9 +255,10 @@ class LX_Zalo_UI
         self::enqueue_frontend_assets();
 
         $redirect = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : '';
+        $hide_sep = function_exists('lx_kit_woo_should_hide_default_login') && lx_kit_woo_should_hide_default_login();
         echo self::build_button_html([
             'redirect'       => $redirect,
-            'show_separator' => true,
+            'show_separator' => !$hide_sep,
         ]);
     }
 
