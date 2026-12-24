@@ -41,10 +41,11 @@ function lx_kit_pro_woo_init_framework()
     $has_google_login    = lx_kit_is_module_enabled('woo_google_login');
     $has_telegram        = lx_kit_is_module_enabled('woo_telegram');
     $has_vn_enhance      = lx_kit_is_module_enabled('woo_vn_enhance');
+    $has_grab_express    = lx_kit_is_module_enabled('woo_grab_express');
 
     $has_any_woo = $has_smart_product || $has_smart_order || $has_ai_import || $has_ai_cart
         || $has_wallet || $has_affiliate || $has_flash_sale || $has_global_services
-        || $has_tickets || $has_google_login || $has_telegram || $has_vn_enhance;
+        || $has_tickets || $has_google_login || $has_telegram || $has_vn_enhance || $has_grab_express;
 
     // Nếu chưa kích hoạt bất kỳ module WooCommerce nào -> ẩn 100%
     if (!$has_any_woo) {
@@ -66,6 +67,7 @@ function lx_kit_pro_woo_init_framework()
         'support-tickets.php'          => $has_tickets && !class_exists('LX_Support_Tickets'),
         'vn-address-2level.php'        => $has_vn_enhance && !empty(get_option('options_lx_woo_vn_address_2level_enable', 0)),
         'checkout-fields.php'          => $has_vn_enhance,
+        'grab-express.php'             => $has_grab_express,
         'hooks-admin-invoice.php'      => $has_smart_order,
         'admin-lang-tool.php'          => $has_vn_enhance,
         'admin-ai-import-product.php'  => $has_ai_import,

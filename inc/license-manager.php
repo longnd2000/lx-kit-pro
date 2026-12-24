@@ -426,6 +426,14 @@ class LX_Kit_Pro_License
                 'has_settings_on_main' => true,
                 'admin_url'            => 'admin.php?page=lx-kit-pro',
             ],
+            'woo_grab_express' => [
+                'label'                => 'Woo: Giao hàng GrabExpress & Khung giờ',
+                'group'                => 'WooCommerce Mở rộng',
+                'tier'                 => 'pro',
+                'desc'                 => 'Tự động tính phí ship GrabExpress theo Tỉnh -> Xã/Phường -> Địa chỉ và chọn khung giờ giao hàng (Sáng 8h-11h / Chiều 14h-17h).',
+                'has_settings_on_main' => false,
+                'admin_url'            => 'admin.php?page=lx-kit-woo-grab-express',
+            ],
         ];
     }
 
@@ -469,7 +477,7 @@ class LX_Kit_Pro_License
                 'modules' => [
                     'woo_smart_product', 'woo_smart_order', 'woo_ai_import', 'woo_ai_cart',
                     'woo_wallet', 'woo_affiliate', 'woo_flash_sale', 'woo_global_services',
-                    'woo_support_tickets', 'woo_google_login', 'zalo_login', 'woo_telegram', 'woo_vn_enhance',
+                    'woo_support_tickets', 'woo_google_login', 'zalo_login', 'woo_telegram', 'woo_vn_enhance', 'woo_grab_express',
                 ],
             ],
         ];

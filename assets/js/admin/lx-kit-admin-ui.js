@@ -18,15 +18,15 @@
 			}
 			var placeholder = $el.attr("data-placeholder") || "";
 			var allowClear = $el.attr("data-allow-clear") === "1" && !$el.prop("multiple");
-			var $parent = $el.closest(".lx-ui-field-input");
+			var $modal = $el.closest(".media-modal, .lx-ui-modal");
 			var opts = {
 				width: "100%",
 				placeholder: placeholder,
 				allowClear: allowClear,
 				dropdownCssClass: "lx-ui-s2-dropdown",
 			};
-			if ($parent.length) {
-				opts.dropdownParent = $parent;
+			if ($modal.length) {
+				opts.dropdownParent = $modal;
 			}
 			$el[initMethod](opts);
 		});

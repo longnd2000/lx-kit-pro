@@ -1,0 +1,115 @@
+/* LX Kit Pro — GrabExpress Checkout UI */
+.lx-grab-schedule-box {
+    margin: 18px 0 22px;
+    padding: 16px 18px;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    background: #f0fdf4;
+    box-sizing: border-box;
+}
+
+.lx-grab-schedule-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.lx-grab-schedule-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #14532d;
+}
+
+.lx-grab-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #00b14f;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.lx-grab-schedule-notice {
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: #fef9c3;
+    border: 1px solid #fde047;
+    color: #854d0e;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.lx-grab-schedule-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lx-grab-schedule-box .form-row {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.lx-grab-date-input {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background-color: #ffffff;
+    font-size: 14px;
+    color: #0f172a;
+    box-sizing: border-box;
+}
+
+.lx-grab-slot-pills {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.lx-grab-slot-pill {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    margin: 0 !important;
+    padding: 10px 14px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    color: #1e293b;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lx-grab-slot-pill:hover {
+    border-color: #00b14f;
+}
+
+.lx-grab-slot-pill.is-active {
+    border-color: #00b14f;
+    background: #dcfce7;
+    color: #14532d;
+    box-shadow: 0 0 0 1px #00b14f;
+}
+
+.lx-grab-slot-pill input[type="radio"] {
+    margin: 0;
+    accent-color: #00b14f;
+}
+
+.lx-grab-no-rate-msg {
+    display: block;
+    color: #b45309;
+    font-size: 13px;
+    line-height: 1.45;
+}

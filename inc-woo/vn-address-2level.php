@@ -131,7 +131,7 @@ function lx_kit_vn_default_address_fields($fields)
         $fields['city']['placeholder'] = __('Chọn Xã, phường...', 'lx-landing');
         $fields['city']['required']    = true;
         $fields['city']['priority']    = 50;
-        $fields['city']['class']       = array('form-row-wide', 'address-field');
+        $fields['city']['class']       = array('form-row-wide', 'address-field', 'update_totals_on_change');
     }
 
     if (isset($fields['address_1'])) {
@@ -139,7 +139,7 @@ function lx_kit_vn_default_address_fields($fields)
         $fields['address_1']['placeholder'] = __('Số nhà, tên đường, tòa nhà...', 'lx-landing');
         $fields['address_1']['required']    = true;
         $fields['address_1']['priority']    = 60;
-        $fields['address_1']['class']       = array('form-row-wide', 'address-field');
+        $fields['address_1']['class']       = array('form-row-wide', 'address-field', 'update_totals_on_change');
     }
 
     unset($fields['address_2'], $fields['postcode']);
@@ -180,14 +180,14 @@ function lx_kit_vn_checkout_fields($fields)
         $fields[$section][$section . '_city']['placeholder'] = __('Chọn Xã, phường...', 'lx-landing');
         $fields[$section][$section . '_city']['required']    = true;
         $fields[$section][$section . '_city']['priority']    = 50;
-        $fields[$section][$section . '_city']['class']       = array('form-row-wide', 'address-field');
+        $fields[$section][$section . '_city']['class']       = array('form-row-wide', 'address-field', 'update_totals_on_change');
 
         if (isset($fields[$section][$section . '_address_1'])) {
             $fields[$section][$section . '_address_1']['label']       = __('Địa chỉ cụ thể', 'lx-landing');
             $fields[$section][$section . '_address_1']['placeholder'] = __('Số nhà, tên đường, tòa nhà...', 'lx-landing');
             $fields[$section][$section . '_address_1']['required']    = true;
             $fields[$section][$section . '_address_1']['priority']    = 60;
-            $fields[$section][$section . '_address_1']['class']       = array('form-row-wide', 'address-field');
+            $fields[$section][$section . '_address_1']['class']       = array('form-row-wide', 'address-field', 'update_totals_on_change');
         }
 
         unset($fields[$section][$section . '_address_2'], $fields[$section][$section . '_postcode']);
