@@ -402,6 +402,10 @@ class LX_Zalo_OAuth_Controller
                 self::redirect_with_notice('error', $link_res->get_error_message(), self::get_account_url());
             }
 
+            if (LX_Zalo_User_Mapper::get_user_phone($current_uid) === '') {
+                self::redirect_after_login($current_uid, self::get_account_url());
+            }
+
             self::redirect_with_notice('success', __('Đã liên kết tài khoản Zalo thành công.', 'lx-landing'), self::get_account_url());
         }
 
@@ -426,7 +430,7 @@ class LX_Zalo_OAuth_Controller
     }
 
     /**
-     * Sau khi đăng nhập Zalo: nếu chưa có billing_phone thì yêu cầu nhập số điện thoại lưu vào WooCommerce.
+     * Sau khi đăng nhập Zalo: nếu chưa có billing_phone thì chuyển tới bước xác thực số Zalo.
      *
      * @param int    $user_id
      * @param string $redirect_to
@@ -447,7 +451,7 @@ class LX_Zalo_OAuth_Controller
     }
 
     /**
-     * Hiển thị & xử lý biểu mẫu nhập Số điện thoại (lưu thẳng vào billing_phone của WooCommerce).
+     * Hiển thị & xử lý biểu mẫu nhập lại số Zalo xác thực (lưu thẳng vào billing_phone & đồng bộ email mặc định).
      */
     private static function handle_phone_completion()
     {
@@ -480,7 +484,7 @@ class LX_Zalo_OAuth_Controller
                 if (is_wp_error($save_res)) {
                     $error_msg = $save_res->get_error_message();
                 } else {
-                    self::redirect_with_notice('success', __('Đã lưu số điện thoại cho tài khoản của bạn.', 'lx-landing'), $redirect_to);
+                    self::redirect_with_notice('success', __('Đã xác thực số điện thoại Zalo cho tài khoản của bạn.', 'lx-landing'), $redirect_to);
                 }
             }
         }

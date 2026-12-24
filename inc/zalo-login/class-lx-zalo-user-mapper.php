@@ -129,6 +129,8 @@ class LX_Zalo_User_Mapper
             update_user_meta($user_id, self::META_ZALO_LINKED_AT, current_time('mysql'));
         }
 
+        self::sync_default_zalo_email($user_id, $zalo_id);
+
         return true;
     }
 
@@ -191,10 +193,12 @@ class LX_Zalo_User_Mapper
                     __('Email này đã được đăng ký. Vui lòng đăng nhập tài khoản hiện có để liên kết với Zalo.', 'lx-landing')
                 );
             }
+        } else {
+            $email = self::build_default_zalo_email(0, $zalo_id);
         }
 
         $display_name = !empty($profile['name']) ? sanitize_text_field((string) $profile['name']) : __('Thành viên Zalo', 'lx-landing');
-        $username     = self::generate_unique_username($display_name, $zalo_id);
+        $username     = self::generate_unique_username($zalo_id);
         $role         = class_exists('WooCommerce') ? 'customer' : get_option('default_role', 'subscriber');
 
         $user_data = [
@@ -216,6 +220,9 @@ class LX_Zalo_User_Mapper
         update_user_meta($user_id, 'sign_in_with', 'zalo');
         if (trim((string) get_user_meta($user_id, 'billing_first_name', true)) === '') {
             update_user_meta($user_id, 'billing_first_name', $display_name);
+        }
+        if ($email !== '' && trim((string) get_user_meta($user_id, 'billing_email', true)) === '') {
+            update_user_meta($user_id, 'billing_email', $email);
         }
         $link_result = self::link_zalo_to_user($user_id, $profile);
         if (is_wp_error($link_result)) {
@@ -265,11 +272,105 @@ class LX_Zalo_User_Mapper
 
         update_user_meta($user_id, 'billing_phone', $phone);
 
-        if (trim((string) get_user_meta($user_id, 'billing_first_name', true)) === '' && trim((string) $user->display_name) !== '') {
+        if (trim((string) get_user_meta($user_id, 'billing_first_name', true)) === '' && !empty($user->display_name) && trim((string) $user->display_name) !== '') {
             update_user_meta($user_id, 'billing_first_name', sanitize_text_field((string) $user->display_name));
         }
 
+        self::sync_default_zalo_email($user_id);
+
         return $phone;
+    }
+
+    /**
+     * Đồng bộ email mặc định dạng `{mã kết nối}_zalo@gmail.com` khi user chưa có email thật
+     * (hoặc đang dùng email placeholder `*_zalo@gmail.com`).
+     *
+     * @param int    $user_id
+     * @param string $zalo_id
+     * @return string Email sau đồng bộ hoặc '' nếu bỏ qua
+     */
+    public static function sync_default_zalo_email($user_id, $zalo_id = '')
+    {
+        $user_id = (int) $user_id;
+        $user    = get_userdata($user_id);
+        if (!$user) {
+            return '';
+        }
+
+        if ($zalo_id === '') {
+            $zalo_id = trim((string) get_user_meta($user_id, self::META_ZALO_ID, true));
+        } else {
+            $zalo_id = trim((string) $zalo_id);
+        }
+
+        if ($zalo_id === '') {
+            return '';
+        }
+
+        $current_email = trim((string) $user->user_email);
+        $is_zalo_email = ($current_email !== '' && preg_match('/_zalo@gmail\.com$/i', $current_email) === 1);
+
+        if ($current_email !== '' && !$is_zalo_email) {
+            return $current_email;
+        }
+
+        $target_email = self::build_default_zalo_email($user_id, $zalo_id);
+        if ($target_email === '' || $target_email === $current_email) {
+            return $current_email;
+        }
+
+        add_filter('send_email_change_email', '__return_false', 999);
+        $res = wp_update_user([
+            'ID'         => $user_id,
+            'user_email' => $target_email,
+        ]);
+        remove_filter('send_email_change_email', '__return_false', 999);
+
+        if (is_wp_error($res)) {
+            LX_Zalo_Logger::log('warning', 'sync_zalo_email_failed', 'Không thể cập nhật email mặc định Zalo: ' . $res->get_error_message(), [
+                'user_id' => $user_id,
+            ]);
+            return $current_email;
+        }
+
+        $billing_email = trim((string) get_user_meta($user_id, 'billing_email', true));
+        if ($billing_email === '' || preg_match('/_zalo@gmail\.com$/i', $billing_email) === 1) {
+            update_user_meta($user_id, 'billing_email', $target_email);
+        }
+
+        return $target_email;
+    }
+
+    /**
+     * Tạo email mặc định `{mã kết nối}_zalo@gmail.com` (chống trùng nếu đã thuộc về user khác).
+     *
+     * @param int    $user_id
+     * @param string $zalo_id
+     * @return string
+     */
+    public static function build_default_zalo_email($user_id, $zalo_id)
+    {
+        $user_id   = (int) $user_id;
+        $clean_id  = preg_replace('/[^a-zA-Z0-9._\-]/', '', trim((string) $zalo_id));
+        if ($clean_id === '') {
+            return '';
+        }
+
+        $candidate = $clean_id . '_zalo@gmail.com';
+        $owner_id  = email_exists($candidate);
+        if (!$owner_id || (int) $owner_id === $user_id) {
+            return $candidate;
+        }
+
+        $suffix_base = $user_id > 0 ? (string) $user_id : substr(hash('sha256', $clean_id), 0, 6);
+        $candidate   = $clean_id . '_' . $suffix_base . '_zalo@gmail.com';
+        $suffix      = 2;
+        while (($existing = email_exists($candidate)) && (int) $existing !== $user_id) {
+            $candidate = $clean_id . '_' . $suffix_base . '_' . $suffix . '_zalo@gmail.com';
+            $suffix++;
+        }
+
+        return $candidate;
     }
 
     /**
@@ -321,26 +422,19 @@ class LX_Zalo_User_Mapper
     }
 
     /**
-     * Sinh username duy nhất, an toàn từ tên hiển thị hoặc mã băm Zalo ID.
+     * Sinh username duy nhất lấy trực tiếp mã kết nối Zalo (`_lx_zalo_user_id`) làm khóa.
      *
-     * @param string $display_name
      * @param string $zalo_id
      * @return string
      */
-    private static function generate_unique_username($display_name, $zalo_id)
+    private static function generate_unique_username($zalo_id)
     {
-        $ascii = function_exists('remove_accents') ? remove_accents((string) $display_name) : (string) $display_name;
-        $base  = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', str_replace(' ', '_', $ascii)));
-        $base  = trim($base, '_');
-
-        if (strlen($base) < 3) {
-            $base = 'zalo_' . substr(hash('sha256', (string) $zalo_id), 0, 8);
-        }
-
-        $base     = substr($base, 0, 40);
+        $base     = preg_replace('/[^a-zA-Z0-9_\-]/', '', trim((string) $zalo_id));
+        $base     = substr($base, 0, 48);
         $username = sanitize_user($base, true);
+
         if ($username === '') {
-            $username = 'zalo_' . substr(hash('sha256', (string) $zalo_id), 0, 8);
+            $username = 'zalo_' . substr(hash('sha256', (string) $zalo_id), 0, 12);
         }
 
         $candidate = $username;

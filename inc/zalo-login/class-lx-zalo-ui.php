@@ -293,6 +293,7 @@ class LX_Zalo_UI
 
         $user_id      = get_current_user_id();
         $zalo_info    = LX_Zalo_User_Mapper::get_user_zalo_info($user_id);
+        $zalo_phone   = LX_Zalo_User_Mapper::get_user_phone($user_id);
         $current_url  = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/');
         $user         = get_userdata($user_id);
         $has_email    = $user && trim((string) $user->user_email) !== '';
@@ -316,6 +317,11 @@ class LX_Zalo_UI
                             <div class="lx-zalo-account-card__meta">
                                 <?php echo esc_html__('Mã liên kết:', 'lx-landing'); ?>
                                 <code><?php echo esc_html(self::mask_zalo_id($zalo_info['id'])); ?></code>
+                                <?php if ($zalo_phone !== '') : ?>
+                                    <span style="margin:0 6px;color:#cbd5e1;">|</span>
+                                    <?php echo esc_html__('SĐT:', 'lx-landing'); ?>
+                                    <strong><?php echo esc_html($zalo_phone); ?></strong>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
@@ -344,7 +350,7 @@ class LX_Zalo_UI
     }
 
     /**
-     * Render trang bổ sung Số điện thoại sau khi đăng nhập Zalo lần đầu (lưu vào billing_phone).
+     * Render trang nhập lại số Zalo xác thực sau khi đăng nhập Zalo lần đầu (lưu vào billing_phone).
      */
     public static function render_phone_completion_page(WP_User $user, $redirect_to, $error_msg = '', $prefill_phone = '')
     {
@@ -356,7 +362,7 @@ class LX_Zalo_UI
         <head>
             <meta charset="<?php bloginfo('charset'); ?>" />
             <meta name="viewport" content="width=device-width, initial-scale=1" />
-            <title><?php echo esc_html__('Cập nhật số điện thoại', 'lx-landing') . ' - ' . esc_html($site_name); ?></title>
+            <title><?php echo esc_html__('Xác thực số Zalo', 'lx-landing') . ' - ' . esc_html($site_name); ?></title>
             <?php wp_head(); ?>
         </head>
         <body class="lx-zalo-complete-body">
@@ -366,11 +372,11 @@ class LX_Zalo_UI
                         <div class="lx-zalo-complete-card__avatar lx-zalo-complete-card__avatar--placeholder">
                             <?php echo self::get_zalo_svg_icon('lx-zalo-icon'); ?>
                         </div>
-                        <h1><?php echo esc_html__('Bổ sung số điện thoại liên hệ', 'lx-landing'); ?></h1>
+                        <h1><?php echo esc_html__('Xác thực số điện thoại Zalo', 'lx-landing'); ?></h1>
                         <p>
                             <?php
                             echo sprintf(
-                                esc_html__('Xin chào %s! Vui lòng nhập số điện thoại của bạn để thuận tiện trao đổi và hỗ trợ đơn hàng.', 'lx-landing'),
+                                esc_html__('Xin chào %s! Vui lòng nhập lại số Zalo của bạn để hoàn tất xác thực tài khoản và hỗ trợ đơn hàng.', 'lx-landing'),
                                 '<strong>' . esc_html($user->display_name !== '' ? $user->display_name : $user->user_login) . '</strong>'
                             );
                             ?>
@@ -388,18 +394,19 @@ class LX_Zalo_UI
                         <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>" />
 
                         <label class="lx-zalo-field">
-                            <span><?php echo esc_html__('Số điện thoại (Zalo / Liên hệ)', 'lx-landing'); ?></span>
+                            <span><?php echo esc_html__('Nhập lại số Zalo xác thực', 'lx-landing'); ?> <span class="lx-zalo-required" aria-hidden="true">*</span></span>
                             <input type="tel"
                                    name="zalo_phone"
                                    value="<?php echo esc_attr($prefill_phone); ?>"
                                    required
+                                   aria-required="true"
                                    autofocus
                                    inputmode="tel"
                                    autocomplete="tel"
                                    placeholder="0912345678" />
                         </label>
                         <button type="submit" class="lx-btn-zalo-login">
-                            <?php echo esc_html__('Lưu số điện thoại & Tiếp tục', 'lx-landing'); ?>
+                            <?php echo esc_html__('Xác thực & Tiếp tục', 'lx-landing'); ?>
                         </button>
                     </form>
                 </div>

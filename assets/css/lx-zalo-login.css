@@ -299,12 +299,19 @@
     margin-bottom: 14px;
 }
 
-.lx-zalo-field span {
+.lx-zalo-field > span {
     display: block;
     margin-bottom: 6px;
     font-size: 13px;
     font-weight: 600;
     color: #334155;
+}
+
+.lx-zalo-required {
+    display: inline;
+    color: #dc2626;
+    font-weight: 700;
+    margin-left: 3px;
 }
 
 .lx-zalo-field input {
