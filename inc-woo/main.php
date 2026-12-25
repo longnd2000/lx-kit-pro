@@ -55,6 +55,8 @@ function lx_kit_pro_woo_init_framework()
     $woo_modules = [
         'woo-kit-options.php'          => true,
         'product-card.php'             => true,
+        'woo-ui-switcher.php'          => true,
+        'lx-woo-core.php'              => true,
         'telegram-notify.php'          => $has_telegram,
         'google-login.php'             => $has_google_login,
         'global-services.php'          => $has_global_services,
@@ -66,14 +68,14 @@ function lx_kit_pro_woo_init_framework()
         'affiliate.php'                => $has_affiliate && !function_exists('lx_is_affiliate_enabled') && (bool) get_option('options_lx_aff_enable', false),
         'lx-wallet.php'                => $has_wallet && !function_exists('lx_is_wallet_enabled') && (bool) (get_option('options_lx_woo_enable_wallet', false) || get_option('lx_wallet_enabled', 'no') === 'yes'),
         'support-tickets.php'          => $has_tickets && !class_exists('LX_Support_Tickets'),
-        'vn-address-2level.php'        => $has_vn_enhance && !empty(get_option('options_lx_woo_vn_address_2level_enable', 0)),
+        'vn-address-2level.php'        => $has_vn_enhance && !empty(get_option('options_lx_woo_vn_address_2level_enable', 1)),
         'checkout-fields.php'          => $has_vn_enhance,
         'grab-express.php'             => $has_grab_express,
         'hooks-admin-invoice.php'      => $has_smart_order,
         'admin-lang-tool.php'          => $has_vn_enhance,
         'admin-ai-import-product.php'  => $has_ai_import,
-        'admin-orders-dashboard.php'   => $has_smart_order && ((is_admin() || wp_doing_ajax()) && !empty(get_option('options_lx_woo_smart_order_enable', 0))),
-        'admin-products-dashboard.php' => $has_smart_product && ((is_admin() || wp_doing_ajax()) && !empty(get_option('options_lx_woo_smart_product_enable', 0))),
+        'admin-orders-dashboard.php'   => $has_smart_order && ((is_admin() || wp_doing_ajax()) && !empty(get_option('options_lx_woo_smart_order_enable', 1))),
+        'admin-products-dashboard.php' => $has_smart_product && ((is_admin() || wp_doing_ajax()) && !empty(get_option('options_lx_woo_smart_product_enable', 1))),
     ];
 
     foreach ($woo_modules as $module => $should_load) {

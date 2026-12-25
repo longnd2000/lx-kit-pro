@@ -329,6 +329,11 @@ function lx_kit_vn_address_cascade_script()
                 return;
             }
             var opts = { width: '100%' };
+            var $parent = $el.closest('.woocommerce-input-wrapper, .form-row');
+            if ($parent.length) {
+                $parent.css('position', 'relative');
+                opts.dropdownParent = $parent;
+            }
             if ($.fn.selectWoo) {
                 $el.selectWoo(opts);
             } else if ($.fn.select2) {

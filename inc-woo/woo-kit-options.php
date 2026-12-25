@@ -9,7 +9,7 @@
  * - Thông báo Tele (lx-kit-woo-telegram) [đổi tên từ Send noti Social]
  * - Add-on service (lx-kit-woo-global-services)
  * - Giỏ hàng AI (lx-kit-woo-ai-cart)
- * - Tính năng WooCommerce Mở rộng (Smart Product, Smart Order, Ví điện tử, Affiliate, Ticket hỗ trợ) nằm trực tiếp trong trang cài đặt chính LX Kit Pro (lx-kit-pro).
+ * - Woo Mở rộng (lx-kit-woo-extended) [Smart Product, Smart Order, Ví điện tử, Affiliate, Ticket hỗ trợ, Địa chỉ cấp 2 VN]
  *
  * @package LXKitPro
  */
@@ -552,7 +552,7 @@ function lx_kit_woo_register_submenus_and_fields()
             'ui'            => 1,
             'ui_on_text'    => __('Bật', 'lx-landing'),
             'ui_off_text'   => __('Tắt', 'lx-landing'),
-            'default_value' => 0,
+            'default_value' => 1,
             'instructions'  => __('Kích hoạt giao diện quản lý sản phẩm nâng cao (KPI thống kê, tìm kiếm đa trường, sửa nhanh inline, sửa biến thể trong drawer, Mini POS). Khi tắt sẽ dùng giao diện mặc định của WooCommerce.', 'lx-landing'),
         ];
     }
@@ -566,7 +566,7 @@ function lx_kit_woo_register_submenus_and_fields()
             'ui'            => 1,
             'ui_on_text'    => __('Bật', 'lx-landing'),
             'ui_off_text'   => __('Tắt', 'lx-landing'),
-            'default_value' => 0,
+            'default_value' => 1,
             'instructions'  => __('Kích hoạt giao diện quản lý đơn hàng nâng cao (bảng đơn hàng hiện đại, đổi trạng thái 1 chạm, xem chi tiết nhanh, xuất CSV). Khi tắt sẽ dùng giao diện mặc định của WooCommerce.', 'lx-landing'),
         ];
         $woo_pro_fields[] = [
@@ -657,18 +657,43 @@ function lx_kit_woo_register_submenus_and_fields()
             'ui'            => 1,
             'ui_on_text'    => __('Bật', 'lx-landing'),
             'ui_off_text'   => __('Tắt', 'lx-landing'),
-            'default_value' => 0,
+            'default_value' => 1,
             'instructions'  => __('Tự động chuyển trường địa chỉ WooCommerce (Thanh toán & Sổ địa chỉ Tài khoản) sang dữ liệu hành chính cấp 2 mới của Việt Nam (Tỉnh/Thành phố → Xã/Phường → Địa chỉ cụ thể). Tương thích ngay với Flatsome, Elementor và mọi theme.', 'lx-landing'),
         ];
     }
 
     if (!empty($woo_pro_fields)) {
+        lx_kit_register_options_sub_page([
+            'page_title'  => __('Woo Mở rộng', 'lx-landing'),
+            'menu_title'  => __('Woo Mở rộng', 'lx-landing'),
+            'parent_slug' => 'lx-kit-pro',
+            'menu_slug'   => 'lx-kit-woo-extended',
+            'capability'  => 'manage_options',
+            'position'    => 12,
+        ]);
+
         lx_kit_register_field_group([
             'key'        => 'group_lx_kit_woo_pro_features',
-            'title'      => __('3. Tính năng WooCommerce Mở rộng (Smart & Pro)', 'lx-landing'),
-            'menu_order' => 20,
-            'location'   => [[['param' => 'options_page', 'operator' => '==', 'value' => 'lx-kit-pro']]],
+            'title'      => __('Tính năng WooCommerce Mở rộng (Smart & Pro)', 'lx-landing'),
+            'menu_order' => 10,
+            'location'   => [[['param' => 'options_page', 'operator' => '==', 'value' => 'lx-kit-woo-extended']]],
             'fields'     => $woo_pro_fields,
+        ]);
+
+        lx_kit_register_field_group([
+            'key'        => 'group_lx_kit_woo_ui_switcher',
+            'title'      => __('Giao diện WooCommerce LX Kit', 'lx-landing'),
+            'menu_order' => 20,
+            'location'   => [[['param' => 'options_page', 'operator' => '==', 'value' => 'lx-kit-woo-extended']]],
+            'fields'     => [
+                [
+                    'key'     => 'field_lx_woo_ui_switcher_panel',
+                    'label'   => __('Sử dụng UI Woo LX Kit', 'lx-landing'),
+                    'name'    => '',
+                    'type'    => 'message',
+                    'message' => function_exists('lx_woo_ui_get_admin_panel_html') ? lx_woo_ui_get_admin_panel_html() : '',
+                ],
+            ],
         ]);
     }
 }

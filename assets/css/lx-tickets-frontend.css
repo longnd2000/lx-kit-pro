@@ -518,13 +518,33 @@
 
 .lx_tk_bubble.is-customer {
   align-self: flex-end;
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: #1d3f78;
+  border-color: #1d3f78;
+  color: #ffffff;
+  border-radius: 12px 12px 4px 12px;
+}
+
+.lx_tk_bubble.is-customer .lx_tk_bubble_head {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.lx_tk_bubble.is-customer .lx_tk_bubble_head strong {
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+.lx_tk_bubble.is-customer .lx_tk_bubble_head span {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+.lx_tk_bubble.is-customer .lx_tk_bubble_body {
+  color: #ffffff !important;
 }
 
 .lx_tk_bubble.is-shop {
   align-self: flex-start;
   background: #ffffff;
+  border-radius: 12px 12px 12px 4px;
 }
 
 .lx_tk_bubble_head {
