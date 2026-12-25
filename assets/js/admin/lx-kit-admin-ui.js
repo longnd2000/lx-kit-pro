@@ -30,6 +30,100 @@
 			}
 			$el[initMethod](opts);
 		});
+
+		$ctx.find("select.lx-ui-select2-ajax").each(function () {
+			var $el = $(this);
+			if ($el.data("select2")) {
+				return;
+			}
+			var isMulti = $el.prop("multiple");
+			var placeholder = $el.attr("data-placeholder") || (cfg.i18n && cfg.i18n.searchPosts) || "Gõ để tìm bài viết / sản phẩm...";
+			var allowClear = $el.attr("data-allow-clear") === "1" && !isMulti;
+			var $modal = $el.closest(".media-modal, .lx-ui-modal");
+			var opts = {
+				width: "100%",
+				placeholder: placeholder,
+				allowClear: allowClear,
+				closeOnSelect: !isMulti,
+				minimumInputLength: 0,
+				dropdownCssClass: "lx-ui-s2-dropdown",
+				language: {
+					searching: function () {
+						return (cfg.i18n && cfg.i18n.searching) || "Đang tìm...";
+					},
+					noResults: function () {
+						return (cfg.i18n && cfg.i18n.noResults) || "Không tìm thấy kết quả phù hợp.";
+					},
+				},
+				ajax: {
+					url: cfg.ajaxUrl,
+					type: "POST",
+					dataType: "json",
+					delay: 220,
+					cache: true,
+					data: function (params) {
+						return {
+							action: "lx_kit_search_posts",
+							nonce: cfg.searchNonce,
+							q: params.term || "",
+							post_types: $el.attr("data-post-types") || "post",
+						};
+					},
+					processResults: function (res) {
+						var items = res && res.success && res.data && Array.isArray(res.data.items) ? res.data.items : [];
+						return {
+							results: items.map(function (item) {
+								return {
+									id: item.id,
+									text: (item.title || "#" + item.id) + " (#" + item.id + ")",
+								};
+							}),
+						};
+					},
+				},
+			};
+			if ($modal.length) {
+				opts.dropdownParent = $modal;
+			}
+			$el[initMethod](opts);
+		});
+	}
+
+	function initDatePickers($ctx) {
+		if (typeof window.flatpickr !== "function") {
+			return;
+		}
+		var hasVn = !!(window.flatpickr.l10ns && window.flatpickr.l10ns.vn);
+		$ctx.find("input.lx-ui-flatpickr").each(function () {
+			var el = this;
+			if (el._flatpickr) {
+				return;
+			}
+			var $el = $(el);
+			var $wrap = $el.closest(".lx-ui-datetime-wrap");
+			var $clear = $wrap.find(".lx-ui-datetime-clear");
+			var isDt = $el.attr("data-fp-mode") === "datetime";
+
+			window.flatpickr(el, {
+				locale: hasVn ? "vn" : "default",
+				enableTime: isDt,
+				enableSeconds: isDt,
+				time_24hr: true,
+				dateFormat: isDt ? "Y-m-d H:i:S" : "Y-m-d",
+				altInput: true,
+				altFormat: isDt ? "d/m/Y H:i:S" : "d/m/Y",
+				altInputClass: "lx-ui-input lx-ui-flatpickr-alt",
+				allowInput: true,
+				disableMobile: true,
+				onValueUpdate: function (selectedDates, dateStr) {
+					$clear.toggle(!!dateStr);
+					$el.trigger("change");
+				},
+				onChange: function (selectedDates, dateStr) {
+					$clear.toggle(!!dateStr);
+				},
+			});
+		});
 	}
 
 	function initColorPickers($ctx) {
@@ -56,7 +150,8 @@
 					.children(".lx-ui-repeater-row")
 					.each(function (idx) {
 						$(this)
-							.find("> .lx-ui-repeater-row-head .lx-ui-repeater-num")
+							.find(".lx-ui-repeater-num")
+							.first()
 							.text("#" + (idx + 1));
 					});
 			},
@@ -160,6 +255,27 @@
 		$wrap.find('.lx-ui-tab-panel[data-tab-index="' + idx + '"]').addClass("is-active");
 	});
 
+	// ── Date / DateTime Picker (Flatpickr) ──────────────────────────────
+	$(document).on("click", ".lx-ui-datetime-icon", function () {
+		var el = $(this).closest(".lx-ui-datetime-field").find("input.lx-ui-flatpickr").get(0);
+		if (el && el._flatpickr) {
+			el._flatpickr.open();
+		}
+	});
+
+	$(document).on("click", ".lx-ui-datetime-clear", function (e) {
+		e.preventDefault();
+		var $wrap = $(this).closest(".lx-ui-datetime-wrap");
+		var el = $wrap.find("input.lx-ui-flatpickr").get(0);
+		if (el && el._flatpickr) {
+			el._flatpickr.clear();
+		} else if (el) {
+			el.value = "";
+			$(el).trigger("change");
+		}
+		$(this).hide();
+	});
+
 	// ── Switch label sync & condition trigger ───────────────────────────
 	$(document).on("change", ".lx-ui-switch-input", function () {
 		var $cb = $(this);
@@ -177,15 +293,16 @@
 		e.preventDefault();
 		var $rep = $(this).closest(".lx-ui-repeater");
 		var token = $rep.data("token");
-		var $rows = $rep.children(".lx-ui-repeater-rows");
+		var $rows = $rep.find(".lx-ui-repeater-rows").first();
 		var tplHtml = $rep.children("template.lx-ui-repeater-tpl").html() || "";
 		var nextIdx = "r" + Date.now() + "_" + Math.floor(Math.random() * 1000);
 		var rowHtml = tplHtml.split(token).join(nextIdx);
 		var $newRow = $(rowHtml);
-		$newRow.find("> .lx-ui-repeater-row-head .lx-ui-repeater-num").text("#" + ($rows.children(".lx-ui-repeater-row").length + 1));
+		$newRow.find(".lx-ui-repeater-num").first().text("#" + ($rows.children(".lx-ui-repeater-row").length + 1));
 		$rows.append($newRow);
 		initSelect2($newRow);
 		initColorPickers($newRow);
+		initDatePickers($newRow);
 		initSortables($newRow);
 		evaluateConditions();
 	});
@@ -197,7 +314,8 @@
 		$row.remove();
 		$rows.children(".lx-ui-repeater-row").each(function (idx) {
 			$(this)
-				.find("> .lx-ui-repeater-row-head .lx-ui-repeater-num")
+				.find(".lx-ui-repeater-num")
+				.first()
 				.text("#" + (idx + 1));
 		});
 	});
@@ -446,9 +564,12 @@
 	});
 
 	$(document).ready(function () {
+		window.lxKitInitSelect2 = initSelect2;
+		window.lxKitInitDatePickers = initDatePickers;
 		var $doc = $(document);
 		initSelect2($doc);
 		initColorPickers($doc);
+		initDatePickers($doc);
 		initSortables($doc);
 		evaluateConditions();
 	});

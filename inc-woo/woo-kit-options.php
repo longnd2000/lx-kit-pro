@@ -117,9 +117,10 @@ function lx_kit_woo_register_submenus_and_fields()
     // ── 2. Flash Sale ───────────────────────────────────────────────────
     if (lx_kit_is_module_enabled('woo_flash_sale')) {
     lx_kit_register_field_group([
-        'key'      => 'group_lx_kit_woo_flash_sale',
-        'title'    => __('Cấu hình Chiến dịch Flash Sale', 'lx-landing'),
-        'location' => [[['param' => 'options_page', 'operator' => '==', 'value' => 'lx-kit-woo-flash-sale']]],
+        'key'        => 'group_lx_kit_woo_flash_sale',
+        'title'      => __('Cấu hình Chiến dịch Flash Sale', 'lx-landing'),
+        'menu_order' => 10,
+        'location'   => [[['param' => 'options_page', 'operator' => '==', 'value' => 'lx-kit-woo-flash-sale']]],
         'fields'   => [
             [
                 'key'           => 'field_lx_fs_enable',
@@ -133,6 +134,7 @@ function lx_kit_woo_register_submenus_and_fields()
             [
                 'key'               => 'field_lx_fs_campaigns',
                 'label'             => __('Các chiến dịch Flash Sale', 'lx-landing'),
+                'instructions'      => __('Shortcode nhúng mặc định: [lx_flash_sale] (hoặc [lx_products], [lx_product_card id="..."]).', 'lx-landing'),
                 'name'              => 'lx_fs_campaigns',
                 'type'              => 'repeater',
                 'layout'            => 'row',
@@ -148,22 +150,20 @@ function lx_kit_woo_register_submenus_and_fields()
                     ],
                     [
                         'key'          => 'field_lx_fs_start_time',
-                        'label'        => __('Thời gian bắt đầu (YYYY-MM-DD HH:MM:SS)', 'lx-landing'),
+                        'label'        => __('Thời gian bắt đầu', 'lx-landing'),
                         'name'         => 'lx_fs_start_time',
                         'type'         => 'date_time_picker',
-                        'placeholder'  => '2026-12-31 00:00:00',
                     ],
                     [
                         'key'          => 'field_lx_fs_end_time',
-                        'label'        => __('Thời gian kết thúc (YYYY-MM-DD HH:MM:SS)', 'lx-landing'),
+                        'label'        => __('Thời gian kết thúc', 'lx-landing'),
                         'name'         => 'lx_fs_end_time',
                         'type'         => 'date_time_picker',
-                        'placeholder'  => '2026-12-31 23:59:59',
                     ],
                     [
                         'key'          => 'field_lx_fs_quick_group',
                         'label'        => __('Thêm nhanh hàng loạt', 'lx-landing'),
-                        'instructions' => __('Chọn sản phẩm & thông số rồi bấm Lưu thay đổi để đẩy tự động xuống danh sách sản phẩm bên dưới.', 'lx-landing'),
+                        'instructions' => __('Chọn nhiều sản phẩm & thông số rồi bấm "Thêm hàng loạt xuống bảng bên dưới" để render ngay thành danh sách dạng bảng.', 'lx-landing'),
                         'name'         => '_quick_group',
                         'type'         => 'group',
                         'sub_fields'   => [
@@ -197,6 +197,19 @@ function lx_kit_woo_register_submenus_and_fields()
                                 'type'  => 'number',
                                 'min'   => 1,
                             ],
+                            [
+                                'key'     => 'field_lx_fs_quick_render_btn',
+                                'label'   => '',
+                                'name'    => '',
+                                'type'    => 'message',
+                                'message' => '<div class="lx-fs-quick-actions">'
+                                    . '<button type="button" class="button button-primary lx-fs-quick-render-btn">'
+                                    . '<span class="dashicons dashicons-arrow-down-alt"></span> '
+                                    . __('Thêm hàng loạt xuống bảng bên dưới', 'lx-landing')
+                                    . '</button>'
+                                    . '<span class="lx-fs-quick-msg" aria-live="polite"></span>'
+                                    . '</div>',
+                            ],
                         ],
                     ],
                     [
@@ -204,7 +217,7 @@ function lx_kit_woo_register_submenus_and_fields()
                         'label'        => __('Danh sách sản phẩm tham gia', 'lx-landing'),
                         'name'         => 'lx_fs_items',
                         'type'         => 'repeater',
-                        'layout'       => 'row',
+                        'layout'       => 'table',
                         'button_label' => __('Thêm sản phẩm', 'lx-landing'),
                         'sub_fields'   => [
                             [

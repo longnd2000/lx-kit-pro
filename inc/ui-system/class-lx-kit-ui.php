@@ -352,11 +352,48 @@ class LX_Kit_UI
             '6.4.2'
         );
 
+        $fp_css_path = LX_KIT_PRO_PATH . 'assets/vendor/flatpickr/flatpickr.min.css';
+        $fp_js_path  = LX_KIT_PRO_PATH . 'assets/vendor/flatpickr/flatpickr.min.js';
+        $fp_vn_path  = LX_KIT_PRO_PATH . 'assets/vendor/flatpickr/vn.js';
+        $fp_js_handle = '';
+
+        if (file_exists($fp_css_path)) {
+            wp_enqueue_style(
+                'lx-kit-flatpickr',
+                LX_KIT_PRO_URL . 'assets/vendor/flatpickr/flatpickr.min.css',
+                [],
+                (string) filemtime($fp_css_path)
+            );
+        }
+        if (file_exists($fp_js_path)) {
+            wp_enqueue_script(
+                'lx-kit-flatpickr',
+                LX_KIT_PRO_URL . 'assets/vendor/flatpickr/flatpickr.min.js',
+                [],
+                (string) filemtime($fp_js_path),
+                true
+            );
+            $fp_js_handle = 'lx-kit-flatpickr';
+            if (file_exists($fp_vn_path)) {
+                wp_enqueue_script(
+                    'lx-kit-flatpickr-vn',
+                    LX_KIT_PRO_URL . 'assets/vendor/flatpickr/vn.js',
+                    ['lx-kit-flatpickr'],
+                    (string) filemtime($fp_vn_path),
+                    true
+                );
+                $fp_js_handle = 'lx-kit-flatpickr-vn';
+            }
+        }
+
         $css_path = LX_KIT_PRO_PATH . 'assets/css/lx-kit-admin-ui.css';
         if (file_exists($css_path)) {
             $css_deps = ['wp-color-picker'];
             if (wp_style_is('lx-kit-select2', 'enqueued')) {
                 $css_deps[] = 'lx-kit-select2';
+            }
+            if (wp_style_is('lx-kit-flatpickr', 'enqueued')) {
+                $css_deps[] = 'lx-kit-flatpickr';
             }
             wp_enqueue_style(
                 'lx-kit-admin-ui',
@@ -371,6 +408,9 @@ class LX_Kit_UI
             $deps = ['jquery', 'jquery-ui-sortable', 'wp-color-picker'];
             if ($s2_js_handle !== '') {
                 $deps[] = $s2_js_handle;
+            }
+            if ($fp_js_handle !== '') {
+                $deps[] = $fp_js_handle;
             }
 
             wp_enqueue_script(
@@ -754,13 +794,45 @@ class LX_Kit_UI
                 echo '<div class="lx-ui-msg-body">' . (string) ($field['message'] ?? '') . '</div>';
                 break;
 
+            case 'date_picker':
+            case 'date_time_picker':
+                $is_dt  = ($type === 'date_time_picker');
+                $raw_dt = trim((string) $value);
+                $db_dt  = '';
+                if ($raw_dt !== '') {
+                    $norm = str_replace('T', ' ', $raw_dt);
+                    if ($is_dt) {
+                        if (preg_match('/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?/', $norm, $m)) {
+                            $db_dt = $m[1] . ' ' . $m[2] . ':' . (isset($m[3]) && $m[3] !== '' ? $m[3] : '00');
+                        } elseif (preg_match('/^(\d{4}-\d{2}-\d{2})$/', $norm, $m)) {
+                            $db_dt = $m[1] . ' 00:00:00';
+                        } else {
+                            $db_dt = $raw_dt;
+                        }
+                    } else {
+                        if (preg_match('/^(\d{4}-\d{2}-\d{2})/', $norm, $m)) {
+                            $db_dt = $m[1];
+                        } else {
+                            $db_dt = $raw_dt;
+                        }
+                    }
+                }
+                $fp_mode = $is_dt ? 'datetime' : 'date';
+                $fp_ph   = $placeholder !== '' ? $placeholder : ($is_dt ? 'dd/mm/yyyy HH:MM:SS' : 'dd/mm/yyyy');
+                echo '<div class="lx-ui-datetime-wrap">';
+                echo '<div class="lx-ui-datetime-field">';
+                echo '<span class="lx-ui-datetime-icon dashicons dashicons-calendar-alt" aria-hidden="true"></span>';
+                echo '<input type="text" class="lx-ui-input lx-ui-flatpickr" data-fp-mode="' . $fp_mode . '" name="' . htmlspecialchars($input_name, ENT_QUOTES, 'UTF-8') . '" value="' . htmlspecialchars($db_dt, ENT_QUOTES, 'UTF-8') . '" placeholder="' . htmlspecialchars($fp_ph, ENT_QUOTES, 'UTF-8') . '" autocomplete="off"' . $readonly . ' />';
+                echo '</div>';
+                echo '<button type="button" class="button lx-ui-datetime-clear"' . ($db_dt !== '' ? '' : ' style="display:none;"') . '>' . __('Xóa', 'lx-landing') . '</button>';
+                echo '</div>';
+                break;
+
             case 'text':
             case 'email':
             case 'url':
             case 'password':
             case 'number':
-            case 'date_picker':
-            case 'date_time_picker':
                 $html_type = 'text';
                 if ($type === 'email') {
                     $html_type = 'email';
@@ -770,8 +842,6 @@ class LX_Kit_UI
                     $html_type = 'password';
                 } elseif ($type === 'number') {
                     $html_type = 'number';
-                } elseif ($type === 'date_picker') {
-                    $html_type = 'date';
                 }
                 $extra_attrs = '';
                 if ($type === 'number') {
@@ -784,9 +854,6 @@ class LX_Kit_UI
                     if (isset($field['step'])) {
                         $extra_attrs .= ' step="' . htmlspecialchars((string) $field['step'], ENT_QUOTES, 'UTF-8') . '"';
                     }
-                }
-                if ($type === 'date_time_picker' && $placeholder === '') {
-                    $placeholder = 'YYYY-MM-DD HH:MM:SS';
                 }
                 echo '<div class="lx-ui-input-group">';
                 if ($prepend !== '') {
@@ -1020,30 +1087,31 @@ class LX_Kit_UI
                 } elseif (is_object($value) && isset($value->ID)) {
                     $sel_ids[] = (int) $value->ID;
                 }
-                ?>
-                <div class="lx-ui-posts-picker"
-                     data-multiple="<?php echo $is_multi ? '1' : '0'; ?>"
-                     data-post-types="<?php echo htmlspecialchars(implode(',', $post_types), ENT_QUOTES, 'UTF-8'); ?>"
-                     data-input-name="<?php echo htmlspecialchars($input_name, ENT_QUOTES, 'UTF-8'); ?>">
-                    <input type="hidden" name="<?php echo htmlspecialchars($input_name, ENT_QUOTES, 'UTF-8'); ?>" value="" />
-                    <div class="lx-ui-posts-selected">
-                        <?php foreach ($sel_ids as $sid) :
-                            $stitle = get_the_title($sid);
-                            if ($stitle === '') $stitle = '#' . $sid;
-                            ?>
-                            <div class="lx-ui-post-chip" data-id="<?php echo (int) $sid; ?>">
-                                <input type="hidden" name="<?php echo htmlspecialchars($input_name . ($is_multi ? '[]' : ''), ENT_QUOTES, 'UTF-8'); ?>" value="<?php echo (int) $sid; ?>" />
-                                <span><?php echo htmlspecialchars($stitle, ENT_QUOTES, 'UTF-8'); ?> <small>(#<?php echo (int) $sid; ?>)</small></span>
-                                <button type="button" class="lx-ui-post-chip-remove">&times;</button>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                    <div class="lx-ui-posts-search-box">
-                        <input type="search" class="lx-ui-input lx-ui-posts-search" placeholder="<?php echo htmlspecialchars(__('Tìm bài viết / sản phẩm để thêm...', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>" autocomplete="off" />
-                        <div class="lx-ui-posts-results" style="display:none;"></div>
-                    </div>
-                </div>
-                <?php
+                $ph_text = $placeholder !== '' ? $placeholder : __('Tìm bài viết / sản phẩm để thêm...', 'lx-landing');
+                $sel_name = $is_multi ? ($input_name . '[]') : $input_name;
+                $allow_clear = (!$is_multi) ? '1' : '0';
+
+                if ($is_multi) {
+                    echo '<input type="hidden" name="' . htmlspecialchars($input_name, ENT_QUOTES, 'UTF-8') . '" value="" />';
+                }
+                echo '<select class="lx-ui-select lx-ui-select2-ajax"'
+                    . ' name="' . htmlspecialchars($sel_name, ENT_QUOTES, 'UTF-8') . '"'
+                    . ' data-post-types="' . htmlspecialchars(implode(',', $post_types), ENT_QUOTES, 'UTF-8') . '"'
+                    . ' data-placeholder="' . htmlspecialchars($ph_text, ENT_QUOTES, 'UTF-8') . '"'
+                    . ' data-allow-clear="' . $allow_clear . '"'
+                    . ($is_multi ? ' multiple="multiple"' : '')
+                    . '>';
+                if (!$is_multi) {
+                    echo '<option value=""></option>';
+                }
+                foreach ($sel_ids as $sid) {
+                    $stitle = html_entity_decode((string) get_the_title($sid), ENT_QUOTES, 'UTF-8');
+                    if ($stitle === '') {
+                        $stitle = '#' . $sid;
+                    }
+                    echo '<option value="' . (int) $sid . '" selected="selected">' . htmlspecialchars($stitle . ' (#' . (int) $sid . ')', ENT_QUOTES, 'UTF-8') . '</option>';
+                }
+                echo '</select>';
                 break;
 
             case 'group':
@@ -1064,18 +1132,50 @@ class LX_Kit_UI
                 $sub_fields = isset($field['sub_fields']) && is_array($field['sub_fields']) ? $field['sub_fields'] : [];
                 $rows       = is_array($value) ? array_values($value) : [];
                 $btn_label  = !empty($field['button_label']) ? (string) $field['button_label'] : __('Thêm dòng', 'lx-landing');
+                $layout     = (isset($field['layout']) && $field['layout'] === 'table') ? 'table' : 'row';
                 $tpl_token  = '__LX_ROW_' . substr(md5($input_name), 0, 6) . '__';
                 ?>
-                <div class="lx-ui-repeater" data-token="<?php echo htmlspecialchars($tpl_token, ENT_QUOTES, 'UTF-8'); ?>">
+                <div class="lx-ui-repeater lx-ui-repeater--<?php echo $layout; ?>" data-layout="<?php echo $layout; ?>" data-token="<?php echo htmlspecialchars($tpl_token, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="<?php echo htmlspecialchars($input_name, ENT_QUOTES, 'UTF-8'); ?>" value="" />
-                    <div class="lx-ui-repeater-rows">
-                        <?php foreach ($rows as $r_idx => $row_data) : ?>
-                            <?php self::render_repeater_row($sub_fields, $post_id, $input_name, (string) $r_idx, is_array($row_data) ? $row_data : []); ?>
-                        <?php endforeach; ?>
-                    </div>
-                    <template class="lx-ui-repeater-tpl">
-                        <?php self::render_repeater_row($sub_fields, $post_id, $input_name, $tpl_token, []); ?>
-                    </template>
+                    <?php if ($layout === 'table') : ?>
+                        <div class="lx-ui-repeater-table-wrap">
+                            <table class="lx-ui-repeater-table">
+                                <thead>
+                                    <tr>
+                                        <th class="lx-ui-rep-col-num">#</th>
+                                        <?php foreach ($sub_fields as $sub) :
+                                            if (!is_array($sub)) continue;
+                                            $sub_type = (string) ($sub['type'] ?? '');
+                                            $col_cls  = ($sub_type === 'number') ? 'lx-ui-rep-col-numinput' : 'lx-ui-rep-col-main';
+                                            ?>
+                                            <th class="<?php echo $col_cls; ?>">
+                                                <?php echo htmlspecialchars((string) ($sub['label'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
+                                                <?php if (!empty($sub['required'])) : ?><span class="lx-ui-req">*</span><?php endif; ?>
+                                            </th>
+                                        <?php endforeach; ?>
+                                        <th class="lx-ui-rep-col-act"></th>
+                                    </tr>
+                                </thead>
+                                <tbody class="lx-ui-repeater-rows">
+                                    <?php foreach ($rows as $r_idx => $row_data) : ?>
+                                        <?php self::render_repeater_table_row($sub_fields, $post_id, $input_name, (string) $r_idx, is_array($row_data) ? $row_data : []); ?>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <template class="lx-ui-repeater-tpl">
+                            <?php self::render_repeater_table_row($sub_fields, $post_id, $input_name, $tpl_token, []); ?>
+                        </template>
+                    <?php else : ?>
+                        <div class="lx-ui-repeater-rows">
+                            <?php foreach ($rows as $r_idx => $row_data) : ?>
+                                <?php self::render_repeater_row($sub_fields, $post_id, $input_name, (string) $r_idx, is_array($row_data) ? $row_data : []); ?>
+                            <?php endforeach; ?>
+                        </div>
+                        <template class="lx-ui-repeater-tpl">
+                            <?php self::render_repeater_row($sub_fields, $post_id, $input_name, $tpl_token, []); ?>
+                        </template>
+                    <?php endif; ?>
                     <div class="lx-ui-repeater-footer">
                         <button type="button" class="button button-primary lx-ui-repeater-add">
                             <span class="dashicons dashicons-plus-alt2"></span>
@@ -1090,6 +1190,40 @@ class LX_Kit_UI
                 echo '<input type="text" class="lx-ui-input" name="' . htmlspecialchars($input_name, ENT_QUOTES, 'UTF-8') . '" value="' . htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8') . '" />';
                 break;
         }
+    }
+
+    /**
+     * Render 1 dòng dạng bảng ngang (layout => 'table') trong Repeater.
+     */
+    private static function render_repeater_table_row($sub_fields, $post_id, $parent_input_name, $row_idx, $row_data)
+    {
+        $row_prefix = $parent_input_name . '[' . $row_idx . ']';
+        $display_no = is_numeric($row_idx) ? ((int) $row_idx + 1) : '#';
+        ?>
+        <tr class="lx-ui-repeater-row">
+            <td class="lx-ui-rep-col-num">
+                <div class="lx-ui-rep-num-cell">
+                    <span class="lx-ui-repeater-handle dashicons dashicons-menu" title="<?php echo htmlspecialchars(__('Kéo để sắp xếp', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>"></span>
+                    <span class="lx-ui-repeater-num">#<?php echo htmlspecialchars((string) $display_no, ENT_QUOTES, 'UTF-8'); ?></span>
+                </div>
+            </td>
+            <?php foreach ($sub_fields as $sub) :
+                if (!is_array($sub)) continue;
+                $sn       = (string) ($sub['name'] ?? '');
+                $sub_val  = array_key_exists($sn, $row_data) ? $row_data[$sn] : ($sub['default_value'] ?? '');
+                $sub_prep = self::prepare_field($sub, $post_id, $sub_val, $row_prefix);
+                $sub_key  = (string) ($sub['key'] ?? '');
+                $sub_type = (string) ($sub['type'] ?? 'text');
+                ?>
+                <td class="lx-ui-field-input" data-field-key="<?php echo htmlspecialchars($sub_key, ENT_QUOTES, 'UTF-8'); ?>" data-field-name="<?php echo htmlspecialchars($sn, ENT_QUOTES, 'UTF-8'); ?>" data-field-type="<?php echo htmlspecialchars($sub_type, ENT_QUOTES, 'UTF-8'); ?>">
+                    <?php self::render_field_control($sub_prep, $post_id); ?>
+                </td>
+            <?php endforeach; ?>
+            <td class="lx-ui-rep-col-act">
+                <button type="button" class="lx-ui-repeater-remove" title="<?php echo htmlspecialchars(__('Xóa dòng', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>">&times;</button>
+            </td>
+        </tr>
+        <?php
     }
 
     /**
@@ -1335,6 +1469,18 @@ class LX_Kit_UI
             return is_array($raw_val) ? (int) reset($raw_val) : (int) $raw_val;
         }
 
+        if ($type === 'date_time_picker') {
+            $raw_dt = trim((string) $raw_val);
+            if ($raw_dt === '') {
+                return '';
+            }
+            $norm = str_replace('T', ' ', $raw_dt);
+            if (preg_match('/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?/', $norm, $m)) {
+                return $m[1] . ' ' . $m[2] . ':' . (isset($m[3]) && $m[3] !== '' ? $m[3] : '00');
+            }
+            return sanitize_text_field($raw_dt);
+        }
+
         if ($type === 'link') {
             $arr = is_array($raw_val) ? $raw_val : [];
             return [
@@ -1365,17 +1511,21 @@ class LX_Kit_UI
             'post_type'      => !empty($post_types) ? $post_types : ['post'],
             'post_status'    => ['publish', 'draft', 'private'],
             'posts_per_page' => 20,
-            's'              => $q,
             'orderby'        => 'date',
             'order'          => 'DESC',
         ];
+        if ($q !== '' && ctype_digit($q)) {
+            $args['p'] = (int) $q;
+        } elseif ($q !== '') {
+            $args['s'] = $q;
+        }
 
         $posts = get_posts($args);
         $items = [];
         foreach ($posts as $p) {
             $items[] = [
                 'id'    => (int) $p->ID,
-                'title' => (string) get_the_title($p->ID),
+                'title' => html_entity_decode((string) get_the_title($p->ID), ENT_QUOTES, 'UTF-8'),
                 'type'  => (string) $p->post_type,
             ];
         }

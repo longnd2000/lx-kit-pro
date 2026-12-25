@@ -54,6 +54,7 @@ function lx_kit_pro_woo_init_framework()
 
     $woo_modules = [
         'woo-kit-options.php'          => true,
+        'product-card.php'             => true,
         'telegram-notify.php'          => $has_telegram,
         'google-login.php'             => $has_google_login,
         'global-services.php'          => $has_global_services,
