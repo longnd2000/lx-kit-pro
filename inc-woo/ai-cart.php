@@ -754,6 +754,19 @@ function lx_ai_cart_enqueue_assets()
         true
     );
 
+    if (!wp_script_is('lx-landing-voice-search-js', 'enqueued') && !wp_script_is('lx-kit-voice-search', 'enqueued')) {
+        $voice_js_path = LX_KIT_PRO_PATH . 'assets/js/voice-search.js';
+        if (file_exists($voice_js_path)) {
+            wp_enqueue_script(
+                'lx-kit-voice-search',
+                LX_KIT_PRO_URL . 'assets/js/voice-search.js',
+                ['jquery'],
+                (string) filemtime($voice_js_path),
+                true
+            );
+        }
+    }
+
     $is_spotlight_page = (is_front_page() || is_home() || (function_exists('is_shop') && is_shop()));
     $is_checkout_flow  = (function_exists('is_cart') && is_cart()) || (function_exists('is_checkout') && is_checkout());
 
@@ -777,6 +790,24 @@ function lx_ai_cart_enqueue_assets()
     ]);
 }
 add_action('wp_enqueue_scripts', 'lx_ai_cart_enqueue_assets', 115);
+
+/**
+ * Render HTML nút giọng nói cho Giỏ hàng AI (ưu tiên helper của theme lx-landing nếu có).
+ *
+ * @return string
+ */
+function lx_ai_cart_get_voice_button_html()
+{
+    if (function_exists('lx_get_voice_search_button_html')) {
+        return lx_get_voice_search_button_html('lx_voice_search_btn--ai-cart');
+    }
+
+    $label = __('Tìm kiếm bằng giọng nói', 'lx-landing');
+
+    return '<button type="button" class="lx_voice_search_btn lx_voice_search_btn--ai-cart" aria-pressed="false" aria-label="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '" title="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '">'
+        . '<i class="fa-solid fa-microphone" aria-hidden="true"></i>'
+        . '</button>';
+}
 
 /**
  * Render phần ruột hộp chat Giỏ hàng AI (dùng chung cho cả Floating Drawer & Shortcode).
@@ -810,19 +841,15 @@ function lx_ai_cart_render_box_html($context = 'floating')
 
         <div class="lx_ai_cart_messages">
             <div class="lx_ai_cart_msg lx_ai_cart_msg--bot">
-                <div class="lx_ai_cart_msg_bubble">
-                    <?php echo htmlspecialchars($welcome, ENT_QUOTES, 'UTF-8'); ?>
-                </div>
+                <div class="lx_ai_cart_msg_bubble"><?php echo htmlspecialchars(trim($welcome), ENT_QUOTES, 'UTF-8'); ?></div>
             </div>
         </div>
 
         <div class="lx_ai_cart_footer">
             <div class="lx_ai_cart_status_bar" style="display: none;"></div>
             <form class="lx_ai_cart_form">
-                <textarea class="lx_ai_cart_input" rows="1" placeholder="<?php echo htmlspecialchars($placeholder, ENT_QUOTES, 'UTF-8'); ?>" required></textarea>
-                <?php if (function_exists('lx_get_voice_search_button_html')) : ?>
-                    <?php echo lx_get_voice_search_button_html('lx_voice_search_btn--ai-cart'); ?>
-                <?php endif; ?>
+                <textarea class="lx_ai_cart_input" name="lx_ai_cart_message" rows="1" placeholder="<?php echo htmlspecialchars($placeholder, ENT_QUOTES, 'UTF-8'); ?>" required></textarea>
+                <?php echo lx_ai_cart_get_voice_button_html(); ?>
                 <button type="submit" class="lx_ai_cart_submit" aria-label="<?php echo htmlspecialchars(__('Tìm sản phẩm', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>">
                     <i class="fa-solid fa-paper-plane"></i>
                 </button>

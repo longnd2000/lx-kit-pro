@@ -1426,3 +1426,233 @@ html body.lx_landing_woo.lx-woo-ui-active.woocommerce-cart .woocommerce-cart-for
     grid-column: 1 !important;
   }
 }
+
+/* ── AI Cart Chatbot UI Fix (LX Kit Pro) ── */
+body.lx-ai-cart-spotlight-open .lx_woo_cart_trigger,
+body.lx-ai-cart-spotlight-open .lx_woo_cart_v1_wrap {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_drawer {
+  width: 600px;
+  max-width: calc(100vw - 24px);
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage {
+  margin-bottom: -10px;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage .lx_ai_cart_mascot_shadow {
+  width: 60px;
+  margin-top: -8px;
+  background-color: rgba(15, 23, 42, 0.28);
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_box,
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_box *,
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_box *::before,
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_box *::after {
+  box-sizing: border-box;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_box {
+  border-radius: var(--radius-card, 14px);
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_box.lx_ai_cart_box--floating {
+  height: 480px;
+  border: 0;
+  max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_header {
+  flex-shrink: 0;
+  gap: 12px;
+  padding: 14px 16px;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_header .lx_ai_cart_header_info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_header .lx_ai_cart_header_text {
+  min-width: 0;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_header .lx_ai_cart_badge_icon,
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_header .lx_ai_cart_close {
+  flex-shrink: 0;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_header .lx_ai_cart_title {
+  margin: 0;
+  padding: 0;
+  line-height: 1.3;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_header .lx_ai_cart_subtitle {
+  margin-top: 2px;
+  line-height: 1.35;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_header .lx_ai_cart_close {
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_header .lx_ai_cart_close:hover {
+  background-color: rgba(255, 255, 255, 0.28);
+  opacity: 1;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_msg.lx_ai_cart_msg--bot .lx_ai_cart_msg_bubble {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_msg .lx_ai_cart_msg_bubble {
+  margin: 0;
+  padding: 12px 14px;
+  line-height: 1.55;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_card .lx_ai_cart_add_btn,
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_card .lx_ai_cart_detail_btn {
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_add_all_btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  line-height: 1;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer {
+  flex-shrink: 0;
+  padding: 12px 16px;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer .lx_ai_cart_form {
+  margin: 0;
+  padding: 0;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer .lx_ai_cart_form .lx_ai_cart_input {
+  flex: 1 1 0%;
+  width: 0;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 12px;
+  background-color: #fff;
+  color: var(--text-color, #1e293b);
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer .lx_ai_cart_form .lx_ai_cart_input::placeholder {
+  color: #94a3b8;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer .lx_ai_cart_form .lx_ai_cart_input:focus {
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.14);
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer .lx_ai_cart_form .lx_voice_search_btn--ai-cart,
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer .lx_ai_cart_form .lx_ai_cart_submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer .lx_ai_cart_form .lx_voice_search_btn--ai-cart.is-listening {
+  border-color: #fca5a5;
+  background-color: #fee2e2;
+  color: #dc2626;
+  animation: lxVoicePulse 1.4s infinite;
+}
+body.lx_landing_woo.lx_landing_woo_default.lx_voice_unsupported .lx_ai_cart_footer .lx_voice_search_btn {
+  display: none !important;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer .lx_voice_search_status {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  text-align: left;
+  box-sizing: border-box;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_footer .lx_voice_search_status.is-error {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+@keyframes lxVoicePulse {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+  70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_dismiss_bar {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  line-height: 1.4;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_dismiss_bar .lx_ai_cart_dont_show {
+  font-weight: 400;
+  line-height: 1.4;
+}
+body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_dismiss_bar .lx_ai_cart_dismiss_btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+@media (max-width: 767.98px) {
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage {
+    margin-bottom: -4px;
+  }
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage .lx_ai_cart_mascot_avatar {
+    width: 84px;
+    height: 84px;
+  }
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage .lx_ai_cart_mascot_aura {
+    width: 64px;
+    height: 64px;
+  }
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage .lx_ai_cart_mascot_shadow {
+    width: 48px;
+    margin-top: -6px;
+  }
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_box.lx_ai_cart_box--floating {
+    height: 440px;
+    max-height: calc(100vh - 110px);
+    max-height: calc(100dvh - 110px);
+  }
+}
+@media (max-height: 700px) {
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage {
+    margin-bottom: -6px;
+  }
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage .lx_ai_cart_mascot_avatar {
+    width: 80px;
+    height: 80px;
+  }
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage .lx_ai_cart_mascot_aura {
+    width: 60px;
+    height: 60px;
+  }
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_floating_wrap .lx_ai_cart_mascot_stage .lx_ai_cart_mascot_shadow {
+    width: 46px;
+    margin-top: -6px;
+  }
+  body.lx_landing_woo.lx_landing_woo_default .lx_ai_cart_box.lx_ai_cart_box--floating {
+    height: calc(100vh - 124px);
+    height: calc(100dvh - 124px);
+    max-height: 480px;
+  }
+}
+@keyframes lxAiRobotDance {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+  20% { transform: translateY(-10px) rotate(-6deg) scale(0.97, 1.04); }
+  44% { transform: translateY(-7px) rotate(7deg) scale(0.98, 1.03); }
+  64% { transform: translateY(2px) rotate(0deg) scale(1.04, 0.96); }
+}
+@keyframes lxAiRobotTurbo {
+  0%, 100% { transform: translateY(0) rotate(-5deg) scale(1.04, 0.96); }
+  50% { transform: translateY(-12px) rotate(6deg) scale(0.97, 1.04); }
+}
