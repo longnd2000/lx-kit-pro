@@ -771,9 +771,27 @@ function lx_render_disk_quota_admin_styles()
             flex-shrink: 0;
         }
 
-        /* Dashboard Widget */
+        /* Dashboard Widget — Unified Japanese Navy Style */
+        #lx_disk_quota_widget,
+        #lx_disk_quota_dashboard_widget {
+            border: 1px solid #cbd4e1;
+            border-top: 3px solid #0f2d59;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        #lx_disk_quota_widget .postbox-header,
+        #lx_disk_quota_dashboard_widget .postbox-header {
+            background: #eef3f9;
+            border-bottom: 1px solid #cbd4e1;
+        }
+        #lx_disk_quota_widget .postbox-header h2,
+        #lx_disk_quota_dashboard_widget .postbox-header h2 {
+            color: #0f2d59;
+            font-weight: 700;
+        }
         .lx-disk-widget {
             padding-top: 4px;
+            font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
         }
         .lx-disk-top-row {
             display: flex;
@@ -784,33 +802,81 @@ function lx_render_disk_quota_admin_styles()
             margin-bottom: 12px;
         }
         .lx-disk-numbers {
-            font-size: 14px;
-            color: #475569;
+            font-size: 13.5px;
+            color: #374151;
             line-height: 1.4;
         }
         .lx-disk-numbers strong {
             font-size: 20px;
-            color: #0f172a;
+            font-weight: 800;
+            color: #0f2d59;
+            font-variant-numeric: tabular-nums;
         }
         .lx-disk-pct {
-            font-weight: 600;
-            color: #334155;
+            font-weight: 700;
+            color: #0f2d59;
             margin-left: 4px;
         }
         .lx-disk-sub {
             font-size: 12px;
-            color: #64748b;
+            color: #5b6472;
             margin-top: 2px;
         }
         .lx-disk-status-pill {
             display: inline-flex;
             align-items: center;
-            padding: 4px 10px;
-            border-radius: 99px;
+            padding: 3px 9px;
+            border-radius: 4px;
             border: 1px solid transparent;
             font-size: 11px;
             font-weight: 700;
             white-space: nowrap;
+        }
+        .lx-disk-breakdown-item {
+            background: #f5f8fc;
+            border: 1px solid #cbd4e1;
+            border-radius: 4px;
+            padding: 7px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .lx-disk-bk-label {
+            font-size: 12px;
+            color: #475569;
+            font-weight: 600;
+        }
+        .lx-disk-bk-val {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f2d59;
+            font-variant-numeric: tabular-nums;
+        }
+        .lx-disk-widget .lx-disk-actions .button-secondary,
+        .lx-disk-widget .lx-disk-actions .button:not(.button-primary) {
+            background: #ffffff !important;
+            border-color: #aebacf !important;
+            color: #0f2d59 !important;
+            border-radius: 4px !important;
+            font-weight: 700 !important;
+        }
+        .lx-disk-widget .lx-disk-actions .button-secondary:hover,
+        .lx-disk-widget .lx-disk-actions .button:not(.button-primary):hover {
+            background: #eef5fc !important;
+            border-color: #0066cc !important;
+        }
+        .lx-disk-widget .lx-disk-actions .button-primary {
+            background: #0066cc !important;
+            border-color: #0052a3 !important;
+            color: #ffffff !important;
+            border-radius: 4px !important;
+            font-weight: 700 !important;
+            text-shadow: none !important;
+        }
+        .lx-disk-widget .lx-disk-actions .button-primary:hover {
+            background: #0f2d59 !important;
+            border-color: #0f2d59 !important;
         }
         .lx-disk-progress-track {
             width: 100%;

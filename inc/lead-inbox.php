@@ -555,7 +555,7 @@ class LX_Kit_Lead_Inbox
                                 <td><strong><?php echo $total_count; ?></strong></td>
                                 <td>
                                     <?php if ($unread > 0) : ?>
-                                        <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:600;"><?php echo $unread; ?></span>
+                                        <span style="display:inline-block;padding:2px 8px;border-radius:3px;background:#d9001b;color:#fff;font-size:11.5px;font-weight:700;"><?php echo $unread; ?></span>
                                     <?php else : ?>
                                         <span style="color:#64748b;">0</span>
                                     <?php endif; ?>
@@ -704,7 +704,7 @@ class LX_Kit_Lead_Inbox
                                     </th>
                                     <td>
                                         <?php if ($is_unread) : ?>
-                                            <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#16a34a;color:#fff;font-size:11px;font-weight:600;"><?php echo self::esc(__('Chưa đọc', 'lx-landing')); ?></span>
+                                            <span style="display:inline-block;padding:2px 7px;border-radius:3px;background:#e8faef;border:1px solid #8fd4a9;color:#006b29;font-size:11px;font-weight:700;"><?php echo self::esc(__('Chưa đọc', 'lx-landing')); ?></span>
                                         <?php else : ?>
                                             <span style="color:#64748b;font-size:12px;"><?php echo self::esc(__('Đã đọc', 'lx-landing')); ?></span>
                                         <?php endif; ?>
@@ -771,13 +771,13 @@ class LX_Kit_Lead_Inbox
                 <?php echo self::esc(get_the_title($fid) ?: ('Form #' . $fid)); ?> — #<?php echo (int) $ufid; ?>
             </h1>
 
-            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:20px;margin-top:16px;max-width:860px;">
-                <p style="margin-top:0;color:#64748b;font-size:13px;">
-                    <strong><?php echo self::esc(__('Thời gian gửi:', 'lx-landing')); ?></strong>
+            <div class="lx-lead-detail-card">
+                <div class="lx-lead-detail-meta">
+                    <?php echo self::esc(__('Thời gian gửi:', 'lx-landing')); ?>
                     <?php echo self::esc($row->form_date); ?>
-                </p>
+                </div>
 
-                <table class="widefat striped" style="border:1px solid #e2e8f0;">
+                <table class="widefat striped">
                     <tbody>
                         <?php foreach ($form_data as $key => $val) :
                             $key = (string) $key;

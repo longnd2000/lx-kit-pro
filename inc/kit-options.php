@@ -110,15 +110,16 @@ function lx_kit_pro_always_highlight_menu_css()
             padding: 0 !important;
             margin: 0 !important;
             font-weight: 700 !important;
-            font-size: 12.5px !important;
-            line-height: 1.35 !important;
-            letter-spacing: 0.02em;
+            font-size: 11.5px !important;
+            line-height: 1.3 !important;
+            letter-spacing: 0.01em;
             color: #ffffff !important;
             display: flex !important;
             align-items: center !important;
             justify-content: space-between !important;
-            gap: 6px;
+            gap: 4px;
             white-space: nowrap !important;
+            overflow: hidden;
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
         }
         #adminmenu li.toplevel_page_lx-kit-pro .wp-menu-name::after {
@@ -126,16 +127,16 @@ function lx_kit_pro_always_highlight_menu_css()
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 2px 6px;
-            border-radius: 999px;
+            padding: 2px 4px;
+            border-radius: 3px;
             background: linear-gradient(135deg, #fef08a 0%, #facc15 100%);
             color: #064e3b;
-            font-size: 9px;
+            font-size: 8px;
             font-weight: 800;
             line-height: 1;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.03em;
             flex-shrink: 0;
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
         }
         #adminmenu li.toplevel_page_lx-kit-pro:hover,
         #adminmenu li.toplevel_page_lx-kit-pro.opensub,

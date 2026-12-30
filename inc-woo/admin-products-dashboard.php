@@ -57,6 +57,7 @@ class LX_Admin_Products_Dashboard
 
         add_filter('admin_body_class', array($this, 'add_admin_body_class'));
         add_filter('default_hidden_columns', array($this, 'customize_default_hidden_columns'), 999, 2);
+        add_action('pre_get_posts', array($this, 'apply_custom_admin_filters'));
         add_action('admin_enqueue_scripts', array($this, 'enqueue_assets'));
         add_action('admin_head', array($this, 'render_sidebar_menu_highlight_css'), 101);
         add_action('admin_footer-edit.php', array($this, 'render_quick_stats_bar'));
@@ -264,29 +265,31 @@ class LX_Admin_Products_Dashboard
                 padding: 0 !important;
                 margin: 0 !important;
                 font-weight: 700 !important;
-                font-size: 12.5px !important;
-                line-height: 1.35 !important;
+                font-size: 12px !important;
+                line-height: 1.3 !important;
                 color: #ffffff !important;
                 display: flex !important;
                 align-items: center !important;
                 justify-content: space-between !important;
-                gap: 6px;
+                gap: 4px;
                 white-space: nowrap !important;
+                overflow: hidden;
             }
             #adminmenu li#menu-posts-product .wp-menu-name::after {
-                content: "SMART";
+                content: "S";
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                padding: 2px 6px;
-                border-radius: 999px;
-                background: rgba(255, 255, 255, 0.2);
-                border: 1px solid rgba(255, 255, 255, 0.35);
+                width: 16px;
+                height: 16px;
+                padding: 0;
+                border-radius: 4px;
+                background: rgba(255, 255, 255, 0.24);
+                border: 1px solid rgba(255, 255, 255, 0.45);
                 color: #ffffff;
-                font-size: 8.5px;
+                font-size: 9.5px;
                 font-weight: 800;
                 line-height: 1;
-                letter-spacing: 0.06em;
                 flex-shrink: 0;
             }
             #adminmenu li#menu-posts-product:hover,
@@ -338,7 +341,52 @@ class LX_Admin_Products_Dashboard
     }
 
     /**
-     * Render 6 KPI cards thống kê nhanh phía trên bảng danh sách sản phẩm gốc.
+     * Trả về danh sách ID sản phẩm cha đang có giảm giá (gồm cả biến thể).
+     *
+     * @return int[]
+     */
+    private function get_on_sale_parent_ids()
+    {
+        if (!function_exists('wc_get_product_ids_on_sale')) {
+            return array();
+        }
+        $sale_ids   = wc_get_product_ids_on_sale();
+        $parent_ids = array();
+        foreach ($sale_ids as $sid) {
+            $pid = (int) wp_get_post_parent_id($sid);
+            $tid = $pid > 0 ? $pid : (int) $sid;
+            if ($tid > 0) {
+                $status = get_post_status($tid);
+                if (in_array($status, array('publish', 'draft', 'pending', 'private', 'future'), true)) {
+                    $parent_ids[] = $tid;
+                }
+            }
+        }
+        return array_values(array_unique($parent_ids));
+    }
+
+    /**
+     * Hỗ trợ lọc sản phẩm đang giảm giá (lx_on_sale=1) từ thẻ KPI / lọc nhanh.
+     *
+     * @param WP_Query $query Query hiện tại.
+     */
+    public function apply_custom_admin_filters($query)
+    {
+        if (!is_admin() || !$query->is_main_query() || !function_exists('get_current_screen')) {
+            return;
+        }
+        $screen = get_current_screen();
+        if (!$screen || $screen->id !== 'edit-product') {
+            return;
+        }
+        if (isset($_GET['lx_on_sale']) && $_GET['lx_on_sale'] === '1') {
+            $parent_ids = $this->get_on_sale_parent_ids();
+            $query->set('post__in', !empty($parent_ids) ? $parent_ids : array(0));
+        }
+    }
+
+    /**
+     * Render thanh điều khiển Nhật gọn + 6 KPI cards + script gom card bảng sản phẩm.
      */
     public function render_quick_stats_bar()
     {
@@ -350,7 +398,14 @@ class LX_Admin_Products_Dashboard
         $base_url      = admin_url('edit.php?post_type=product');
         $cur_status    = isset($_GET['post_status']) ? sanitize_key(wp_unslash($_GET['post_status'])) : '';
         $cur_stock     = isset($_GET['stock_status']) ? sanitize_key(wp_unslash($_GET['stock_status'])) : '';
-        $is_all_active = ($cur_status === '' && $cur_stock === '');
+        $cur_on_sale   = (isset($_GET['lx_on_sale']) && $_GET['lx_on_sale'] === '1');
+        $cur_orderby   = isset($_GET['orderby']) ? sanitize_key(wp_unslash($_GET['orderby'])) : '';
+        $is_sorted_v   = ($cur_orderby === 'lx_product_views');
+        $is_all_active = ($cur_status === '' && $cur_stock === '' && !$cur_on_sale);
+
+        $view_stats = function_exists('lx_get_product_views_stats') ? lx_get_product_views_stats() : null;
+        $sort_most  = add_query_arg(array('orderby' => 'lx_product_views', 'order' => 'desc'), $base_url);
+        $sort_order = add_query_arg(array('orderby' => 'menu_order title', 'order' => 'asc'), $base_url);
 
         $cards = array(
             array(
@@ -358,7 +413,7 @@ class LX_Admin_Products_Dashboard
                 'value'  => number_format_i18n((int) $kpis['total']),
                 'url'    => $base_url,
                 'active' => $is_all_active,
-                'tone'   => 'blue',
+                'tone'   => 'navy',
                 'icon'   => 'dashicons-products',
             ),
             array(
@@ -366,7 +421,7 @@ class LX_Admin_Products_Dashboard
                 'value'  => number_format_i18n((int) $kpis['publish']),
                 'url'    => add_query_arg('post_status', 'publish', $base_url),
                 'active' => ($cur_status === 'publish'),
-                'tone'   => 'emerald',
+                'tone'   => 'green',
                 'icon'   => 'dashicons-yes-alt',
             ),
             array(
@@ -380,9 +435,9 @@ class LX_Admin_Products_Dashboard
             array(
                 'label'  => __('Đang giảm giá', 'lx-landing'),
                 'value'  => number_format_i18n((int) $kpis['on_sale']),
-                'url'    => add_query_arg('product_type', '', $base_url),
-                'active' => false,
-                'tone'   => 'violet',
+                'url'    => add_query_arg('lx_on_sale', '1', $base_url),
+                'active' => $cur_on_sale,
+                'tone'   => 'purple',
                 'icon'   => 'dashicons-tag',
             ),
             array(
@@ -390,7 +445,7 @@ class LX_Admin_Products_Dashboard
                 'value'  => number_format_i18n((int) $kpis['low_stock']),
                 'url'    => add_query_arg('stock_status', 'lowstock', $base_url),
                 'active' => ($cur_stock === 'lowstock'),
-                'tone'   => 'amber',
+                'tone'   => 'orange',
                 'icon'   => 'dashicons-warning',
             ),
             array(
@@ -398,35 +453,306 @@ class LX_Admin_Products_Dashboard
                 'value'  => number_format_i18n((int) $kpis['outofstock']),
                 'url'    => add_query_arg('stock_status', 'outofstock', $base_url),
                 'active' => ($cur_stock === 'outofstock'),
-                'tone'   => 'rose',
+                'tone'   => 'red',
                 'icon'   => 'dashicons-dismiss',
             ),
         );
+
+        $has_filter = (
+            $cur_status !== '' || $cur_stock !== '' || $cur_on_sale
+            || !empty($_GET['s']) || !empty($_GET['product_cat']) || !empty($_GET['product_type'])
+            || !empty($_GET['catalog_visibility']) || !empty($_GET['seo_filter']) || !empty($_GET['readability_filter'])
+            || !empty($_GET['product_brand']) || $is_sorted_v
+        );
         ?>
-        <div id="lx-prd-native-kpis" class="lx-prd-native-kpis" style="display:none;">
-            <?php foreach ($cards as $card) : ?>
-                <a href="<?php echo self::esc($card['url']); ?>" class="lx-prd-nkpi-card is-<?php echo self::esc($card['tone']); ?><?php echo $card['active'] ? ' is-active' : ''; ?>">
-                    <span class="lx-prd-nkpi-icon"><span class="dashicons <?php echo self::esc($card['icon']); ?>" aria-hidden="true"></span></span>
-                    <span class="lx-prd-nkpi-body">
-                        <span class="lx-prd-nkpi-label"><?php echo self::esc($card['label']); ?></span>
-                        <span class="lx-prd-nkpi-value"><?php echo self::esc($card['value']); ?></span>
-                    </span>
-                </a>
-            <?php endforeach; ?>
+        <div id="lx-prd-dashboard" class="lx-prd-jp-dash" style="display:none;">
+            <div class="lx-prd-jp-topbar">
+                <div class="lx-prd-jp-top-left">
+                    <span class="lx-prd-jp-brand"><?php echo self::esc(__('Quản lý sản phẩm', 'lx-landing')); ?></span>
+                    <?php if (is_array($view_stats)) : ?>
+                        <div class="lx-prd-jp-view-pills" title="<?php echo self::esc(__('Thống kê nhanh lượt xem sản phẩm', 'lx-landing')); ?>">
+                            <span class="lx-prd-vp">
+                                <?php echo self::esc(__('Tổng xem:', 'lx-landing')); ?>
+                                <strong><?php echo self::esc(number_format_i18n((int) $view_stats['total_views'])); ?></strong>
+                            </span>
+                            <span class="lx-prd-vp">
+                                <?php echo self::esc(__('Hôm nay:', 'lx-landing')); ?>
+                                <strong><?php echo self::esc(number_format_i18n((int) $view_stats['views_today'])); ?></strong>
+                            </span>
+                            <span class="lx-prd-vp">
+                                <?php echo self::esc(__('Tháng này:', 'lx-landing')); ?>
+                                <strong><?php echo self::esc(number_format_i18n((int) $view_stats['views_this_month'])); ?></strong>
+                                <?php if (!empty($view_stats['month_badge'])) : ?>
+                                    <span class="lx-prd-vp-trend is-<?php echo self::esc($view_stats['month_trend']); ?>"><?php echo self::esc($view_stats['month_badge']); ?></span>
+                                <?php endif; ?>
+                            </span>
+                            <?php if (!empty($view_stats['top_product']['title'])) :
+                                $top_href = !empty($view_stats['top_product']['edit_url']) ? $view_stats['top_product']['edit_url'] : $view_stats['top_product']['view_url'];
+                            ?>
+                                <a href="<?php echo self::esc($top_href); ?>" class="lx-prd-vp is-top" title="<?php echo self::esc($view_stats['top_product']['title'] . ' (' . (int) $view_stats['top_product']['views'] . ' lượt xem)'); ?>">
+                                    ★ <?php echo self::esc(mb_strimwidth((string) $view_stats['top_product']['title'], 0, 26, '...')); ?>
+                                    <strong>(<?php echo (int) $view_stats['top_product']['views']; ?>)</strong>
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <div class="lx-prd-jp-top-right">
+                    <a href="<?php echo self::esc($is_sorted_v ? $base_url : $sort_most); ?>" class="lx-prd-top-btn<?php echo $is_sorted_v ? ' is-gold' : ''; ?>">
+                        <span class="dashicons dashicons-chart-bar"></span>
+                        <span><?php echo self::esc($is_sorted_v ? __('Bỏ xếp lượt xem', 'lx-landing') : __('Xem nhiều nhất', 'lx-landing')); ?></span>
+                    </a>
+                    <a href="<?php echo self::esc($sort_order); ?>" class="lx-prd-top-btn" title="<?php echo self::esc(__('Kéo thả sắp xếp thứ tự sản phẩm', 'lx-landing')); ?>">
+                        <span class="dashicons dashicons-sort"></span>
+                        <span><?php echo self::esc(__('Sắp xếp', 'lx-landing')); ?></span>
+                    </a>
+                    <button type="button" id="lx-prd-toggle-kpis" class="lx-prd-top-btn lx-prd-top-icon" aria-expanded="true" aria-label="<?php echo self::esc(__('Thu gọn / Mở rộng thống kê', 'lx-landing')); ?>" title="<?php echo self::esc(__('Thu gọn / Mở rộng thống kê', 'lx-landing')); ?>">
+                        <span class="dashicons dashicons-arrow-up-alt2"></span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="lx-prd-native-kpis" class="lx-prd-native-kpis">
+                <?php foreach ($cards as $card) : ?>
+                    <a href="<?php echo self::esc($card['url']); ?>" class="lx-prd-nkpi-card is-<?php echo self::esc($card['tone']); ?><?php echo $card['active'] ? ' is-active' : ''; ?>">
+                        <span class="lx-prd-nkpi-icon"><span class="dashicons <?php echo self::esc($card['icon']); ?>" aria-hidden="true"></span></span>
+                        <span class="lx-prd-nkpi-body">
+                            <span class="lx-prd-nkpi-label"><?php echo self::esc($card['label']); ?></span>
+                            <span class="lx-prd-nkpi-value"><?php echo self::esc($card['value']); ?></span>
+                        </span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
         </div>
+
+        <div id="lx-prd-quick-tags" class="lx-prd-qt-bar" style="display:none;" aria-label="<?php echo self::esc(__('Lối tắt lọc nhanh sản phẩm', 'lx-landing')); ?>">
+            <span class="lx-prd-qt-label"><?php echo self::esc(__('Lọc nhanh:', 'lx-landing')); ?></span>
+            <a href="<?php echo self::esc($base_url); ?>" class="lx-prd-qt-pill<?php echo $is_all_active ? ' is-navy-active' : ' is-slate'; ?>"><?php echo self::esc(__('Tất cả', 'lx-landing')); ?> (<?php echo (int) $kpis['total']; ?>)</a>
+            <a href="<?php echo self::esc(add_query_arg('post_status', 'publish', $base_url)); ?>" class="lx-prd-qt-pill is-green<?php echo $cur_status === 'publish' ? ' is-current' : ''; ?>"><?php echo self::esc(__('Đang bán', 'lx-landing')); ?> (<?php echo (int) $kpis['publish']; ?>)</a>
+            <a href="<?php echo self::esc(add_query_arg('post_status', 'draft', $base_url)); ?>" class="lx-prd-qt-pill is-slate<?php echo $cur_status === 'draft' ? ' is-current' : ''; ?>"><?php echo self::esc(__('Bản nháp', 'lx-landing')); ?> (<?php echo (int) $kpis['draft']; ?>)</a>
+            <a href="<?php echo self::esc(add_query_arg('lx_on_sale', '1', $base_url)); ?>" class="lx-prd-qt-pill is-purple<?php echo $cur_on_sale ? ' is-current' : ''; ?>"><?php echo self::esc(__('Giảm giá', 'lx-landing')); ?> (<?php echo (int) $kpis['on_sale']; ?>)</a>
+            <a href="<?php echo self::esc(add_query_arg('stock_status', 'lowstock', $base_url)); ?>" class="lx-prd-qt-pill is-orange<?php echo $cur_stock === 'lowstock' ? ' is-current' : ''; ?>"><?php echo self::esc(__('Sắp hết', 'lx-landing')); ?> (<?php echo (int) $kpis['low_stock']; ?>)</a>
+            <a href="<?php echo self::esc(add_query_arg('stock_status', 'outofstock', $base_url)); ?>" class="lx-prd-qt-pill is-red<?php echo $cur_stock === 'outofstock' ? ' is-current' : ''; ?>"><?php echo self::esc(__('Hết hàng', 'lx-landing')); ?> (<?php echo (int) $kpis['outofstock']; ?>)</a>
+        </div>
+
         <script>
         (function() {
-            var bar = document.getElementById('lx-prd-native-kpis');
-            if (!bar) { return; }
-            var anchor = document.querySelector('#wpbody-content .wrap > hr.wp-header-end')
-                || document.querySelector('#wpbody-content .wrap > ul.subsubsub');
-            if (anchor && anchor.parentNode) {
-                if (anchor.tagName === 'HR') {
-                    anchor.parentNode.insertBefore(bar, anchor.nextSibling);
-                } else {
-                    anchor.parentNode.insertBefore(bar, anchor);
+            var hasActiveFilter = <?php echo $has_filter ? 'true' : 'false'; ?>;
+            var resetUrl = <?php echo wp_json_encode($base_url); ?>;
+
+            function mountProductsUX() {
+                var dash = document.getElementById('lx-prd-dashboard');
+                var wrap = document.querySelector('#wpbody-content > .wrap');
+                if (!dash || !wrap) { return; }
+
+                // 1. Mount compact Japanese Navy dashboard above the table card
+                var headerEnd = wrap.querySelector(':scope > hr.wp-header-end') || wrap.querySelector(':scope > ul.subsubsub');
+                if (headerEnd && headerEnd.parentNode) {
+                    if (headerEnd.tagName === 'HR') {
+                        headerEnd.parentNode.insertBefore(dash, headerEnd.nextSibling);
+                    } else {
+                        headerEnd.parentNode.insertBefore(dash, headerEnd);
+                    }
+                    dash.style.display = 'block';
                 }
-                bar.style.display = 'grid';
+
+                // Restore collapse state (default expanded for Japanese Anshin UX)
+                var toggleBtn = document.getElementById('lx-prd-toggle-kpis');
+                if (toggleBtn) {
+                    try {
+                        if (window.localStorage.getItem('lx_prd_panel_collapsed') === '1') {
+                            dash.classList.add('is-collapsed');
+                            toggleBtn.setAttribute('aria-expanded', 'false');
+                        }
+                        toggleBtn.addEventListener('click', function() {
+                            var collapsed = dash.classList.toggle('is-collapsed');
+                            toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                            window.localStorage.setItem('lx_prd_panel_collapsed', collapsed ? '1' : '0');
+                        });
+                    } catch (e) {}
+                }
+
+                // 2. Wrap form#posts-filter into unified .lx-prd-table-card
+                var form = document.getElementById('posts-filter');
+                if (!form || wrap.querySelector('.lx-prd-table-card')) { return; }
+
+                var card = document.createElement('div');
+                card.className = 'lx-prd-table-card';
+                var headBar = document.createElement('div');
+                headBar.className = 'lx-prd-table-head-bar';
+
+                form.parentNode.insertBefore(card, form);
+
+                // Move search box into headBar & add helpful Vietnamese placeholder
+                var searchBox = form.querySelector(':scope > p.search-box');
+                if (searchBox) {
+                    var sInput = searchBox.querySelector('input[type="search"]');
+                    if (sInput) {
+                        sInput.setAttribute('form', 'posts-filter');
+                        if (!sInput.getAttribute('placeholder')) {
+                            sInput.setAttribute('placeholder', 'Tìm theo tên sản phẩm, SKU, ID...');
+                        }
+                    }
+                    var sBtn = searchBox.querySelector('input[type="submit"], button');
+                    if (sBtn) {
+                        sBtn.setAttribute('form', 'posts-filter');
+                    }
+                    headBar.appendChild(searchBox);
+                }
+
+                // Move quick-filter tags beside search box
+                var qt = document.getElementById('lx-prd-quick-tags');
+                if (qt) {
+                    qt.style.display = 'flex';
+                    headBar.appendChild(qt);
+                }
+
+                card.appendChild(headBar);
+                card.appendChild(form);
+
+                // 3. Reorganize .tablenav.top into clean Filter Bento Panel + Bulk/Pagination Row
+                var topNav = form.querySelector('.tablenav.top');
+                if (topNav) {
+                    var bulkBox = topNav.querySelector(':scope > .alignleft.actions.bulkactions');
+                    var filterBoxes = topNav.querySelectorAll(':scope > .alignleft.actions:not(.bulkactions)');
+                    var pagesBox = topNav.querySelector(':scope > .tablenav-pages');
+
+                    // Deduplicate English "Bulk edit ↗︎" option in BOTH top & bottom bulk selectors
+                    ['#bulk-action-selector-top', '#bulk-action-selector-bottom'].forEach(function(selQ) {
+                        var bulkSel = form.querySelector(selQ);
+                        if (!bulkSel) { return; }
+                        for (var bi = bulkSel.options.length - 1; bi >= 0; bi--) {
+                            var optTxt = (bulkSel.options[bi].text || '').trim();
+                            if (/^Bulk edit/i.test(optTxt)) {
+                                bulkSel.remove(bi);
+                            }
+                        }
+                    });
+
+                    // Build structured Filter Bento Panel
+                    var filterPanel = document.createElement('div');
+                    filterPanel.className = 'lx-prd-filter-panel';
+
+                    var labelMap = {
+                        'product_cat': 'Danh mục',
+                        'product_type': 'Loại SP',
+                        'stock_status': 'Tồn kho',
+                        'catalog_visibility': 'Hiển thị',
+                        'seo_filter': 'Điểm SEO',
+                        'readability_filter': 'Độ dễ đọc',
+                        'product_brand': 'Thương hiệu'
+                    };
+
+                    var submitBtn = null;
+                    filterBoxes.forEach(function(box) {
+                        var selects = Array.prototype.slice.call(box.querySelectorAll('select'));
+                        selects.forEach(function(sel) {
+                            // Auto-hide empty brand dropdown (only 1 placeholder option)
+                            if (sel.id === 'product_brand' && sel.options.length <= 1) {
+                                sel.style.display = 'none';
+                                return;
+                            }
+                            // Fix truncated / English option labels (match by id OR name)
+                            var fKey = sel.name || sel.id || '';
+                            if (sel.options.length > 0) {
+                                var firstOpt = sel.options[0];
+                                if (fKey === 'stock_status' || sel.id === 'stock_status') { firstOpt.text = 'Tất cả tồn kho'; }
+                                else if (fKey === 'catalog_visibility' || sel.id === 'catalog_visibility') { firstOpt.text = 'Tất cả hiển thị'; }
+                                else if (fKey === 'product_type' || sel.id === 'dropdown_product_type') { firstOpt.text = 'Tất cả loại SP'; }
+                                else if (fKey === 'seo_filter' || sel.id === 'wpseo-filter') { firstOpt.text = 'Tất cả điểm SEO'; }
+                                else if (fKey === 'readability_filter' || sel.id === 'wpseo-readability-filter') { firstOpt.text = 'Tất cả độ đọc'; }
+                            }
+                            for (var oi = 0; oi < sel.options.length; oi++) {
+                                if (sel.options[oi].text && sel.options[oi].text.indexOf('Not analyzed') !== -1) {
+                                    sel.options[oi].text = sel.options[oi].text.replace('Not analyzed', 'Chưa phân tích');
+                                }
+                            }
+
+                            var field = document.createElement('div');
+                            field.className = 'lx-prd-filter-field';
+                            var lbl = document.createElement('label');
+                            lbl.className = 'lx-prd-filter-label';
+                            if (sel.id) {
+                                lbl.setAttribute('for', sel.id);
+                            }
+                            lbl.textContent = labelMap[sel.name] || labelMap[sel.id] || 'Lọc';
+                            field.appendChild(lbl);
+                            field.appendChild(sel);
+                            filterPanel.appendChild(field);
+                        });
+                        var sub = box.querySelector('input[type="submit"], #post-query-submit');
+                        if (sub) {
+                            sub.value = 'Áp dụng lọc';
+                            submitBtn = sub;
+                        }
+                        box.style.display = 'none';
+                    });
+
+                    if (submitBtn) {
+                        filterPanel.appendChild(submitBtn);
+                    }
+                    if (hasActiveFilter) {
+                        var resetLink = document.createElement('a');
+                        resetLink.href = resetUrl;
+                        resetLink.className = 'lx-prd-reset-btn';
+                        resetLink.innerHTML = '<span class="dashicons dashicons-no-alt"></span><span>Xóa lọc</span>';
+                        filterPanel.appendChild(resetLink);
+                    }
+
+                    // Build clean Bulk Actions (left) + Pagination/Count (right) row
+                    var bpRow = document.createElement('div');
+                    bpRow.className = 'lx-prd-bulk-page-row';
+                    if (bulkBox) { bpRow.appendChild(bulkBox); }
+                    if (pagesBox) { bpRow.appendChild(pagesBox); }
+
+                    topNav.insertBefore(filterPanel, topNav.firstChild);
+                    topNav.appendChild(bpRow);
+                }
+
+                // 4. Wrap table in horizontal scroll container
+                var table = form.querySelector('table.wp-list-table');
+                if (table && !table.parentNode.classList.contains('lx-prd-table-scroll')) {
+                    var scroller = document.createElement('div');
+                    scroller.className = 'lx-prd-table-scroll';
+                    table.parentNode.insertBefore(scroller, table);
+                    scroller.appendChild(table);
+                }
+
+                // 5. Enrich Name cell cleanly (strip raw pipe "|" inside .id span, surface Biến thể & SKU badges from inline WC data)
+                if (table) {
+                    table.querySelectorAll('tbody tr').forEach(function(tr) {
+                        var idSpan = tr.querySelector('.row-actions > span.id');
+                        if (idSpan) {
+                            idSpan.textContent = (idSpan.textContent || '').replace(/\s*\|\s*$/, '').replace(/^ID:\s*/i, '#');
+                        }
+                        var strongEl = tr.querySelector('th.column-name > strong');
+                        var inlineWc = tr.querySelector('div[id^="woocommerce_inline_"]');
+                        if (strongEl && inlineWc && !strongEl.querySelector('.lx-prd-inline-meta')) {
+                            var pTypeEl = inlineWc.querySelector('.product_type');
+                            var skuEl = inlineWc.querySelector('.sku');
+                            var pType = pTypeEl ? (pTypeEl.textContent || '').trim() : '';
+                            var sku = skuEl ? (skuEl.textContent || '').trim() : '';
+                            if (pType === 'variable') {
+                                var vBadge = document.createElement('span');
+                                vBadge.className = 'lx-prd-inline-meta is-var';
+                                vBadge.textContent = 'Biến thể';
+                                strongEl.appendChild(vBadge);
+                            }
+                            if (sku) {
+                                var sBadge = document.createElement('span');
+                                sBadge.className = 'lx-prd-inline-meta is-sku';
+                                sBadge.textContent = 'SKU: ' + sku;
+                                strongEl.appendChild(sBadge);
+                            }
+                        }
+                    });
+                }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', mountProductsUX);
+            } else {
+                mountProductsUX();
             }
         })();
         </script>
@@ -743,7 +1069,7 @@ class LX_Admin_Products_Dashboard
             'trash'            => $counts['trash'],
             'low_stock'        => $stock_row ? (int) $stock_row->low_stock_cnt : 0,
             'outofstock'       => $stock_row ? (int) $stock_row->outofstock_cnt : 0,
-            'on_sale'          => $stock_row ? (int) $stock_row->onsale_cnt : 0,
+            'on_sale'          => count($this->get_on_sale_parent_ids()),
             'total_views'      => (int) $views_stats['total_views'],
             'viewed_products'  => (int) $views_stats['viewed_products'],
             'avg_views'        => (float) $views_stats['avg_views'],

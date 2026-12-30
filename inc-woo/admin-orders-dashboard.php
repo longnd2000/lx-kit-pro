@@ -295,13 +295,20 @@ class LX_Admin_Orders_Dashboard
             wp_enqueue_script('lx-admin-orders', LX_KIT_PRO_URL . 'assets/js/admin/admin-orders.js', array('jquery', 'selectWoo'), $js_ver, true);
 
             $status_list = array();
+            $group_order = array('general' => 0, 'shipping' => 1, 'payment' => 2);
             foreach (wc_get_order_statuses() as $slug => $label) {
                 $clean_slug = strpos($slug, 'wc-') === 0 ? substr($slug, 3) : $slug;
+                $group      = $this->classify_order_status_group($clean_slug);
                 $status_list[] = array(
                     'slug'  => $clean_slug,
                     'label' => $label,
+                    'group' => $group,
+                    'order' => isset($group_order[$group]) ? $group_order[$group] : 0,
                 );
             }
+            usort($status_list, function ($a, $b) {
+                return ($a['order'] <=> $b['order']);
+            });
 
             $snapshot = $this->get_latest_order_snapshot_meta();
 
@@ -317,22 +324,23 @@ class LX_Admin_Orders_Dashboard
                 'liveEnabled'       => $this->is_live_enabled(),
                 'initialSnapshot'   => $snapshot,
                 'unreadCount'       => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+                'criticalStatuses'  => array('cancelled', 'failed', 'refunded', 'grab-failed', 'pay-failed', 'pay-cancelled', 'pay-refunded', 'pay-expired'),
                 'exportBase'        => add_query_arg(array(
                     'action'   => 'lx_orders_export_csv',
                     'security' => wp_create_nonce('lx_orders_dashboard_nonce'),
                 ), admin_url('admin-ajax.php')),
                 'i18n'              => array(
-                    'loading'         => __('Đang tải dữ liệu...', 'lx-landing'),
-                    'errorGeneric'    => __('Có lỗi xảy ra, vui lòng thử lại.', 'lx-landing'),
-                    'statusUpdated'   => __('Đã cập nhật trạng thái đơn hàng.', 'lx-landing'),
-                    'noteAdded'       => __('Đã thêm ghi chú vào đơn hàng.', 'lx-landing'),
-                    'copied'          => __('Đã sao chép vào bộ nhớ tạm.', 'lx-landing'),
-                    'emptyNote'       => __('Vui lòng nhập nội dung ghi chú.', 'lx-landing'),
-                    'noOrders'        => __('Không có đơn hàng nào trong kỳ báo cáo.', 'lx-landing'),
+                    'loading'         => __('Đang tải dữ liệu đơn hàng, vui lòng chờ giây lát...', 'lx-landing'),
+                    'errorGeneric'    => __('Rất tiếc, đã xảy ra lỗi khi xử lý yêu cầu. Vui lòng kiểm tra lại và thử lại.', 'lx-landing'),
+                    'statusUpdated'   => __('Đã cập nhật trạng thái đơn hàng thành công.', 'lx-landing'),
+                    'noteAdded'       => __('Đã lưu ghi chú vào đơn hàng.', 'lx-landing'),
+                    'copied'          => __('Đã sao chép thông tin đơn hàng vào bộ nhớ tạm.', 'lx-landing'),
+                    'emptyNote'       => __('Vui lòng nhập nội dung ghi chú trước khi lưu.', 'lx-landing'),
+                    'noOrders'        => __('Hiện không có đơn hàng nào trong khoảng thời gian đã chọn.', 'lx-landing'),
                     'liveActive'      => __('Live 10s', 'lx-landing'),
                     'livePaused'      => __('Tạm dừng', 'lx-landing'),
-                    'refreshed'       => __('Đã làm mới danh sách đơn hàng.', 'lx-landing'),
-                    'newOrderSingular'=> __('Có đơn hàng mới', 'lx-landing'),
+                    'refreshed'       => __('Đã làm mới bảng đơn hàng và số liệu báo cáo.', 'lx-landing'),
+                    'newOrderSingular'=> __('Có đơn hàng mới vừa về', 'lx-landing'),
                     'newOrdersMulti'  => __('Có đơn hàng mới vừa về', 'lx-landing'),
                 ),
             ));
@@ -353,10 +361,10 @@ class LX_Admin_Orders_Dashboard
             $new_columns['cb'] = $columns['cb'];
         }
 
-        $new_columns['lx_order_number']  = __('Đơn hàng', 'lx-landing');
-        $new_columns['lx_customer']      = __('Khách & Giao nhận', 'lx-landing');
+        $new_columns['lx_order_number']  = __('Mã đơn & Khách hàng', 'lx-landing');
+        $new_columns['lx_customer']      = __('Liên hệ, Địa chỉ & Thanh toán', 'lx-landing');
         $new_columns['order_status']     = __('Trạng thái', 'lx-landing');
-        $new_columns['lx_order_summary'] = __('Sản phẩm & Tổng tiền', 'lx-landing');
+        $new_columns['lx_order_summary'] = __('Chi tiết sản phẩm & Tổng tiền', 'lx-landing');
 
         // Preserve any 3rd-party columns before actions, except replaced/redundant ones.
         $skip = array('cb', 'order_number', 'lx_order_number', 'order_date', 'order_status', 'order_total', 'wc_actions', 'lx_actions', 'lx_order_items', 'lx_order_summary', 'billing_address', 'shipping_address');
@@ -576,29 +584,31 @@ class LX_Admin_Orders_Dashboard
                 padding: 0 !important;
                 margin: 0 !important;
                 font-weight: 700 !important;
-                font-size: 12.5px !important;
-                line-height: 1.35 !important;
+                font-size: 12px !important;
+                line-height: 1.3 !important;
                 color: #ffffff !important;
                 display: flex !important;
                 align-items: center !important;
                 justify-content: space-between !important;
-                gap: 6px;
+                gap: 4px;
                 white-space: nowrap !important;
+                overflow: hidden;
             }
             #adminmenu li.lx-smart-order-menu .wp-menu-name::after {
-                content: "SMART";
+                content: "S";
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                padding: 2px 6px;
-                border-radius: 999px;
-                background: rgba(255, 255, 255, 0.2);
-                border: 1px solid rgba(255, 255, 255, 0.35);
+                width: 16px;
+                height: 16px;
+                padding: 0;
+                border-radius: 4px;
+                background: rgba(255, 255, 255, 0.24);
+                border: 1px solid rgba(255, 255, 255, 0.45);
                 color: #ffffff;
-                font-size: 8.5px;
+                font-size: 9.5px;
                 font-weight: 800;
                 line-height: 1;
-                letter-spacing: 0.06em;
                 flex-shrink: 0;
             }
             #adminmenu li.lx-smart-order-menu:hover,
@@ -712,16 +722,87 @@ class LX_Admin_Orders_Dashboard
                 $buyer = (string) $user->display_name;
             }
         }
-        $buyer = apply_filters('woocommerce_admin_order_buyer_name', $buyer, $order);
+        $buyer     = apply_filters('woocommerce_admin_order_buyer_name', $buyer, $order);
         $is_unseen = function_exists('lx_is_order_unseen') && lx_is_order_unseen($order);
+        $is_cf7    = ($order->get_created_via() === 'contact_form_7');
+        $is_quote  = ($order->get_created_via() === 'quote_form' || $order->get_meta('_lx_is_quote_order') === 'yes');
+        $is_wallet = ($order->get_created_via() === 'my_account_wallet' || $order->get_meta('_is_wallet_deposit') === 'yes' || $order->get_meta('_is_wallet_withdrawal') === 'yes');
+        $cust_cnt  = $this->get_customer_orders_count(
+            (int) $order->get_customer_id(),
+            trim((string) $order->get_billing_email()),
+            trim((string) $order->get_billing_phone())
+        );
+
+        $dt        = $order->get_date_created();
+        $time_str  = '';
+        $date_str  = '';
+        $rel_str   = '';
+        if ($dt) {
+            $tz       = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+            $local_dt = clone $dt;
+            $local_dt->setTimezone($tz);
+            $date_str = $local_dt->format('d/m/Y');
+            $time_str = $local_dt->format('H:i');
+            $diff_sec = max(0, time() - $dt->getTimestamp());
+            if ($diff_sec < 3600) {
+                $rel_str = max(1, (int) floor($diff_sec / 60)) . ' phút trước';
+            } elseif ($diff_sec < 86400) {
+                $rel_str = (int) floor($diff_sec / 3600) . ' giờ trước';
+            } elseif ($diff_sec < 86400 * 30) {
+                $rel_str = (int) floor($diff_sec / 86400) . ' ngày trước';
+            }
+        }
+
+        $source_label = '';
+        if ($is_quote) {
+            $source_label = __('Báo giá', 'lx-landing');
+        } elseif ($is_cf7) {
+            $source_label = __('Form CF7', 'lx-landing');
+        } elseif ($is_wallet) {
+            $source_label = __('Ví điện tử', 'lx-landing');
+        } elseif ($order->get_created_via() === 'checkout') {
+            $source_label = __('Website', 'lx-landing');
+        } elseif ($order->get_created_via() === 'admin') {
+            $source_label = __('Tạo tay', 'lx-landing');
+        }
         ?>
         <div class="lx-ord-number-cell no-link<?php echo $is_unseen ? ' is-unseen' : ''; ?>" data-order-id="<?php echo self::esc($order->get_id()); ?>" data-unseen="<?php echo $is_unseen ? '1' : '0'; ?>">
-            <?php if ($is_unseen) : ?>
-                <span class="lx-ord-unseen-badge" title="<?php echo self::esc(__('Đơn hàng mới chưa xem', 'lx-landing')); ?>">
-                    <span class="lx-ord-unseen-dot"></span><?php echo self::esc(__('Mới', 'lx-landing')); ?>
-                </span>
+            <div class="lx-jp-order-top">
+                <span class="lx-jp-order-id">#<?php echo self::esc($order->get_order_number()); ?></span>
+                <?php if ($is_unseen) : ?>
+                    <span class="lx-ord-unseen-badge" title="<?php echo self::esc(__('Đơn hàng mới chưa xem', 'lx-landing')); ?>">
+                        <span class="lx-ord-unseen-dot"></span><?php echo self::esc(__('Mới', 'lx-landing')); ?>
+                    </span>
+                <?php endif; ?>
+                <?php if ($source_label !== '') : ?>
+                    <span class="lx-jp-src-tag<?php echo $is_cf7 ? ' is-cf7' : ($is_quote ? ' is-quote' : ''); ?>"><?php echo self::esc($source_label); ?></span>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($buyer !== '') : ?>
+                <div class="lx-jp-order-buyer"><?php echo self::esc($buyer); ?></div>
+            <?php else : ?>
+                <div class="lx-jp-order-buyer lx-ord-muted"><?php echo self::esc(__('Khách vãng lai', 'lx-landing')); ?></div>
             <?php endif; ?>
-            <strong class="lx-ord-number-text no-link">#<?php echo self::esc($order->get_order_number()); ?> <?php echo self::esc($buyer); ?></strong>
+
+            <div class="lx-jp-order-meta">
+                <?php if ($cust_cnt >= 2) : ?>
+                    <span class="lx-jp-cust-badge is-repeat" title="<?php echo self::esc(sprintf(__('Khách đã đặt tổng cộng %d đơn hàng', 'lx-landing'), $cust_cnt)); ?>">
+                        <?php echo self::esc(sprintf(__('Khách quen (%d đơn)', 'lx-landing'), $cust_cnt)); ?>
+                    </span>
+                <?php elseif ($cust_cnt === 1) : ?>
+                    <span class="lx-jp-cust-badge is-new"><?php echo self::esc(__('Khách mới', 'lx-landing')); ?></span>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($date_str !== '') : ?>
+                <div class="lx-jp-order-time">
+                    <span><?php echo self::esc($date_str . ' ' . $time_str); ?></span>
+                    <?php if ($rel_str !== '') : ?>
+                        <span class="lx-jp-order-rel">(<?php echo self::esc($rel_str); ?>)</span>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
         </div>
         <?php
     }
@@ -778,94 +859,108 @@ class LX_Admin_Orders_Dashboard
             trim((string) ($order->get_shipping_state() ? $order->get_shipping_state() : $order->get_billing_state())),
         ));
         $compact_address = !empty($addr_parts) ? implode(', ', $addr_parts) : '';
+        $email           = trim((string) $order->get_billing_email());
+        $cust_note       = trim((string) $order->get_customer_note());
+        $has_vat         = function_exists('lx_get_order_invoice_meta') && (lx_get_order_invoice_meta($order, 'invoice_enable') === '1');
+        $ship_method     = trim((string) $order->get_shipping_method());
+        $phone_clean     = preg_replace('/[^0-9]/', '', $phone);
         ?>
-        <div class="lx-ord-payship-cell" data-order-id="<?php echo self::esc($order_id); ?>">
-            <div class="lx-ord-info-row lx-ord-contact-line">
-                <span class="lx-ord-info-label"><?php echo self::esc(__('SĐT:', 'lx-landing')); ?></span>
-                <span class="lx-ord-info-values">
-                <?php if ($phone !== '') :
-                    $phone_clean = preg_replace('/[^0-9]/', '', $phone);
-                    $zalo_phone  = function_exists('lx_woo_format_zalo_phone') ? lx_woo_format_zalo_phone($phone) : $phone_clean;
-                    $carrier     = (string) $order->get_meta('_lx_phone_carrier');
-                    if ($carrier === '' && function_exists('lx_woo_detect_vn_carrier')) {
-                        $carrier = lx_woo_detect_vn_carrier($phone);
-                    }
-                    $lead_quality = (string) $order->get_meta('_lx_lead_quality');
-                    $lead_label   = (string) $order->get_meta('_lx_lead_label');
-                    $lead_score   = (string) $order->get_meta('_lx_lead_score');
-                    $lead_reasons = (string) $order->get_meta('_lx_lead_reasons');
-                ?>
-                    <a href="tel:<?php echo self::esc($phone_clean); ?>" class="lx-ord-phone-link" title="<?php echo self::esc(__('Gọi cho khách hàng', 'lx-landing')); ?>">
-                        <?php echo self::esc($phone); ?>
-                    </a>
-                    <?php if ($carrier !== '') : ?>
-                        <span class="lx-ord-carrier-tag"><?php echo self::esc($carrier); ?></span>
+        <div class="lx-ord-payship-cell lx-jp-contact-cell" data-order-id="<?php echo self::esc($order_id); ?>">
+            <div class="lx-jp-info-row">
+                <span class="lx-jp-row-k"><?php echo self::esc(__('Liên hệ', 'lx-landing')); ?></span>
+                <div class="lx-jp-row-v">
+                    <?php if ($phone !== '') : ?>
+                        <a href="tel:<?php echo self::esc($phone_clean); ?>" class="lx-jp-phone-link"><?php echo self::esc($phone); ?></a>
+                        <button type="button" class="lx-ord-micro-action lx-copy-text-btn" data-copy="<?php echo self::esc($phone); ?>" title="<?php echo self::esc(__('Sao chép số điện thoại', 'lx-landing')); ?>" aria-label="<?php echo self::esc(__('Sao chép SĐT', 'lx-landing')); ?>">
+                            <span class="dashicons dashicons-admin-page"></span>
+                        </button>
+                        <?php if (strlen($phone_clean) >= 9) : ?>
+                            <a href="https://zalo.me/<?php echo self::esc($phone_clean); ?>" target="_blank" rel="noopener noreferrer" class="lx-ord-zalo-link">Zalo</a>
+                        <?php endif; ?>
+                    <?php else : ?>
+                        <span class="lx-ord-muted"><?php echo self::esc(__('Chưa có SĐT', 'lx-landing')); ?></span>
                     <?php endif; ?>
-                    <button type="button" class="lx-ord-micro-action lx-copy-text-btn" data-copy="<?php echo self::esc($phone); ?>" title="<?php echo self::esc(__('Copy SĐT', 'lx-landing')); ?>">
-                        <span class="dashicons dashicons-admin-page"></span>
-                    </button>
-                    <?php if (strlen($zalo_phone) >= 9) : ?>
-                        <a href="https://zalo.me/<?php echo self::esc($zalo_phone); ?>" target="_blank" rel="noopener noreferrer" class="lx-ord-zalo-link" title="<?php echo self::esc(__('Nhắn Zalo', 'lx-landing')); ?>">Zalo</a>
+                    <?php if ($email !== '') : ?>
+                        <span class="lx-jp-email" title="<?php echo self::esc($email); ?>"><?php echo self::esc($email); ?></span>
                     <?php endif; ?>
-                    <?php if ($lead_label !== '') :
-                        $lead_cls   = ($lead_quality === 'trusted') ? 'is-trusted' : (($lead_quality === 'suspect') ? 'is-suspect' : 'is-clean');
-                        $lead_title = __('Điểm Lead:', 'lx-landing') . ' ' . $lead_score . '/100' . ($lead_reasons !== '' ? ' — ' . $lead_reasons : '');
+                </div>
+            </div>
+
+            <div class="lx-jp-info-row">
+                <span class="lx-jp-row-k"><?php echo self::esc(__('Giao tới', 'lx-landing')); ?></span>
+                <div class="lx-jp-row-v">
+                    <?php if ($compact_address !== '') : ?>
+                        <span class="lx-jp-addr-full"><?php echo self::esc($compact_address); ?></span>
+                    <?php else : ?>
+                        <span class="lx-ord-muted"><?php echo self::esc(__('Chưa có địa chỉ giao hàng', 'lx-landing')); ?></span>
+                    <?php endif; ?>
+                    <?php if ($ship_method !== '') : ?>
+                        <span class="lx-ord-carrier-tag"><?php echo self::esc($ship_method); ?></span>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="lx-jp-info-row">
+                <span class="lx-jp-row-k"><?php echo self::esc(__('Thanh toán', 'lx-landing')); ?></span>
+                <div class="lx-jp-row-v lx-jp-contact-pay">
+                    <span class="lx-ord-pay-method"><?php echo self::esc($pay_title); ?></span>
+                    <?php
+                    if (class_exists('LX_Payment_Status_Manager')) :
+                        $pay_summary = class_exists('LX_Payment_Service')
+                            ? LX_Payment_Service::instance()->get_order_payment_summary($order_id)
+                            : null;
+                        $p_type   = $pay_summary ? $pay_summary['payment_type'] : LX_Payment_Status_Manager::classify_payment_type($order->get_payment_method());
+                        $p_status = $pay_summary ? $pay_summary['payment_status'] : ($order->is_paid() ? LX_Payment_Status_Manager::STATUS_PAID : LX_Payment_Status_Manager::STATUS_PENDING);
+                        $p_label  = LX_Payment_Status_Manager::get_label($p_status);
+                        $p_color  = LX_Payment_Status_Manager::get_badge_color($p_status);
+                        $p_type_labels = array(
+                            'online'  => 'Online',
+                            'cod'     => 'COD',
+                            'offline' => 'Offline',
+                        );
+                        $p_type_label = isset($p_type_labels[$p_type]) ? $p_type_labels[$p_type] : strtoupper($p_type);
+                        $p_gw_method  = ($pay_summary && !empty($pay_summary['payment_method'])) ? strtoupper((string) $pay_summary['payment_method']) : '';
                     ?>
-                        <span class="lx-ord-lead-badge <?php echo self::esc($lead_cls); ?>" title="<?php echo self::esc($lead_title); ?>">
-                            <?php echo self::esc($lead_label); ?>
+                        <span class="lx-ord-pay-type-tag is-<?php echo self::esc($p_type); ?>" title="<?php echo self::esc('Loại thanh toán: ' . $p_type); ?>">
+                            <?php echo self::esc($p_type_label); ?>
+                        </span>
+                        <?php if ($p_type === LX_Payment_Status_Manager::TYPE_ONLINE) : ?>
+                            <?php if ($p_gw_method !== '') : ?>
+                                <span class="lx-ord-pay-gw-tag" title="<?php echo self::esc('Cổng thanh toán: ' . strtolower($p_gw_method)); ?>"><?php echo self::esc($p_gw_method); ?></span>
+                            <?php endif; ?>
+                            <span class="lx-ord-pay-status-badge status-pay-<?php echo self::esc($p_status); ?>" style="--lx-pay-dot:<?php echo self::esc($p_color); ?>;" title="<?php echo self::esc('Trạng thái Gateway: ' . $p_status); ?>">
+                                <?php echo self::esc($p_label); ?>
+                            </span>
+                        <?php elseif ($p_type === LX_Payment_Status_Manager::TYPE_COD) : ?>
+                            <span class="lx-ord-pay-simple-state <?php echo $order->is_paid() ? 'is-done' : 'is-wait'; ?>">
+                                <?php echo self::esc($order->is_paid() ? __('✓ Đã thu hộ', 'lx-landing') : __('○ Chưa thu hộ', 'lx-landing')); ?>
+                            </span>
+                        <?php else : ?>
+                            <span class="lx-ord-pay-simple-state <?php echo $order->is_paid() ? 'is-done' : 'is-wait'; ?>">
+                                <?php echo self::esc($order->is_paid() ? __('✓ Đã xác nhận CK', 'lx-landing') : __('○ Chờ xác nhận CK', 'lx-landing')); ?>
+                            </span>
+                        <?php endif; ?>
+                    <?php else : ?>
+                        <span class="lx-ord-pay-simple-state <?php echo $order->is_paid() ? 'is-done' : 'is-wait'; ?>">
+                            <?php echo self::esc($order->is_paid() ? __('✓ Đã thanh toán', 'lx-landing') : __('○ Chưa thanh toán', 'lx-landing')); ?>
                         </span>
                     <?php endif; ?>
-                <?php else : ?>
-                    <span class="lx-ord-muted"><?php echo self::esc(__('Không có SĐT', 'lx-landing')); ?></span>
-                <?php endif; ?>
-                </span>
-            </div>
-
-            <div class="lx-ord-info-row lx-ord-meta-line">
-                <span class="lx-ord-info-label"><?php echo self::esc(__('Thanh toán:', 'lx-landing')); ?></span>
-                <span class="lx-ord-pay-method"><?php echo self::esc($pay_title); ?></span>
-            </div>
-
-            <?php if ($compact_address !== '') : ?>
-                <div class="lx-ord-info-row">
-                    <span class="lx-ord-info-label"><?php echo self::esc(__('Địa chỉ:', 'lx-landing')); ?></span>
-                    <span class="lx-ord-addr-line" title="<?php echo self::esc($compact_address); ?>">
-                        <?php echo self::esc($compact_address); ?>
-                    </span>
                 </div>
-            <?php endif; ?>
-
-            <div class="lx-ord-info-row">
-                <span class="lx-ord-info-label"><?php echo self::esc(__('Nguồn:', 'lx-landing')); ?></span>
-                <span class="<?php echo $origin_label === 'N/A' ? 'lx-ord-muted' : 'lx-ord-pay-method'; ?>"><?php echo self::esc($origin_label); ?></span>
             </div>
 
-            <?php
-            $dt         = $order->get_date_created();
-            $time_human = '';
-            $time_full  = '';
-            if ($dt) {
-                $tz        = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
-                $ts        = $dt->getTimestamp();
-                $now_ts    = time();
-                $diff      = $now_ts - $ts;
-                $time_full = $dt->setTimezone($tz)->format('H:i · d/m/Y');
-                if ($diff >= 0 && $diff < DAY_IN_SECONDS) {
-                    $time_human = human_time_diff($ts, $now_ts) . ' ' . __('trước', 'lx-landing');
-                } else {
-                    $time_human = $time_full;
-                }
-            }
-            if ($time_human !== '') :
-            ?>
-                <div class="lx-ord-info-row">
-                    <span class="lx-ord-info-label"><?php echo self::esc(__('Thời gian:', 'lx-landing')); ?></span>
-                    <span class="lx-ord-time-val" title="<?php echo self::esc($time_full); ?>">
-                        <?php echo self::esc($time_human); ?>
-                        <?php if ($time_human !== $time_full) : ?>
-                            <span class="lx-ord-muted">(<?php echo self::esc($time_full); ?>)</span>
-                        <?php endif; ?>
-                    </span>
+            <?php if ($has_vat || $cust_note !== '' || ($origin_label !== '' && $origin_label !== 'N/A')) : ?>
+                <div class="lx-jp-extra-flags">
+                    <?php if ($has_vat) : ?>
+                        <span class="lx-ord-tag lx-ord-tag-vat">VAT</span>
+                    <?php endif; ?>
+                    <?php if ($origin_label !== '' && $origin_label !== 'N/A') : ?>
+                        <span class="lx-jp-origin-chip"><?php echo self::esc(__('Nguồn:', 'lx-landing') . ' ' . $origin_label); ?></span>
+                    <?php endif; ?>
+                    <?php if ($cust_note !== '') : ?>
+                        <span class="lx-jp-note-preview" title="<?php echo self::esc($cust_note); ?>">
+                            <strong><?php echo self::esc(__('Ghi chú:', 'lx-landing')); ?></strong> <?php echo self::esc($cust_note); ?>
+                        </span>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>
@@ -883,80 +978,82 @@ class LX_Admin_Orders_Dashboard
         $subtotal       = (float) $order->get_subtotal();
         $shipping_total = (float) $order->get_shipping_total();
         $discount_total = (float) $order->get_discount_total();
+        $tax_total      = (float) $order->get_total_tax();
         $total          = (float) $order->get_total();
+        $is_paid        = $order->is_paid();
+
+        $product_items = array();
+        $total_qty     = 0;
+        foreach ($items as $item) {
+            if ($item instanceof WC_Order_Item_Product) {
+                $product_items[] = $item;
+                $total_qty += max(1, (int) $item->get_quantity());
+            }
+        }
+        $show_limit = 3;
+        $visible_items = array_slice($product_items, 0, $show_limit);
+        $extra_cnt     = max(0, count($product_items) - $show_limit);
         ?>
         <div class="lx-ord-summary-cell">
-            <?php if (!empty($items)) : ?>
+            <?php if (!empty($visible_items)) : ?>
                 <div class="lx-ord-sum-items">
-                    <?php foreach ($items as $item) :
-                        if (!($item instanceof WC_Order_Item_Product)) {
-                            continue;
-                        }
-                        $qty        = max(1, (int) $item->get_quantity());
-                        $line_total = (float) $item->get_total();
-                        $unit_price = $qty > 0 ? ((float) $item->get_subtotal() / $qty) : 0.0;
-                        $item_name  = html_entity_decode((string) $item->get_name(), ENT_QUOTES, 'UTF-8');
+                    <?php foreach ($visible_items as $p_item) :
+                        $p_qty   = max(1, (int) $p_item->get_quantity());
+                        $p_name  = html_entity_decode((string) $p_item->get_name(), ENT_QUOTES, 'UTF-8');
+                        $p_total = (float) $p_item->get_total();
                     ?>
-                        <div class="lx-ord-sum-item">
-                            <span class="lx-ord-sum-name" title="<?php echo self::esc($item_name); ?>">
-                                <?php echo self::esc($item_name); ?>
-                            </span>
+                        <div class="lx-ord-sum-item" title="<?php echo self::esc($p_name); ?>">
+                            <span class="lx-ord-sum-name"><?php echo self::esc($p_name); ?></span>
                             <span class="lx-ord-sum-calc">
-                                <span class="lx-ord-sum-formula"><?php echo self::esc($this->format_money_plain($unit_price)); ?> &times; <?php echo (int) $qty; ?></span>
-                                <strong class="lx-ord-sum-line-total"><?php echo self::esc($this->format_money_plain($line_total)); ?></strong>
+                                <span class="lx-ord-sum-formula">&times;<?php echo (int) $p_qty; ?></span>
+                                <span class="lx-ord-sum-line-total"><?php echo self::esc($this->format_money_plain($p_total)); ?></span>
                             </span>
                         </div>
                     <?php endforeach; ?>
+                    <?php if ($extra_cnt > 0) : ?>
+                        <div class="lx-jp-sum-more-row">
+                            <span class="lx-jp-sum-more"><?php echo self::esc(sprintf(__('+ %d sản phẩm khác (tổng %d SP)', 'lx-landing'), $extra_cnt, $total_qty)); ?></span>
+                        </div>
+                    <?php endif; ?>
                 </div>
             <?php else : ?>
                 <?php
                 $is_wallet_wd  = ($order->get_meta('_is_wallet_withdrawal') === 'yes');
                 $is_wallet_dep = ($order->get_meta('_is_wallet_deposit') === 'yes');
                 if ($is_wallet_wd) :
-                    $net_amount = $order->get_meta('_lx_withdraw_net_amount');
-                    $fee_pct    = $order->get_meta('_lx_withdraw_fee_pct');
-                    $fee_amount = $order->get_meta('_lx_withdraw_fee_amount');
                 ?>
-                    <div class="lx-ord-sum-item">
-                        <span class="lx-ord-sum-name"><?php echo self::esc(__('Rút tiền từ Ví điện tử', 'lx-landing')); ?></span>
-                    </div>
-                    <?php if ($net_amount !== '' && $net_amount !== null) : ?>
-                        <div class="lx-ord-sum-meta" style="color: #b91c1c; font-weight: 600;">
-                            <?php echo self::esc(__('Cần thanh toán:', 'lx-landing') . ' ' . $this->format_money_plain((float) $net_amount)); ?>
-                            <?php if ($fee_pct !== '' && $fee_amount !== '') : ?>
-                                <span class="lx-ord-muted">(<?php echo self::esc(__('Chiết khấu', 'lx-landing') . ' ' . intval($fee_pct) . '%: ' . $this->format_money_plain((float) $fee_amount)); ?>)</span>
-                            <?php endif; ?>
-                        </div>
-                    <?php elseif (trim((string) $order->get_customer_note()) !== '') : ?>
-                        <div class="lx-ord-sum-meta"><?php echo self::esc(trim((string) $order->get_customer_note())); ?></div>
-                    <?php endif; ?>
+                    <div class="lx-ord-sum-item"><span class="lx-ord-sum-name"><?php echo self::esc(__('Rút tiền từ Ví điện tử', 'lx-landing')); ?></span></div>
                 <?php elseif ($is_wallet_dep) : ?>
-                    <div class="lx-ord-sum-item">
-                        <span class="lx-ord-sum-name"><?php echo self::esc(__('Nạp tiền vào Ví điện tử', 'lx-landing')); ?></span>
-                    </div>
-                    <?php $tf_code = trim((string) $order->get_meta('_lx_wallet_transfer_code')); ?>
-                    <?php if ($tf_code !== '') : ?>
-                        <div class="lx-ord-sum-meta"><?php echo self::esc(__('Nội dung CK:', 'lx-landing') . ' ' . $tf_code); ?></div>
-                    <?php endif; ?>
+                    <div class="lx-ord-sum-item"><span class="lx-ord-sum-name"><?php echo self::esc(__('Nạp tiền vào Ví điện tử', 'lx-landing')); ?></span></div>
                 <?php else : ?>
-                    <div class="lx-ord-muted"><?php echo self::esc(__('Đơn không có dòng sản phẩm', 'lx-landing')); ?></div>
+                    <div class="lx-ord-muted"><?php echo self::esc(__('Không có sản phẩm', 'lx-landing')); ?></div>
                 <?php endif; ?>
             <?php endif; ?>
 
             <div class="lx-ord-sum-footer">
-                <?php if ($shipping_total > 0 || $discount_total > 0 || count($items) > 1) : ?>
+                <?php if ($shipping_total > 0 || $discount_total > 0 || $tax_total > 0) : ?>
                     <div class="lx-ord-sum-meta">
-                        <span><?php echo self::esc(__('Tạm tính:', 'lx-landing')); ?> <?php echo self::esc($this->format_money_plain($subtotal)); ?></span>
+                        <span><?php echo self::esc(__('Tạm tính:', 'lx-landing') . ' ' . $this->format_money_plain($subtotal)); ?></span>
                         <?php if ($shipping_total > 0) : ?>
-                            <span>&middot; <?php echo self::esc(__('Ship:', 'lx-landing')); ?> <?php echo self::esc($this->format_money_plain($shipping_total)); ?></span>
+                            <span>&middot; <?php echo self::esc(__('Ship:', 'lx-landing') . ' ' . $this->format_money_plain($shipping_total)); ?></span>
                         <?php endif; ?>
                         <?php if ($discount_total > 0) : ?>
-                            <span class="is-discount">&middot; <?php echo self::esc(__('Giảm:', 'lx-landing')); ?> -<?php echo self::esc($this->format_money_plain($discount_total)); ?></span>
+                            <span class="is-discount">&middot; <?php echo self::esc(__('Giảm:', 'lx-landing') . ' -' . $this->format_money_plain($discount_total)); ?></span>
+                        <?php endif; ?>
+                        <?php if ($tax_total > 0) : ?>
+                            <span>&middot; <?php echo self::esc(__('Thuế:', 'lx-landing') . ' ' . $this->format_money_plain($tax_total)); ?></span>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
                 <div class="lx-ord-sum-total-row">
-                    <span class="lx-ord-sum-total-label"><?php echo self::esc(__('Tổng:', 'lx-landing')); ?></span>
+                    <span class="lx-ord-sum-total-label">
+                        <?php echo self::esc(__('Tổng cộng', 'lx-landing')); ?>
+                        <?php if ($is_paid) : ?>
+                            <span class="lx-ord-paid-tag"><?php echo self::esc(__('Đã TT', 'lx-landing')); ?></span>
+                        <?php else : ?>
+                            <span class="lx-jp-unpaid-tag"><?php echo self::esc(__('Chưa TT', 'lx-landing')); ?></span>
+                        <?php endif; ?>
+                    </span>
                     <strong class="lx-ord-sum-total-val"><?php echo self::esc($this->format_money_plain($total)); ?></strong>
                 </div>
             </div>
@@ -981,19 +1078,23 @@ class LX_Admin_Orders_Dashboard
         $copy_summary = $this->build_order_copy_text($order);
         $is_paid      = $order->is_paid();
         $is_unseen    = function_exists('lx_is_order_unseen') && lx_is_order_unseen($order);
+        $next_action  = $this->get_next_status_action($order->get_status());
         ?>
-        <div class="lx-ord-actions-cell"
+        <div class="lx-ord-actions-cell lx-jp-actions-row"
             data-order-id="<?php echo self::esc($order_id); ?>"
             data-unseen="<?php echo $is_unseen ? '1' : '0'; ?>"
             data-copy="<?php echo self::esc($copy_summary); ?>"
             data-print-url="<?php echo self::esc($print_url); ?>"
             data-edit-url="<?php echo self::esc($edit_url); ?>"
-            data-paid="<?php echo $is_paid ? '1' : '0'; ?>">
-            <button type="button" class="lx-ord-icon-single lx-ord-icon-eye lx-btn-quick-detail" data-order-id="<?php echo self::esc($order_id); ?>" title="<?php echo self::esc(__('Xem nhanh chi tiết đơn hàng', 'lx-landing')); ?>" aria-label="<?php echo self::esc(__('Xem nhanh chi tiết đơn hàng', 'lx-landing')); ?>">
+            data-paid="<?php echo $is_paid ? '1' : '0'; ?>"
+            data-next-status="<?php echo $next_action ? self::esc($next_action['status']) : ''; ?>"
+            data-next-label="<?php echo $next_action ? self::esc($next_action['label']) : ''; ?>"
+            data-next-icon="<?php echo $next_action ? self::esc($next_action['icon']) : ''; ?>">
+            <button type="button" class="lx-ord-btn lx-ord-btn-detail lx-btn-quick-detail" data-order-id="<?php echo self::esc($order_id); ?>" title="<?php echo self::esc(__('Xem nhanh chi tiết đơn hàng', 'lx-landing')); ?>">
                 <span class="dashicons dashicons-visibility"></span>
+                <span><?php echo self::esc(__('Xem', 'lx-landing')); ?></span>
             </button>
-
-            <button type="button" class="lx-ord-icon-single lx-btn-more-actions" data-order-id="<?php echo self::esc($order_id); ?>" title="<?php echo self::esc(__('Thao tác khác (In, Copy, Ghi chú, Thanh toán, Sửa)', 'lx-landing')); ?>" aria-label="<?php echo self::esc(__('Thao tác khác', 'lx-landing')); ?>">
+            <button type="button" class="lx-ord-icon-single lx-btn-more-actions" data-order-id="<?php echo self::esc($order_id); ?>" title="<?php echo self::esc(__('Thao tác khác', 'lx-landing')); ?>" aria-label="<?php echo self::esc(__('Thao tác khác', 'lx-landing')); ?>">
                 <span class="dashicons dashicons-ellipsis"></span>
             </button>
         </div>
@@ -1130,58 +1231,149 @@ class LX_Admin_Orders_Dashboard
      */
     private function render_filter_inputs()
     {
-        $selected_cust    = isset($_GET['lx_customer_key']) ? sanitize_text_field(wp_unslash($_GET['lx_customer_key'])) : '';
-        $selected_pay     = isset($_GET['lx_payment_method']) ? sanitize_text_field(wp_unslash($_GET['lx_payment_method'])) : '';
-        $selected_special = isset($_GET['lx_special_filter']) ? sanitize_key(wp_unslash($_GET['lx_special_filter'])) : '';
-        $date_from        = isset($_GET['lx_date_from']) ? sanitize_text_field(wp_unslash($_GET['lx_date_from'])) : '';
-        $date_to          = isset($_GET['lx_date_to']) ? sanitize_text_field(wp_unslash($_GET['lx_date_to'])) : '';
+        $selected_status   = isset($_GET['status']) ? sanitize_key(wp_unslash($_GET['status'])) : '';
+        $selected_cust     = isset($_GET['lx_customer_key']) ? sanitize_text_field(wp_unslash($_GET['lx_customer_key'])) : '';
+        $selected_pay      = isset($_GET['lx_payment_method']) ? sanitize_text_field(wp_unslash($_GET['lx_payment_method'])) : '';
+        $selected_pay_type = isset($_GET['lx_payment_type']) ? sanitize_key(wp_unslash($_GET['lx_payment_type'])) : '';
+        $selected_pay_stat = isset($_GET['lx_payment_status']) ? sanitize_key(wp_unslash($_GET['lx_payment_status'])) : '';
+        $selected_special  = isset($_GET['lx_special_filter']) ? sanitize_key(wp_unslash($_GET['lx_special_filter'])) : '';
+        $date_from         = isset($_GET['lx_date_from']) ? sanitize_text_field(wp_unslash($_GET['lx_date_from'])) : '';
+        $date_to           = isset($_GET['lx_date_to']) ? sanitize_text_field(wp_unslash($_GET['lx_date_to'])) : '';
 
         $cust_label = $selected_cust !== '' ? $this->resolve_customer_key_label($selected_cust) : '';
 
+        $wc_statuses = function_exists('wc_get_order_statuses') ? wc_get_order_statuses() : array();
         $gateways = array();
         if (function_exists('WC') && WC()->payment_gateways) {
             foreach (WC()->payment_gateways->payment_gateways() as $gw) {
                 $gateways[$gw->id] = $gw->get_title() ? $gw->get_title() : $gw->id;
             }
         }
+        $payment_statuses = class_exists('LX_Payment_Status_Manager') ? LX_Payment_Status_Manager::get_statuses() : array();
+        $active_tags      = array();
+        if ($selected_status !== '' && $selected_status !== 'all') {
+            $active_tags[] = __('Trạng thái:', 'lx-landing') . ' ' . (isset($wc_statuses[$selected_status]) ? $wc_statuses[$selected_status] : $selected_status);
+        }
+        if ($selected_pay_type !== '') {
+            $active_tags[] = __('Loại TT:', 'lx-landing') . ' ' . strtoupper($selected_pay_type);
+        }
+        if ($selected_pay_stat !== '' && isset($payment_statuses[$selected_pay_stat])) {
+            $active_tags[] = __('Gateway:', 'lx-landing') . ' ' . $payment_statuses[$selected_pay_stat]['label'];
+        }
+        if ($selected_pay !== '' && isset($gateways[$selected_pay])) {
+            $active_tags[] = __('Phương thức:', 'lx-landing') . ' ' . $gateways[$selected_pay];
+        }
+        if ($selected_cust !== '' && $cust_label !== '') {
+            $active_tags[] = __('Khách:', 'lx-landing') . ' ' . $cust_label;
+        }
+        if ($selected_special !== '') {
+            $spec_labels = array(
+                'has_vat'  => __('Có hóa đơn VAT', 'lx-landing'),
+                'has_note' => __('Có ghi chú khách', 'lx-landing'),
+                'from_cf7' => __('Từ Contact Form 7', 'lx-landing'),
+            );
+            $active_tags[] = isset($spec_labels[$selected_special]) ? $spec_labels[$selected_special] : $selected_special;
+        }
+        if ($date_from !== '' || $date_to !== '') {
+            $active_tags[] = __('Ngày:', 'lx-landing') . ' ' . ($date_from ? $date_from : '...') . ' → ' . ($date_to ? $date_to : '...');
+        }
         ?>
-        <select name="lx_customer_key" id="lx-customer-smart-filter" class="lx-ord-customer-select" data-placeholder="<?php echo self::esc(__('Tìm khách (Tên, SĐT, Email)...', 'lx-landing')); ?>">
-            <?php if ($selected_cust !== '' && $cust_label !== '') : ?>
-                <option value="<?php echo self::esc($selected_cust); ?>" selected="selected"><?php echo self::esc($cust_label); ?></option>
+        <div class="lx-jp-filters-panel" aria-label="<?php echo self::esc(__('Bộ lọc đơn hàng đầy đủ', 'lx-landing')); ?>">
+            <div class="lx-jp-filter-field">
+                <label class="lx-jp-filter-label" for="lx-filter-order-status"><?php echo self::esc(__('Trạng thái đơn', 'lx-landing')); ?></label>
+                <select name="status" id="lx-filter-order-status" class="lx-ord-filter-select">
+                    <option value="all"><?php echo self::esc(__('Tất cả trạng thái', 'lx-landing')); ?></option>
+                    <?php foreach ($wc_statuses as $st_slug => $st_label) : ?>
+                        <option value="<?php echo self::esc($st_slug); ?>" <?php selected($selected_status, $st_slug); ?>>
+                            <?php echo self::esc($st_label); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="lx-jp-filter-field">
+                <label class="lx-jp-filter-label" for="lx-customer-smart-filter"><?php echo self::esc(__('Khách hàng', 'lx-landing')); ?></label>
+                <select name="lx_customer_key" id="lx-customer-smart-filter" class="lx-ord-customer-select" data-placeholder="<?php echo self::esc(__('Tên, SĐT hoặc Email...', 'lx-landing')); ?>">
+                    <?php if ($selected_cust !== '' && $cust_label !== '') : ?>
+                        <option value="<?php echo self::esc($selected_cust); ?>" selected="selected"><?php echo self::esc($cust_label); ?></option>
+                    <?php endif; ?>
+                </select>
+            </div>
+
+            <div class="lx-jp-filter-field">
+                <label class="lx-jp-filter-label" for="lx-filter-payment-type"><?php echo self::esc(__('Loại thanh toán', 'lx-landing')); ?></label>
+                <select name="lx_payment_type" id="lx-filter-payment-type" class="lx-ord-filter-select">
+                    <option value=""><?php echo self::esc(__('Tất cả loại', 'lx-landing')); ?></option>
+                    <option value="online" <?php selected($selected_pay_type, 'online'); ?>><?php echo self::esc(__('Online', 'lx-landing')); ?></option>
+                    <option value="cod" <?php selected($selected_pay_type, 'cod'); ?>><?php echo self::esc(__('COD', 'lx-landing')); ?></option>
+                    <option value="offline" <?php selected($selected_pay_type, 'offline'); ?>><?php echo self::esc(__('Offline / CK', 'lx-landing')); ?></option>
+                </select>
+            </div>
+
+            <?php if (!empty($payment_statuses)) : ?>
+            <div class="lx-jp-filter-field">
+                <label class="lx-jp-filter-label" for="lx-filter-payment-status"><?php echo self::esc(__('Trạng thái Gateway', 'lx-landing')); ?></label>
+                <select name="lx_payment_status" id="lx-filter-payment-status" class="lx-ord-filter-select">
+                    <option value=""><?php echo self::esc(__('Tất cả trạng thái', 'lx-landing')); ?></option>
+                    <?php foreach ($payment_statuses as $ps_code => $ps_meta) : ?>
+                        <option value="<?php echo self::esc($ps_code); ?>" <?php selected($selected_pay_stat, $ps_code); ?>>
+                            <?php echo self::esc($ps_meta['label']); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <?php endif; ?>
-        </select>
 
-        <select name="lx_payment_method" id="lx-filter-payment" class="lx-ord-filter-select">
-            <option value=""><?php echo self::esc(__('Tất cả thanh toán', 'lx-landing')); ?></option>
-            <?php foreach ($gateways as $gw_id => $gw_title) : ?>
-                <option value="<?php echo self::esc($gw_id); ?>" <?php selected($selected_pay, $gw_id); ?>>
-                    <?php echo self::esc($gw_title); ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
+            <div class="lx-jp-filter-field">
+                <label class="lx-jp-filter-label" for="lx-filter-payment"><?php echo self::esc(__('Phương thức TT', 'lx-landing')); ?></label>
+                <select name="lx_payment_method" id="lx-filter-payment" class="lx-ord-filter-select">
+                    <option value=""><?php echo self::esc(__('Tất cả cổng', 'lx-landing')); ?></option>
+                    <?php foreach ($gateways as $gw_id => $gw_title) : ?>
+                        <option value="<?php echo self::esc($gw_id); ?>" <?php selected($selected_pay, $gw_id); ?>>
+                            <?php echo self::esc($gw_title); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
 
-        <select name="lx_special_filter" id="lx-filter-special" class="lx-ord-filter-select">
-            <option value=""><?php echo self::esc(__('Lọc nâng cao', 'lx-landing')); ?></option>
-            <option value="has_vat" <?php selected($selected_special, 'has_vat'); ?>><?php echo self::esc(__('Có yêu cầu hóa đơn VAT', 'lx-landing')); ?></option>
-            <option value="has_note" <?php selected($selected_special, 'has_note'); ?>><?php echo self::esc(__('Có ghi chú khách hàng', 'lx-landing')); ?></option>
-            <option value="from_cf7" <?php selected($selected_special, 'from_cf7'); ?>><?php echo self::esc(__('Đơn từ Contact Form 7', 'lx-landing')); ?></option>
-        </select>
+            <div class="lx-jp-filter-field">
+                <label class="lx-jp-filter-label" for="lx-filter-special"><?php echo self::esc(__('Điều kiện đặc biệt', 'lx-landing')); ?></label>
+                <select name="lx_special_filter" id="lx-filter-special" class="lx-ord-filter-select">
+                    <option value=""><?php echo self::esc(__('Không giới hạn', 'lx-landing')); ?></option>
+                    <option value="has_vat" <?php selected($selected_special, 'has_vat'); ?>><?php echo self::esc(__('Có hóa đơn VAT', 'lx-landing')); ?></option>
+                    <option value="has_note" <?php selected($selected_special, 'has_note'); ?>><?php echo self::esc(__('Có ghi chú khách', 'lx-landing')); ?></option>
+                    <option value="from_cf7" <?php selected($selected_special, 'from_cf7'); ?>><?php echo self::esc(__('Từ Contact Form 7', 'lx-landing')); ?></option>
+                </select>
+            </div>
 
-        <span class="lx-ord-date-range-wrap" title="<?php echo self::esc(__('Lọc theo khoảng ngày tạo đơn', 'lx-landing')); ?>">
-            <input type="date" name="lx_date_from" value="<?php echo self::esc($date_from); ?>" class="lx-ord-date-input" aria-label="<?php echo self::esc(__('Từ ngày', 'lx-landing')); ?>">
-            <span class="lx-ord-date-sep">&rarr;</span>
-            <input type="date" name="lx_date_to" value="<?php echo self::esc($date_to); ?>" class="lx-ord-date-input" aria-label="<?php echo self::esc(__('Đến ngày', 'lx-landing')); ?>">
-        </span>
+            <div class="lx-jp-filter-field lx-jp-filter-field-date">
+                <label class="lx-jp-filter-label"><?php echo self::esc(__('Khoảng ngày đặt', 'lx-landing')); ?></label>
+                <span class="lx-ord-date-range-wrap" title="<?php echo self::esc(__('Lọc theo khoảng ngày tạo đơn', 'lx-landing')); ?>">
+                    <input type="date" name="lx_date_from" value="<?php echo self::esc($date_from); ?>" class="lx-ord-date-input" aria-label="<?php echo self::esc(__('Từ ngày', 'lx-landing')); ?>">
+                    <span class="lx-ord-date-sep">&rarr;</span>
+                    <input type="date" name="lx_date_to" value="<?php echo self::esc($date_to); ?>" class="lx-ord-date-input" aria-label="<?php echo self::esc(__('Đến ngày', 'lx-landing')); ?>">
+                </span>
+            </div>
 
-        <?php
-        $has_custom_filter = ($selected_cust !== '' || $selected_pay !== '' || $selected_special !== '' || $date_from !== '' || $date_to !== '' || !empty($_GET['s']) || !empty($_GET['m']) || !empty($_GET['status']));
-        if ($has_custom_filter) :
-            $reset_url = admin_url('admin.php?page=wc-orders');
-        ?>
-            <a href="<?php echo self::esc($reset_url); ?>" class="lx-ord-reset-btn" title="<?php echo self::esc(__('Xóa tất cả bộ lọc', 'lx-landing')); ?>">
-                <span class="dashicons dashicons-no-alt"></span>
-                <span><?php echo self::esc(__('Xóa lọc', 'lx-landing')); ?></span>
-            </a>
+            <?php
+            $has_custom_filter = (!empty($active_tags) || !empty($_GET['s']) || !empty($_GET['m']) || !empty($_GET['status']));
+            if ($has_custom_filter) :
+                $reset_url = admin_url('admin.php?page=wc-orders');
+            ?>
+                <a href="<?php echo self::esc($reset_url); ?>" class="lx-ord-reset-btn" title="<?php echo self::esc(__('Xóa tất cả bộ lọc', 'lx-landing')); ?>">
+                    <span class="dashicons dashicons-no-alt"></span>
+                    <span><?php echo self::esc(__('Xóa lọc', 'lx-landing')); ?></span>
+                </a>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!empty($active_tags)) : ?>
+            <div class="lx-jp-active-filters" role="status">
+                <span class="lx-jp-active-label"><?php echo self::esc(__('Đang lọc:', 'lx-landing')); ?></span>
+                <?php foreach ($active_tags as $tag_txt) : ?>
+                    <span class="lx-jp-active-chip"><?php echo self::esc($tag_txt); ?></span>
+                <?php endforeach; ?>
+            </div>
         <?php endif;
     }
 
@@ -1223,6 +1415,8 @@ class LX_Admin_Orders_Dashboard
     {
         $cust_key       = isset($_GET['lx_customer_key']) ? sanitize_text_field(wp_unslash($_GET['lx_customer_key'])) : '';
         $pay_method     = isset($_GET['lx_payment_method']) ? sanitize_text_field(wp_unslash($_GET['lx_payment_method'])) : '';
+        $pay_type       = isset($_GET['lx_payment_type']) ? sanitize_key(wp_unslash($_GET['lx_payment_type'])) : '';
+        $pay_status     = isset($_GET['lx_payment_status']) ? sanitize_key(wp_unslash($_GET['lx_payment_status'])) : '';
         $special_filter = isset($_GET['lx_special_filter']) ? sanitize_key(wp_unslash($_GET['lx_special_filter'])) : '';
         $date_from      = isset($_GET['lx_date_from']) ? sanitize_text_field(wp_unslash($_GET['lx_date_from'])) : '';
         $date_to        = isset($_GET['lx_date_to']) ? sanitize_text_field(wp_unslash($_GET['lx_date_to'])) : '';
@@ -1245,6 +1439,14 @@ class LX_Admin_Orders_Dashboard
 
         if ($pay_method !== '') {
             $query_args['payment_method'] = $pay_method;
+        }
+
+        if ($pay_type !== '' && in_array($pay_type, array('online', 'cod', 'offline'), true)) {
+            $query_args['lx_payment_type'] = $pay_type;
+        }
+
+        if ($pay_status !== '' && class_exists('LX_Payment_Status_Manager') && LX_Payment_Status_Manager::is_valid($pay_status)) {
+            $query_args['lx_payment_status'] = $pay_status;
         }
 
         // Validate YYYY-MM-DD dates
@@ -1302,6 +1504,92 @@ class LX_Admin_Orders_Dashboard
         global $wpdb;
         $orders_table = $wpdb->prefix . 'wc_orders';
         $addr_table   = $wpdb->prefix . 'wc_order_addresses';
+        $meta_table   = $wpdb->prefix . 'wc_orders_meta';
+        $op_table     = $wpdb->prefix . 'wc_order_operational_data';
+
+        if (!empty($query_args['lx_payment_type'])) {
+            $ptype = strtolower((string) $query_args['lx_payment_type']);
+            $cod_methods    = array('cod', 'cash_on_delivery');
+            $online_methods = array('vnpay', 'momo', 'zalopay', 'stripe', 'mock', 'lx_wallet', 'onepay', 'paypal', 'payos', 'sepay');
+            if (class_exists('LX_Payment_Service')) {
+                $type_map = LX_Payment_Service::instance()->get_registry()->get_type_map();
+                foreach ($type_map as $gw_id => $gw_type) {
+                    if ($gw_type === 'online' && !in_array($gw_id, $online_methods, true)) {
+                        $online_methods[] = $gw_id;
+                    } elseif ($gw_type === 'cod' && !in_array($gw_id, $cod_methods, true)) {
+                        $cod_methods[] = $gw_id;
+                    }
+                }
+            }
+
+            $no_type_meta = "NOT EXISTS (SELECT 1 FROM {$meta_table} lx_pt_any WHERE lx_pt_any.order_id = {$orders_table}.id AND lx_pt_any.meta_key = '_lx_payment_type' AND lx_pt_any.meta_value <> '')";
+            $exact_type   = $wpdb->prepare(
+                "EXISTS (SELECT 1 FROM {$meta_table} lx_pt WHERE lx_pt.order_id = {$orders_table}.id AND lx_pt.meta_key = '_lx_payment_type' AND lx_pt.meta_value = %s)",
+                $ptype
+            );
+
+            $cod_in    = implode(',', array_map(function ($m) use ($wpdb) { return $wpdb->prepare('%s', $m); }, $cod_methods));
+            $online_in = implode(',', array_map(function ($m) use ($wpdb) { return $wpdb->prepare('%s', $m); }, $online_methods));
+
+            if ($ptype === 'cod') {
+                $fallback = "LOWER({$orders_table}.payment_method) IN ({$cod_in})";
+            } elseif ($ptype === 'online') {
+                $fallback = "LOWER({$orders_table}.payment_method) IN ({$online_in})";
+            } else {
+                $fallback = "LOWER({$orders_table}.payment_method) NOT IN ({$cod_in}, {$online_in})";
+            }
+
+            $clauses['where'] .= " AND ({$exact_type} OR ({$no_type_meta} AND {$fallback}))";
+        }
+
+        if (!empty($query_args['lx_payment_status']) && class_exists('LX_Payment_Status_Manager')) {
+            $pstatus = LX_Payment_Status_Manager::normalize((string) $query_args['lx_payment_status']);
+            if ($pstatus !== null) {
+                // Strictly restrict Payment Gateway status filter to ONLINE payment gateway orders only (never leak COD / Offline).
+                $online_methods = $this->get_online_gateway_ids();
+                $online_in      = implode(',', array_map(function ($m) use ($wpdb) { return $wpdb->prepare('%s', $m); }, $online_methods));
+                $tx_table       = $wpdb->prefix . 'lx_payment_transactions';
+                $has_tx_table   = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tx_table)) === $tx_table);
+
+                $is_online_cond = "(
+                    EXISTS (SELECT 1 FROM {$meta_table} lx_on_m WHERE lx_on_m.order_id = {$orders_table}.id AND lx_on_m.meta_key = '_lx_payment_type' AND lx_on_m.meta_value = 'online')
+                    " . ($has_tx_table ? "OR EXISTS (SELECT 1 FROM {$tx_table} lx_on_tx WHERE lx_on_tx.order_id = {$orders_table}.id AND lx_on_tx.payment_type = 'online')" : '') . "
+                    OR (
+                        NOT EXISTS (SELECT 1 FROM {$meta_table} lx_on_none WHERE lx_on_none.order_id = {$orders_table}.id AND lx_on_none.meta_key = '_lx_payment_type' AND lx_on_none.meta_value <> '')
+                        AND LOWER({$orders_table}.payment_method) IN ({$online_in})
+                    )
+                )";
+
+                $exact_stat = $wpdb->prepare(
+                    "EXISTS (SELECT 1 FROM {$meta_table} lx_ps WHERE lx_ps.order_id = {$orders_table}.id AND lx_ps.meta_key = '_lx_payment_status' AND lx_ps.meta_value = %s)",
+                    $pstatus
+                );
+                $no_stat_meta = "NOT EXISTS (SELECT 1 FROM {$meta_table} lx_ps_any WHERE lx_ps_any.order_id = {$orders_table}.id AND lx_ps_any.meta_key = '_lx_payment_status' AND lx_ps_any.meta_value <> '')";
+
+                switch ($pstatus) {
+                    case 'paid':
+                        $fallback_stat = "EXISTS (SELECT 1 FROM {$op_table} lx_op WHERE lx_op.order_id = {$orders_table}.id AND lx_op.date_paid_gmt IS NOT NULL)";
+                        break;
+                    case 'pending':
+                        $fallback_stat = "NOT EXISTS (SELECT 1 FROM {$op_table} lx_op WHERE lx_op.order_id = {$orders_table}.id AND lx_op.date_paid_gmt IS NOT NULL) AND {$orders_table}.status NOT IN ('wc-refunded','wc-cancelled','wc-failed')";
+                        break;
+                    case 'refunded':
+                        $fallback_stat = "{$orders_table}.status = 'wc-refunded'";
+                        break;
+                    case 'cancelled':
+                        $fallback_stat = "{$orders_table}.status = 'wc-cancelled'";
+                        break;
+                    case 'failed':
+                        $fallback_stat = "{$orders_table}.status = 'wc-failed'";
+                        break;
+                    default:
+                        $fallback_stat = '1=0';
+                        break;
+                }
+
+                $clauses['where'] .= " AND {$is_online_cond} AND ({$exact_stat} OR ({$no_stat_meta} AND {$fallback_stat}))";
+            }
+        }
 
         if (!empty($query_args['lx_has_customer_note'])) {
             $clauses['where'] .= " AND {$orders_table}.customer_note IS NOT NULL AND TRIM({$orders_table}.customer_note) <> ''";
@@ -1992,7 +2280,42 @@ class LX_Admin_Orders_Dashboard
 
             <?php if ($stats_enabled) : ?>
             <div id="lx-orders-report-body" class="lx-ord-report-body">
-                <!-- KPI Cards -->
+                <?php
+                $need_act_cnt = isset($kpis['needActionCount']) ? (int) $kpis['needActionCount'] : 0;
+                $wc_notice_stats = $this->get_wc_order_status_counts();
+                $grab_fail_cnt = isset($wc_notice_stats['by_status']['grab-failed']) ? (int) $wc_notice_stats['by_status']['grab-failed'] : 0;
+                $failed_cnt    = isset($wc_notice_stats['by_status']['failed']) ? (int) $wc_notice_stats['by_status']['failed'] : 0;
+                if ($unread_count > 0 || $need_act_cnt > 0 || $grab_fail_cnt > 0 || $failed_cnt > 0) :
+                ?>
+                    <div class="lx-jp-notice-strip" role="region" aria-label="<?php echo self::esc(__('Thông báo vận hành', 'lx-landing')); ?>">
+                        <span class="lx-jp-notice-badge"><?php echo self::esc(__('Lưu ý vận hành', 'lx-landing')); ?></span>
+                        <div class="lx-jp-notice-items">
+                            <?php if ($unread_count > 0) : ?>
+                                <a href="<?php echo self::esc($base_orders_url); ?>" class="lx-jp-notice-link is-urgent">
+                                    <?php echo self::esc(sprintf(__('● %d đơn mới chưa xem', 'lx-landing'), $unread_count)); ?>
+                                </a>
+                            <?php endif; ?>
+                            <?php if ($need_act_cnt > 0) : ?>
+                                <a href="<?php echo self::esc(add_query_arg('status', 'wc-processing', $base_orders_url)); ?>" class="lx-jp-notice-link is-warn">
+                                    <?php echo self::esc(sprintf(__('● %d đơn đang chờ xử lý', 'lx-landing'), $need_act_cnt)); ?>
+                                </a>
+                            <?php endif; ?>
+                            <?php if ($grab_fail_cnt > 0) : ?>
+                                <a href="<?php echo self::esc(add_query_arg('status', 'wc-grab-failed', $base_orders_url)); ?>" class="lx-jp-notice-link is-urgent">
+                                    <?php echo self::esc(sprintf(__('✗ %d đơn giao hàng thất bại', 'lx-landing'), $grab_fail_cnt)); ?>
+                                </a>
+                            <?php endif; ?>
+                            <?php if ($failed_cnt > 0) : ?>
+                                <a href="<?php echo self::esc(add_query_arg('status', 'wc-failed', $base_orders_url)); ?>" class="lx-jp-notice-link is-urgent">
+                                    <?php echo self::esc(sprintf(__('✗ %d đơn thất bại', 'lx-landing'), $failed_cnt)); ?>
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                        <span class="lx-jp-notice-tip"><?php echo self::esc(__('Kiểm tra trước khi đóng ca để tránh sót đơn', 'lx-landing')); ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Bento KPI Grid (Japanese Bento Box Layout) -->
                 <div class="lx-ord-kpi-grid">
                     <div class="lx-ord-kpi-card lx-kpi-revenue">
                         <div class="lx-kpi-head">
@@ -2129,17 +2452,17 @@ class LX_Admin_Orders_Dashboard
                         </button>
                     </div>
                     <div class="lx-ord-drawer-quick-links">
-                        <a href="#" id="lx-drawer-print-btn" target="_blank" class="button button-small">
+                        <a href="#" id="lx-drawer-print-btn" target="_blank" class="button button-small" title="<?php echo self::esc(__('In hóa đơn', 'lx-landing')); ?>">
                             <span class="dashicons dashicons-printer"></span>
-                            <?php echo self::esc(__('In hóa đơn', 'lx-landing')); ?>
+                            <?php echo self::esc(__('In', 'lx-landing')); ?>
                         </a>
-                        <button type="button" id="lx-drawer-copy-btn" class="button button-small">
-                            <span class="dashicons dashicons-clipboard"></span>
-                            <?php echo self::esc(__('Copy giao hàng', 'lx-landing')); ?>
+                        <button type="button" id="lx-drawer-copy-btn" class="button button-small" title="<?php echo self::esc(__('Sao chép thông tin giao hàng', 'lx-landing')); ?>">
+                            <span class="dashicons dashicons-admin-page"></span>
+                            <?php echo self::esc(__('Copy', 'lx-landing')); ?>
                         </button>
-                        <a href="#" id="lx-drawer-edit-btn" class="button button-small">
+                        <a href="#" id="lx-drawer-edit-btn" class="button button-small" title="<?php echo self::esc(__('Mở trang sửa đơn hàng đầy đủ', 'lx-landing')); ?>">
                             <span class="dashicons dashicons-edit"></span>
-                            <?php echo self::esc(__('Sửa đầy đủ', 'lx-landing')); ?>
+                            <?php echo self::esc(__('Sửa', 'lx-landing')); ?>
                         </a>
                     </div>
                 </div>
@@ -2206,16 +2529,404 @@ class LX_Admin_Orders_Dashboard
             </div>
         </div>
 
+        <?php
+        // Quick-filter keyword shortcuts (Japanese 人気キーワード pattern) moved next to search box by JS
+        $today_ymd   = wp_date('Y-m-d');
+        $quick_links = array(
+            array(
+                'label' => __('Đang xử lý', 'lx-landing'),
+                'url'   => add_query_arg('status', 'wc-processing', $base_orders_url),
+                'cls'   => 'is-blue',
+            ),
+            array(
+                'label' => __('Giao thất bại', 'lx-landing'),
+                'url'   => add_query_arg('status', 'wc-grab-failed', $base_orders_url),
+                'cls'   => 'is-red',
+            ),
+            array(
+                'label' => __('Online đã TT', 'lx-landing'),
+                'url'   => add_query_arg(array('lx_payment_type' => 'online', 'lx_payment_status' => 'paid'), $base_orders_url),
+                'cls'   => 'is-green',
+            ),
+            array(
+                'label' => __('COD / Offline', 'lx-landing'),
+                'url'   => add_query_arg('lx_payment_type', 'offline', $base_orders_url),
+                'cls'   => 'is-orange',
+            ),
+            array(
+                'label' => __('Có VAT', 'lx-landing'),
+                'url'   => add_query_arg('lx_special_filter', 'has_vat', $base_orders_url),
+                'cls'   => 'is-purple',
+            ),
+            array(
+                'label' => __('Có ghi chú', 'lx-landing'),
+                'url'   => add_query_arg('lx_special_filter', 'has_note', $base_orders_url),
+                'cls'   => 'is-slate',
+            ),
+            array(
+                'label' => __('Hôm nay', 'lx-landing'),
+                'url'   => add_query_arg(array('lx_date_from' => $today_ymd, 'lx_date_to' => $today_ymd), $base_orders_url),
+                'cls'   => 'is-red-hot',
+            ),
+        );
+        ?>
+        <div id="lx-ord-quick-tags" class="lx-jp-quick-tags" aria-label="<?php echo self::esc(__('Lối tắt lọc nhanh', 'lx-landing')); ?>">
+            <span class="lx-jp-qt-label"><?php echo self::esc(__('Lọc nhanh:', 'lx-landing')); ?></span>
+            <?php foreach ($quick_links as $ql) : ?>
+                <a href="<?php echo self::esc($ql['url']); ?>" class="lx-jp-qt-pill <?php echo self::esc($ql['cls']); ?>">
+                    <?php echo self::esc($ql['label']); ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+
         <script>
         (function() {
-            var dash = document.getElementById('lx-orders-dashboard');
-            var headerEnd = document.querySelector('#wpbody-content .wrap > hr.wp-header-end');
-            if (dash && headerEnd && headerEnd.parentNode) {
-                headerEnd.parentNode.insertBefore(dash, headerEnd.nextSibling);
+            function placeBars() {
+                var dash = document.getElementById('lx-orders-dashboard');
+                var headerEnd = document.querySelector('#wpbody-content .wrap > hr.wp-header-end');
+                if (dash && headerEnd && headerEnd.parentNode) {
+                    headerEnd.parentNode.insertBefore(dash, headerEnd.nextSibling);
+                }
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', placeBars);
+            } else {
+                placeBars();
             }
         })();
         </script>
         <?php
+    }
+
+    /**
+     * Collect all known online payment gateway IDs (built-in + registered adapters).
+     *
+     * @return string[]
+     */
+    private function get_online_gateway_ids()
+    {
+        $online_methods = array('vnpay', 'momo', 'zalopay', 'stripe', 'mock', 'lx_wallet', 'onepay', 'paypal', 'payos', 'sepay');
+        if (class_exists('LX_Payment_Service')) {
+            $type_map = LX_Payment_Service::instance()->get_registry()->get_type_map();
+            foreach ($type_map as $gw_id => $gw_type) {
+                if ($gw_type === 'online' && !in_array($gw_id, $online_methods, true)) {
+                    $online_methods[] = $gw_id;
+                }
+            }
+        }
+        return $online_methods;
+    }
+
+    /**
+     * Count online payment gateway orders grouped by canonical Payment Gateway status.
+     * Excludes COD and Offline orders strictly.
+     *
+     * @return array{total: int, by_status: array<string, int>}
+     */
+    private function get_online_gateway_status_counts()
+    {
+        $counts = array();
+        if (class_exists('LX_Payment_Status_Manager')) {
+            foreach (LX_Payment_Status_Manager::get_status_codes() as $code) {
+                $counts[$code] = 0;
+            }
+        }
+        $total = 0;
+
+        if (!$this->is_hpos_enabled()) {
+            return array('total' => $total, 'by_status' => $counts);
+        }
+
+        global $wpdb;
+        $orders_table = $wpdb->prefix . 'wc_orders';
+        $meta_table   = $wpdb->prefix . 'wc_orders_meta';
+        $op_table     = $wpdb->prefix . 'wc_order_operational_data';
+        $tx_table     = $wpdb->prefix . 'lx_payment_transactions';
+        $has_tx_table = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tx_table)) === $tx_table);
+
+        $online_methods = $this->get_online_gateway_ids();
+        $online_in      = implode(',', array_map(function ($m) use ($wpdb) { return $wpdb->prepare('%s', $m); }, $online_methods));
+
+        $tx_select = $has_tx_table
+            ? "(SELECT COUNT(*) FROM {$tx_table} lx_tx WHERE lx_tx.order_id = o.id AND lx_tx.payment_type = 'online')"
+            : '0';
+
+        $sql = "SELECT
+                    o.id,
+                    o.status,
+                    LOWER(o.payment_method) AS payment_method,
+                    op.date_paid_gmt,
+                    (SELECT m1.meta_value FROM {$meta_table} m1 WHERE m1.order_id = o.id AND m1.meta_key = '_lx_payment_type' LIMIT 1) AS lx_type,
+                    (SELECT m2.meta_value FROM {$meta_table} m2 WHERE m2.order_id = o.id AND m2.meta_key = '_lx_payment_status' LIMIT 1) AS lx_status,
+                    {$tx_select} AS online_tx_cnt
+                FROM {$orders_table} o
+                LEFT JOIN {$op_table} op ON op.order_id = o.id
+                WHERE o.type = 'shop_order'
+                  AND o.status NOT IN ('trash', 'auto-draft', 'wc-checkout-draft')";
+
+        $rows = $wpdb->get_results($sql);
+        if (!is_array($rows)) {
+            return array('total' => $total, 'by_status' => $counts);
+        }
+
+        foreach ($rows as $row) {
+            $lx_type   = trim((string) ($row->lx_type ?? ''));
+            $is_online = ($lx_type === 'online')
+                || ((int) ($row->online_tx_cnt ?? 0) > 0)
+                || ($lx_type === '' && in_array((string) $row->payment_method, $online_methods, true));
+
+            if (!$is_online) {
+                continue;
+            }
+
+            $total++;
+            $lx_status = class_exists('LX_Payment_Status_Manager')
+                ? LX_Payment_Status_Manager::normalize((string) ($row->lx_status ?? ''))
+                : null;
+
+            if ($lx_status === null) {
+                if (!empty($row->date_paid_gmt)) {
+                    $lx_status = 'paid';
+                } elseif ($row->status === 'wc-refunded') {
+                    $lx_status = 'refunded';
+                } elseif ($row->status === 'wc-cancelled') {
+                    $lx_status = 'cancelled';
+                } elseif ($row->status === 'wc-failed') {
+                    $lx_status = 'failed';
+                } else {
+                    $lx_status = 'pending';
+                }
+            }
+
+            if (isset($counts[$lx_status])) {
+                $counts[$lx_status]++;
+            }
+        }
+
+        return array('total' => $total, 'by_status' => $counts);
+    }
+
+    /**
+     * Classify a clean WC order status slug into 'general', 'shipping', or 'payment'.
+     *
+     * @param string $clean_slug Order status slug without 'wc-' prefix.
+     * @return string 'general'|'shipping'|'payment'
+     */
+    private function classify_order_status_group($clean_slug)
+    {
+        $slug = strtolower(trim((string) $clean_slug));
+        if (strpos($slug, 'wc-') === 0) {
+            $slug = substr($slug, 3);
+        }
+
+        if (
+            (class_exists('LX_Payment_Order_Statuses') && LX_Payment_Order_Statuses::is_payment_wc_status($slug))
+            || strpos($slug, 'pay-') === 0
+        ) {
+            return 'payment';
+        }
+
+        $shipping_exact = array('delivering', 'grab-shipping', 'grab-delivered', 'grab-failed');
+        if (
+            in_array($slug, $shipping_exact, true)
+            || strpos($slug, 'grab-') === 0
+            || strpos($slug, 'ship-') === 0
+            || strpos($slug, 'delivery-') === 0
+            || strpos($slug, 'ghn-') === 0
+            || strpos($slug, 'ghtk-') === 0
+        ) {
+            return 'shipping';
+        }
+
+        return 'general';
+    }
+
+    /**
+     * Count orders by WooCommerce order status for the General & Shipping rows.
+     *
+     * @return array{total: int, by_status: array<string, int>}
+     */
+    private function get_wc_order_status_counts()
+    {
+        $counts = array();
+        foreach (wc_get_order_statuses() as $slug => $label) {
+            $clean          = strpos($slug, 'wc-') === 0 ? substr($slug, 3) : $slug;
+            $counts[$clean] = 0;
+        }
+        $total = 0;
+
+        if ($this->is_hpos_enabled()) {
+            global $wpdb;
+            $orders_table = $wpdb->prefix . 'wc_orders';
+            $rows = $wpdb->get_results(
+                "SELECT status, COUNT(*) AS cnt
+                 FROM {$orders_table}
+                 WHERE type = 'shop_order'
+                   AND status NOT IN ('trash', 'auto-draft')
+                 GROUP BY status"
+            );
+            if (is_array($rows)) {
+                foreach ($rows as $row) {
+                    $clean = strpos((string) $row->status, 'wc-') === 0 ? substr((string) $row->status, 3) : (string) $row->status;
+                    $cnt   = (int) $row->cnt;
+                    if (isset($counts[$clean])) {
+                        $counts[$clean] = $cnt;
+                    }
+                    if ($clean !== 'checkout-draft') {
+                        $total += $cnt;
+                    }
+                }
+            }
+        }
+
+        return array('total' => $total, 'by_status' => $counts);
+    }
+
+    /**
+     * Render compact 3-row grouped status strip: Chung | Giao hàng | Gateway.
+     *
+     * @return string
+     */
+    private function render_gateway_status_bar_html()
+    {
+        $wc_statuses = wc_get_order_statuses();
+        $wc_stats    = $this->get_wc_order_status_counts();
+        $base_url    = admin_url('admin.php?page=wc-orders');
+
+        $cur_wc_status = isset($_GET['status']) ? sanitize_key(wp_unslash($_GET['status'])) : '';
+        $cur_wc_clean  = strpos($cur_wc_status, 'wc-') === 0 ? substr($cur_wc_status, 3) : $cur_wc_status;
+        $cur_pay_type  = isset($_GET['lx_payment_type']) ? sanitize_key(wp_unslash($_GET['lx_payment_type'])) : '';
+        $cur_pay_stat  = isset($_GET['lx_payment_status']) ? sanitize_key(wp_unslash($_GET['lx_payment_status'])) : '';
+
+        $general_items  = array();
+        $shipping_items = array();
+        foreach ($wc_statuses as $slug => $label) {
+            $clean = strpos($slug, 'wc-') === 0 ? substr($slug, 3) : $slug;
+            $grp   = $this->classify_order_status_group($clean);
+            if ($grp === 'general') {
+                $general_items[$clean] = $label;
+            } elseif ($grp === 'shipping') {
+                $shipping_items[$clean] = $label;
+            }
+        }
+
+        $is_all_orders = ($cur_wc_clean === '' || $cur_wc_clean === 'all') && $cur_pay_type === '' && $cur_pay_stat === '';
+
+        $gw_stats    = class_exists('LX_Payment_Status_Manager') ? $this->get_online_gateway_status_counts() : array('total' => 0, 'by_status' => array());
+        $gw_statuses = class_exists('LX_Payment_Status_Manager') ? LX_Payment_Status_Manager::get_statuses() : array();
+        $all_gw_url  = add_query_arg(array('lx_payment_type' => 'online'), $base_url);
+        $is_all_gw   = ($cur_pay_type === 'online' && $cur_pay_stat === '');
+
+        $gw_short_labels = array(
+            'initiated'          => 'Khởi tạo',
+            'pending'            => 'Chờ TT',
+            'processing'         => 'Đang xử lý',
+            'paid'               => 'Đã TT',
+            'failed'             => 'Thất bại',
+            'cancelled'          => 'Đã hủy',
+            'expired'            => 'Hết hạn',
+            'partially_refunded' => 'Hoàn 1 phần',
+            'refunded'           => 'Đã hoàn',
+        );
+
+        $wc_colors = array(
+            'pending'        => '#9ca3af',
+            'processing'     => '#2563eb',
+            'on-hold'        => '#d97706',
+            'completed'      => '#16a34a',
+            'cancelled'      => '#dc2626',
+            'refunded'       => '#7c3aed',
+            'failed'         => '#dc2626',
+            'checkout-draft' => '#9ca3af',
+            'delivering'     => '#0284c7',
+            'grab-shipping'  => '#0284c7',
+            'grab-delivered' => '#16a34a',
+            'grab-failed'    => '#dc2626',
+        );
+
+        $urgent_slugs = array('cancelled', 'failed', 'grab-failed', 'expired');
+        ob_start();
+        ?>
+        <div id="lx-gateway-status-bar" class="lx-ord-gw-bar lx-ord-grouped-bar" aria-label="<?php echo self::esc(__('Lọc theo nhóm trạng thái đơn hàng', 'lx-landing')); ?>">
+            <div class="lx-ord-grp-row" data-group="general">
+                <span class="lx-ord-gw-bar-label is-grp-general"><?php echo self::esc(__('Đơn hàng', 'lx-landing')); ?></span>
+                <div class="lx-ord-gw-pills">
+                    <a href="<?php echo self::esc($base_url); ?>" class="lx-ord-gw-pill<?php echo $is_all_orders ? ' is-active' : ''; ?><?php echo ((int) $wc_stats['total'] === 0) ? ' is-zero' : ' has-count'; ?>">
+                        <span><?php echo self::esc(__('Tất cả', 'lx-landing')); ?></span>
+                        <span class="lx-ord-gw-count"><?php echo (int) $wc_stats['total']; ?></span>
+                    </a>
+                    <?php foreach ($general_items as $clean => $label) :
+                        $cnt       = isset($wc_stats['by_status'][$clean]) ? (int) $wc_stats['by_status'][$clean] : 0;
+                        $is_active = ($cur_wc_clean === $clean && $cur_pay_stat === '');
+                        $is_urgent = ($cnt > 0 && in_array($clean, $urgent_slugs, true));
+                        $url       = add_query_arg(array('status' => 'wc-' . $clean), $base_url);
+                        $color     = isset($wc_colors[$clean]) ? $wc_colors[$clean] : '#64748b';
+                    ?>
+                        <a href="<?php echo self::esc($url); ?>"
+                           class="lx-ord-gw-pill<?php echo $is_active ? ' is-active' : ''; ?><?php echo $cnt > 0 ? ' has-count' : ' is-zero'; ?><?php echo $is_urgent ? ' is-urgent' : ''; ?>"
+                           style="--lx-gw-color: <?php echo self::esc($color); ?>;">
+                            <span class="lx-ord-gw-dot"></span>
+                            <span><?php echo self::esc($label); ?></span>
+                            <span class="lx-ord-gw-count"><?php echo $cnt; ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <?php if (!empty($shipping_items)) : ?>
+            <div class="lx-ord-grp-row" data-group="shipping">
+                <span class="lx-ord-gw-bar-label is-grp-shipping"><?php echo self::esc(__('Giao hàng', 'lx-landing')); ?></span>
+                <div class="lx-ord-gw-pills">
+                    <?php foreach ($shipping_items as $clean => $label) :
+                        $cnt       = isset($wc_stats['by_status'][$clean]) ? (int) $wc_stats['by_status'][$clean] : 0;
+                        $is_active = ($cur_wc_clean === $clean && $cur_pay_stat === '');
+                        $is_urgent = ($cnt > 0 && in_array($clean, $urgent_slugs, true));
+                        $url       = add_query_arg(array('status' => 'wc-' . $clean), $base_url);
+                        $color     = isset($wc_colors[$clean]) ? $wc_colors[$clean] : '#0284c7';
+                    ?>
+                        <a href="<?php echo self::esc($url); ?>"
+                           class="lx-ord-gw-pill<?php echo $is_active ? ' is-active' : ''; ?><?php echo $cnt > 0 ? ' has-count' : ' is-zero'; ?><?php echo $is_urgent ? ' is-urgent' : ''; ?>"
+                           style="--lx-gw-color: <?php echo self::esc($color); ?>;">
+                            <span class="lx-ord-gw-dot"></span>
+                            <span><?php echo self::esc($label); ?></span>
+                            <span class="lx-ord-gw-count"><?php echo $cnt; ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if (!empty($gw_statuses)) : ?>
+            <div class="lx-ord-grp-row" data-group="payment">
+                <span class="lx-ord-gw-bar-label is-grp-payment"><?php echo self::esc(__('Gateway', 'lx-landing')); ?></span>
+                <div class="lx-ord-gw-pills">
+                    <a href="<?php echo self::esc($all_gw_url); ?>" class="lx-ord-gw-pill<?php echo $is_all_gw ? ' is-active' : ''; ?><?php echo ((int) $gw_stats['total'] === 0) ? ' is-zero' : ' has-count'; ?>">
+                        <span><?php echo self::esc(__('Tất cả', 'lx-landing')); ?></span>
+                        <span class="lx-ord-gw-count"><?php echo (int) $gw_stats['total']; ?></span>
+                    </a>
+                    <?php foreach ($gw_statuses as $code => $meta) :
+                        $cnt       = isset($gw_stats['by_status'][$code]) ? (int) $gw_stats['by_status'][$code] : 0;
+                        $is_active = ($cur_pay_stat === $code);
+                        $is_urgent = ($cnt > 0 && in_array($code, $urgent_slugs, true));
+                        $url       = add_query_arg(array('lx_payment_type' => 'online', 'lx_payment_status' => $code), $base_url);
+                        $label     = isset($gw_short_labels[$code]) ? $gw_short_labels[$code] : $meta['label'];
+                        $color     = (string) $meta['badge_color'];
+                    ?>
+                        <a href="<?php echo self::esc($url); ?>"
+                           class="lx-ord-gw-pill<?php echo $is_active ? ' is-active' : ''; ?><?php echo $cnt > 0 ? ' has-count' : ' is-zero'; ?><?php echo $is_urgent ? ' is-urgent' : ''; ?>"
+                           style="--lx-gw-color: <?php echo self::esc($color); ?>;"
+                           title="<?php echo self::esc($meta['label'] . ' (' . $code . ')'); ?>">
+                            <span class="lx-ord-gw-dot"></span>
+                            <span><?php echo self::esc($label); ?></span>
+                            <span class="lx-ord-gw-count"><?php echo $cnt; ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+        </div>
+        <?php
+        return ob_get_clean();
     }
 
     /**
@@ -2443,6 +3154,7 @@ class LX_Admin_Orders_Dashboard
             'datePaid'     => $paid_dt ? $paid_dt->setTimezone($tz)->format('d/m/Y H:i') : '',
             'dateCompleted'=> $comp_dt ? $comp_dt->setTimezone($tz)->format('d/m/Y H:i') : '',
             'isPaid'       => $order->is_paid(),
+            'paymentSummary' => class_exists('LX_Payment_Service') ? LX_Payment_Service::instance()->get_order_payment_summary($order_id) : null,
             'editUrl'      => $order->get_edit_order_url(),
             'printUrl'     => $print_url,
             'copyText'     => $this->build_order_copy_text($order),
@@ -2676,6 +3388,36 @@ class LX_Admin_Orders_Dashboard
             wp_send_json_error(array('message' => __('Trạng thái không hợp lệ.', 'lx-landing')), 400);
         }
 
+        // If switching to one of the 9 Payment Gateway statuses, enforce transition rules & keep canonical meta synced.
+        if (class_exists('LX_Payment_Order_Statuses') && LX_Payment_Order_Statuses::is_payment_wc_status($new_status)) {
+            $canonical_target = LX_Payment_Order_Statuses::wc_slug_to_payment_status($new_status);
+            $cur_pay_status   = (string) $order->get_meta('_lx_payment_status', true);
+            $pay_method       = strtolower(trim((string) $order->get_payment_method()));
+            $pay_type         = class_exists('LX_Payment_Service')
+                ? LX_Payment_Service::instance()->classify_payment_type($pay_method)
+                : LX_Payment_Status_Manager::classify_payment_type($pay_method);
+
+            if ($cur_pay_status !== '' && $canonical_target !== null && $cur_pay_status !== $canonical_target) {
+                $eval = LX_Payment_Status_Manager::evaluate_transition($cur_pay_status, $canonical_target, array(
+                    'verified'   => true,
+                    'source'     => LX_Payment_Status_Manager::SOURCE_ADMIN,
+                    'event_type' => in_array($canonical_target, array('refunded', 'partially_refunded'), true)
+                        ? ($canonical_target === 'refunded' ? LX_Payment_Status_Manager::EVENT_REFUND : LX_Payment_Status_Manager::EVENT_PARTIAL_REFUND)
+                        : LX_Payment_Status_Manager::EVENT_STATUS_UPDATE,
+                ));
+                if (!$eval['allowed']) {
+                    wp_send_json_error(array('message' => $eval['message']), 422);
+                }
+            }
+
+            if ($canonical_target !== null) {
+                $order->update_meta_data('_lx_payment_status', $canonical_target);
+                if ($pay_type === LX_Payment_Status_Manager::TYPE_ONLINE || (string) $order->get_meta('_lx_payment_type', true) === 'online') {
+                    $order->update_meta_data('_lx_payment_type', LX_Payment_Status_Manager::TYPE_ONLINE);
+                }
+            }
+        }
+
         $order->update_status($new_status, __('Cập nhật nhanh từ danh sách đơn hàng.', 'lx-landing'), true);
         $order->save();
         if (function_exists('lx_mark_order_as_seen')) {
@@ -2780,11 +3522,40 @@ class LX_Admin_Orders_Dashboard
         }
 
         $mark_paid = !empty($_POST['paid']);
+        $pay_method = strtolower(trim((string) $order->get_payment_method()));
+        $pay_type   = class_exists('LX_Payment_Service')
+            ? LX_Payment_Service::instance()->classify_payment_type($pay_method)
+            : (class_exists('LX_Payment_Status_Manager') ? LX_Payment_Status_Manager::classify_payment_type($pay_method) : ($pay_method === 'cod' ? 'cod' : 'offline'));
+
+        // Protect verified online paid transactions from being reverted to pending/unpaid.
+        if (!$mark_paid && class_exists('LX_Payment_Service')) {
+            $paid_tx = LX_Payment_Service::instance()->get_paid_transaction($order_id);
+            if ($paid_tx !== null && $paid_tx['payment_type'] === 'online' && LX_Payment_Status_Manager::is_paid_status($paid_tx['payment_status'])) {
+                wp_send_json_error(array(
+                    'message' => __('Không thể chuyển giao dịch online đã xác thực ngược về chưa thanh toán. Vui lòng ghi nhận sự kiện hoàn tiền riêng.', 'lx-landing'),
+                ), 422);
+            }
+        }
+
         if ($mark_paid) {
             $order->set_date_paid(time());
+            if (class_exists('LX_Payment_Status_Manager')) {
+                $order->update_meta_data('_lx_payment_type', $pay_type);
+                $order->update_meta_data('_lx_payment_method', $pay_method);
+                if ($pay_type === LX_Payment_Status_Manager::TYPE_ONLINE) {
+                    $order->update_meta_data('_lx_payment_status', LX_Payment_Status_Manager::STATUS_PAID);
+                }
+            }
             $order->add_order_note(__('Xác nhận đã thu tiền / thanh toán (thao tác nhanh).', 'lx-landing'), 0, true);
         } else {
             $order->set_date_paid(null);
+            if (class_exists('LX_Payment_Status_Manager')) {
+                $order->update_meta_data('_lx_payment_type', $pay_type);
+                $order->update_meta_data('_lx_payment_method', $pay_method);
+                if ($pay_type === LX_Payment_Status_Manager::TYPE_ONLINE) {
+                    $order->update_meta_data('_lx_payment_status', LX_Payment_Status_Manager::STATUS_PENDING);
+                }
+            }
             $order->add_order_note(__('Đặt lại trạng thái chưa thanh toán (thao tác nhanh).', 'lx-landing'), 0, true);
         }
         $order->save();

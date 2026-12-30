@@ -38,6 +38,8 @@ class LX_Kit_UI
         add_action('add_meta_boxes', [__CLASS__, 'register_meta_boxes'], 20);
         add_action('save_post', [__CLASS__, 'handle_metabox_save'], 20, 2);
         add_action('admin_enqueue_scripts', [__CLASS__, 'enqueue_admin_assets'], 20);
+        add_filter('admin_body_class', [__CLASS__, 'add_unified_body_class']);
+        add_action('admin_footer', [__CLASS__, 'render_standalone_quick_nav']);
         add_action('wp_ajax_lx_kit_search_posts', [__CLASS__, 'ajax_search_posts']);
     }
 
@@ -286,11 +288,68 @@ class LX_Kit_UI
     }
 
     /**
+     * Trả về danh sách các slug trang con thuộc LX Kit Pro (cả LX_Kit_UI lẫn custom standalone).
+     *
+     * @return bool
+     */
+    private static function is_any_lx_kit_admin_page()
+    {
+        if (!is_admin() || !isset($_GET['page'])) {
+            return false;
+        }
+        $page = sanitize_key((string) $_GET['page']);
+        if (self::is_our_options_screen()) {
+            return true;
+        }
+        global $submenu;
+        if (!empty($submenu['lx-kit-pro']) && is_array($submenu['lx-kit-pro'])) {
+            foreach ($submenu['lx-kit-pro'] as $item) {
+                if (isset($item[2]) && sanitize_key((string) $item[2]) === $page) {
+                    return true;
+                }
+            }
+        }
+        $known = [
+            'lx-kit-pro',
+            'lx-kit-pro-license',
+            'lx-media-cleaner',
+            'lx-activity-log',
+            'lx-woo-lang-tool',
+            'wp-headers-and-footers',
+            'lx-cerber',
+            'lx-kit-pro-updater',
+            'smart-translate',
+            'lx-kit-lead-inbox',
+            'lx-support-tickets',
+        ];
+        return in_array($page, $known, true);
+    }
+
+    /**
+     * Gắn body class để áp dụng hệ thống giao diện Nhật đồng nhất cho toàn bộ LX Kit Pro.
+     *
+     * @param string $classes Body classes.
+     * @return string
+     */
+    public static function add_unified_body_class($classes)
+    {
+        if (self::is_any_lx_kit_admin_page()) {
+            $classes .= ' lx-kit-jp-unified';
+            if (!self::is_our_options_screen()) {
+                $classes .= ' lx-kit-jp-standalone';
+            }
+        }
+        return $classes;
+    }
+
+    /**
      * Nạp CSS & JS cho các màn hình Options Pages và Meta Boxes của LX Kit UI.
      */
     public static function enqueue_admin_assets($hook)
     {
-        $load_ui = self::is_our_options_screen();
+        $is_options_ui = self::is_our_options_screen();
+        $is_any_lx     = self::is_any_lx_kit_admin_page();
+        $load_ui       = $is_options_ui;
 
         if (!$load_ui && in_array($hook, ['post.php', 'post-new.php'], true)) {
             $screen = function_exists('get_current_screen') ? get_current_screen() : null;
@@ -300,6 +359,20 @@ class LX_Kit_UI
                     $load_ui = true;
                 }
             }
+        }
+
+        // Luôn nạp stylesheet hệ thống UI Nhật cho các trang standalone thuộc LX Kit Pro
+        if (!$load_ui && $is_any_lx) {
+            $css_path = LX_KIT_PRO_PATH . 'assets/css/lx-kit-admin-ui.css';
+            if (file_exists($css_path)) {
+                wp_enqueue_style(
+                    'lx-kit-admin-ui',
+                    LX_KIT_PRO_URL . 'assets/css/lx-kit-admin-ui.css',
+                    [],
+                    (string) filemtime($css_path)
+                );
+            }
+            return;
         }
 
         if (!$load_ui) {
@@ -513,18 +586,13 @@ class LX_Kit_UI
         }
         ?>
         <div class="wrap lx-ui-wrap">
-            <div class="lx-ui-topbar">
-                <div class="lx-ui-topbar-info">
-                    <span class="lx-ui-brand-pill">LX Kit Pro</span>
-                    <h1 class="lx-ui-page-title"><?php echo htmlspecialchars((string) $cfg['page_title'], ENT_QUOTES, 'UTF-8'); ?></h1>
-                </div>
-                <div class="lx-ui-topbar-actions">
-                    <button type="submit" form="lx-ui-options-form" class="lx-ui-save-btn">
-                        <span class="dashicons dashicons-saved"></span>
-                        <span><?php echo __('Lưu thay đổi', 'lx-landing'); ?></span>
-                    </button>
-                </div>
-            </div>
+            <?php
+            $save_btn_html = '<button type="submit" form="lx-ui-options-form" class="lx-ui-save-btn">'
+                . '<span class="dashicons dashicons-saved"></span>'
+                . '<span>' . __('Lưu thay đổi', 'lx-landing') . '</span>'
+                . '</button>';
+            self::render_shell_header((string) $cfg['page_title'], $page_slug, $save_btn_html);
+            ?>
             <hr class="wp-header-end" />
 
             <?php do_action('lx_kit/options_page_before_form', $page_slug); ?>
@@ -563,6 +631,10 @@ class LX_Kit_UI
                 ?>
 
                 <div class="lx-ui-bottom-bar">
+                    <span class="lx-ui-bottom-hint">
+                        <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+                        <?php echo __('Vui lòng kiểm tra kỹ thông số trước khi lưu — thay đổi sẽ áp dụng ngay trên hệ thống.', 'lx-landing'); ?>
+                    </span>
                     <button type="submit" class="lx-ui-save-btn">
                         <span class="dashicons dashicons-saved"></span>
                         <span><?php echo __('Lưu thay đổi', 'lx-landing'); ?></span>
@@ -570,6 +642,262 @@ class LX_Kit_UI
                 </div>
             </form>
         </div>
+        <?php
+    }
+
+    /**
+     * Render thanh điều hướng nhanh phân nhóm kiểu Nhật (dùng chung cho toàn bộ LX Kit Pro).
+     *
+     * @param string $active_slug Slug trang hiện tại.
+     */
+    public static function render_quick_nav_bar($active_slug = '')
+    {
+        global $submenu, $menu;
+        if (empty($submenu['lx-kit-pro']) || !is_array($submenu['lx-kit-pro'])) {
+            return;
+        }
+
+        $available = [];
+        foreach ($submenu['lx-kit-pro'] as $item) {
+            if (!isset($item[2])) {
+                continue;
+            }
+            $slug = (string) $item[2];
+            $available[$slug] = wp_strip_all_tags((string) ($item[0] ?? $slug));
+        }
+
+        // Bổ sung các trang top-level độc lập thuộc hệ sinh thái LX Kit Pro (nếu đang bật)
+        $top_level_extras = [
+            'lx-kit-lead-inbox'  => 'Hộp thư Lead',
+            'lx-support-tickets' => 'Hỗ trợ Ticket',
+        ];
+        if (is_array($menu)) {
+            foreach ($menu as $m_item) {
+                if (isset($m_item[2]) && isset($top_level_extras[(string) $m_item[2]])) {
+                    $m_slug = (string) $m_item[2];
+                    $available[$m_slug] = $top_level_extras[$m_slug];
+                }
+            }
+        }
+
+        if (empty($available)) {
+            return;
+        }
+
+        $short_labels = [
+            'lx-kit-pro'                 => 'Cài đặt chung',
+            'lx-kit-pro-license'         => 'Bản quyền',
+            'lx-media-cleaner'           => 'Tối ưu Media',
+            'lx-activity-log'            => 'Nhật ký',
+            'lx-kit-pro-updater'         => 'Cập nhật',
+            'lx-kit-woo-checkout-fields' => 'Trường TT',
+            'lx-kit-woo-flash-sale'      => 'Flash Sale',
+            'lx-kit-woo-telegram'        => 'Telegram',
+            'lx-kit-woo-global-services' => 'Add-on',
+            'lx-kit-woo-ai-cart'         => 'Giỏ hàng AI',
+            'lx-kit-woo-extended'        => 'Woo Mở rộng',
+            'lx-kit-woo-grab-express'    => 'GrabExpress',
+            'lx-woo-lang-tool'           => 'Ngôn ngữ Woo',
+            'lx-kit-chatbot'             => 'Chatbot AI',
+            'lx-kit-floating-contacts'   => 'Liên hệ nổi',
+            'lx-kit-cookie-consent'      => 'Cookie',
+            'lx-kit-woo-google-login'    => 'Google Login',
+            'lx-kit-zalo-login'          => 'Zalo Login',
+            'smart-translate'            => 'Translate',
+            'wp-headers-and-footers'     => 'Header/Footer',
+            'lx-cerber'                  => 'LX Cerber',
+            'lx-kit-lead-inbox'          => 'Hộp thư Lead',
+            'lx-support-tickets'         => 'Hỗ trợ Ticket',
+        ];
+
+        $groups_def = [
+            'system'   => ['label' => 'Hệ thống', 'slugs' => ['lx-kit-pro', 'lx-kit-pro-license', 'lx-media-cleaner', 'lx-activity-log', 'lx-kit-pro-updater']],
+            'woo'      => ['label' => 'WooCommerce', 'slugs' => ['lx-kit-woo-checkout-fields', 'lx-kit-woo-flash-sale', 'lx-kit-woo-telegram', 'lx-kit-woo-global-services', 'lx-kit-woo-ai-cart', 'lx-kit-woo-extended', 'lx-kit-woo-grab-express', 'lx-woo-lang-tool', 'lx-support-tickets']],
+            'growth'   => ['label' => 'Chuyển đổi & AI', 'slugs' => ['lx-kit-chatbot', 'lx-kit-floating-contacts', 'lx-kit-cookie-consent', 'lx-kit-woo-google-login', 'lx-kit-zalo-login', 'smart-translate', 'lx-kit-lead-inbox']],
+            'security' => ['label' => 'Bảo mật & Code', 'slugs' => ['wp-headers-and-footers', 'lx-cerber']],
+        ];
+
+        $used = [];
+        $rendered_groups = [];
+        foreach ($groups_def as $g_key => $g_info) {
+            $links = [];
+            foreach ($g_info['slugs'] as $slug) {
+                if (isset($available[$slug])) {
+                    $used[$slug] = true;
+                    $links[] = [
+                        'slug'  => $slug,
+                        'label' => isset($short_labels[$slug]) ? $short_labels[$slug] : $available[$slug],
+                    ];
+                }
+            }
+            if (!empty($links)) {
+                $rendered_groups[$g_key] = [
+                    'label' => $g_info['label'],
+                    'links' => $links,
+                ];
+            }
+        }
+
+        // Thêm các module khác (nếu có plugin/addon mở rộng sau này)
+        $extra = [];
+        foreach ($available as $slug => $lbl) {
+            if (!isset($used[$slug])) {
+                $extra[] = ['slug' => $slug, 'label' => isset($short_labels[$slug]) ? $short_labels[$slug] : $lbl];
+            }
+        }
+        if (!empty($extra)) {
+            $rendered_groups['other'] = ['label' => 'Khác', 'links' => $extra];
+        }
+        ?>
+        <nav class="lx-ui-quicknav" aria-label="<?php echo htmlspecialchars(__('Điều hướng nhanh LX Kit Pro', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>">
+            <?php foreach ($rendered_groups as $g_key => $grp) : ?>
+                <div class="lx-ui-qn-group is-<?php echo htmlspecialchars($g_key, ENT_QUOTES, 'UTF-8'); ?>">
+                    <span class="lx-ui-qn-label"><?php echo htmlspecialchars($grp['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                    <div class="lx-ui-qn-links">
+                        <?php foreach ($grp['links'] as $lnk) :
+                            $is_act = ($lnk['slug'] === $active_slug);
+                            $href   = admin_url('admin.php?page=' . $lnk['slug']);
+                        ?>
+                            <a href="<?php echo htmlspecialchars($href, ENT_QUOTES, 'UTF-8'); ?>" class="lx-ui-qn-pill<?php echo $is_act ? ' is-active' : ''; ?>">
+                                <?php echo htmlspecialchars($lnk['label'], ENT_QUOTES, 'UTF-8'); ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </nav>
+        <?php
+    }
+
+    /**
+     * Render khung header hợp nhất chuẩn LX Kit Pro (Topbar navy + Quick-Jump 4 nhóm).
+     * Quy tắc chung: MỌI trang con thuộc LX Kit Pro đều dùng duy nhất header này.
+     *
+     * @param string $title        Tiêu đề trang.
+     * @param string $active_slug  Slug trang hiện tại.
+     * @param string $actions_html HTML nút thao tác bên phải (tùy chọn).
+     */
+    public static function render_shell_header($title, $active_slug = '', $actions_html = '')
+    {
+        ?>
+        <div class="lx-ui-shell-head">
+            <div class="lx-ui-topbar">
+                <div class="lx-ui-topbar-info">
+                    <span class="lx-ui-brand-pill">LX Kit Pro</span>
+                    <h1 class="lx-ui-page-title"><?php echo htmlspecialchars((string) $title, ENT_QUOTES, 'UTF-8'); ?></h1>
+                </div>
+                <div class="lx-ui-topbar-actions">
+                    <?php echo $actions_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                </div>
+            </div>
+            <?php self::render_quick_nav_bar($active_slug); ?>
+        </div>
+        <?php
+    }
+
+    /**
+     * Lấy tiêu đề hiển thị chuẩn cho trang standalone dựa trên submenu LX Kit Pro.
+     *
+     * @param string $page_slug Slug trang hiện tại.
+     * @return string
+     */
+    private static function resolve_standalone_page_title($page_slug)
+    {
+        global $submenu;
+        if (!empty($submenu['lx-kit-pro']) && is_array($submenu['lx-kit-pro'])) {
+            foreach ($submenu['lx-kit-pro'] as $item) {
+                if (isset($item[2]) && sanitize_key((string) $item[2]) === $page_slug) {
+                    $label = trim(wp_strip_all_tags((string) ($item[0] ?? '')));
+                    if ($label !== '') {
+                        return $label;
+                    }
+                }
+            }
+        }
+        $wp_title = trim(wp_strip_all_tags((string) get_admin_page_title()));
+        return $wp_title !== '' ? $wp_title : 'LX Kit Pro';
+    }
+
+    /**
+     * Chèn khung header hợp nhất (Topbar navy + Quick-Jump) lên đầu MỌI trang standalone LX Kit Pro.
+     */
+    public static function render_standalone_quick_nav()
+    {
+        if (!self::is_any_lx_kit_admin_page() || self::is_our_options_screen()) {
+            return;
+        }
+        $active_slug = isset($_GET['page']) ? sanitize_key((string) $_GET['page']) : '';
+        $page_title  = self::resolve_standalone_page_title($active_slug);
+
+        echo '<div id="lx-ui-standalone-nav-holder" style="display:none;">';
+        self::render_shell_header($page_title, $active_slug, '');
+        echo '</div>';
+        ?>
+        <script>
+        (function() {
+            var holder = document.getElementById('lx-ui-standalone-nav-holder');
+            var shell = holder ? holder.querySelector('.lx-ui-shell-head') : null;
+            var bodyContent = document.getElementById('wpbody-content');
+            var wrap = bodyContent ? bodyContent.querySelector(':scope > .wrap, :scope > div[class*="-wrap"]') : null;
+            var target = wrap || bodyContent;
+
+            if (shell && target) {
+                // Nếu trang có sẵn H1 gốc của WP và nút .page-title-action thì chuyển nút lên topbar rồi ẩn H1 cũ (tránh lặp 2 tiêu đề)
+                if (wrap) {
+                    var actionsSlot = shell.querySelector('.lx-ui-topbar-actions');
+                    var titleEl = shell.querySelector('.lx-ui-page-title');
+
+                    // Support Tickets custom header (.lx-adm-tk-head)
+                    var tkHead = wrap.querySelector(':scope > .lx-adm-tk-head');
+                    if (tkHead) {
+                        var tkActions = tkHead.querySelector('.lx-adm-tk-head-actions');
+                        if (tkActions && actionsSlot) {
+                            actionsSlot.appendChild(tkActions);
+                        }
+                        var tkH1 = tkHead.querySelector('h1');
+                        if (tkH1 && titleEl) {
+                            var tkTxt = (tkH1.textContent || '').replace(/\s+/g, ' ').trim();
+                            if (tkTxt) { titleEl.textContent = tkTxt; }
+                        }
+                        tkHead.style.display = 'none';
+                    }
+
+                    var origActions = wrap.querySelectorAll(':scope > a.page-title-action, :scope > button.page-title-action');
+                    if (origActions.length && actionsSlot) {
+                        origActions.forEach(function(btn) {
+                            actionsSlot.appendChild(btn);
+                        });
+                    }
+                    var origH1 = wrap.querySelector(':scope > h1, :scope > h1.wp-heading-inline');
+                    if (origH1) {
+                        // Lead Inbox detail/submissions back link inside H1 -> preserve inside topbar actions
+                        var backLink = origH1.querySelector('a');
+                        if (backLink && actionsSlot && backLink.getAttribute('href')) {
+                            var backBtn = backLink.cloneNode(true);
+                            backBtn.className = 'lx-ui-back-btn';
+                            var rawBackTxt = (backBtn.textContent || '').replace(/\s+/g, ' ').trim();
+                            backBtn.textContent = rawBackTxt === '←' ? '← Danh sách Form' : rawBackTxt;
+                            actionsSlot.insertBefore(backBtn, actionsSlot.firstChild);
+                            backLink.remove();
+                        }
+                        var h1Text = (origH1.textContent || '')
+                            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+                            .replace(/\s+/g, ' ')
+                            .trim();
+                        if (h1Text && titleEl && h1Text.length <= 60) {
+                            titleEl.textContent = h1Text;
+                        }
+                        origH1.classList.add('lx-ui-hidden-orig-h1');
+                    }
+                }
+                target.insertBefore(shell, target.firstChild);
+            }
+
+            if (holder && holder.parentNode) {
+                holder.parentNode.removeChild(holder);
+            }
+        })();
+        </script>
         <?php
     }
 

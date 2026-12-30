@@ -2099,13 +2099,9 @@ class LX_Kit_Pro_License
             ? __('Đang hoạt động', 'lx-landing')
             : ($status['status'] === 'missing' ? __('Chưa kích hoạt', 'lx-landing') : __('Không hợp lệ / Hết hạn', 'lx-landing'));
         ?>
-        <div class="wrap" style="max-width: 960px; margin-top: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
-                <h1 style="margin:0;display:flex;align-items:center;gap:10px;font-size:23px;font-weight:700;color:#0f172a;">
-                    <span class="dashicons dashicons-admin-network" style="font-size:28px;width:28px;height:28px;color:#2563eb;"></span>
-                    <?php echo esc_html__('Bản quyền LX Kit Pro', 'lx-landing'); ?>
-                </h1>
-                <span style="padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;background:<?php echo esc_attr($badge_bg); ?>;color:<?php echo esc_attr($badge_fg); ?>;">
+        <div class="wrap" style="max-width: 1360px; margin-top: 14px;">
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:12px;">
+                <span style="padding:5px 12px;border-radius:4px;font-size:12px;font-weight:700;background:<?php echo esc_attr($badge_bg); ?>;color:<?php echo esc_attr($badge_fg); ?>;border:1px solid rgba(15,23,42,0.08);">
                     <?php echo esc_html($badge_txt); ?>
                 </span>
             </div>

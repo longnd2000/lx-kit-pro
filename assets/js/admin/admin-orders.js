@@ -153,8 +153,51 @@
 
             $card.append($headBar);
 
+            var $quickTags = $('#lx-ord-quick-tags');
+            if ($quickTags.length) {
+                $headBar.append($quickTags);
+            }
+
             if ($form.length) {
                 $card.append($form);
+
+                // Assemble structured filter panel: move WC month select & submit button cleanly inside .lx-jp-filters-panel
+                var $topNav = $form.find('.tablenav.top');
+                if ($topNav.length) {
+                    var $filterPanel = $topNav.find('.lx-jp-filters-panel').first();
+                    if ($filterPanel.length) {
+                        var $monthSel = $topNav.find('select[name="m"]');
+                        if ($monthSel.length && !$monthSel.closest('.lx-jp-filter-field').length) {
+                            var $mWrap = $('<div class="lx-jp-filter-field"><label class="lx-jp-filter-label" for="filter-by-date">Tháng đặt hàng</label></div>');
+                            $mWrap.append($monthSel);
+                            $filterPanel.prepend($mWrap);
+                        }
+                        var $submitBtn = $topNav.find('#order-query-submit, #post-query-submit').first();
+                        if ($submitBtn.length) {
+                            $submitBtn.val('Áp dụng lọc');
+                            $filterPanel.append($submitBtn);
+                        }
+                        var $resetBtn = $filterPanel.find('.lx-ord-reset-btn');
+                        if ($resetBtn.length) {
+                            $filterPanel.append($resetBtn);
+                        }
+                    }
+
+                    // Keep bulk actions left and pagination right on a single crisp row
+                    var $bulkBox = $topNav.find('> .alignleft.actions.bulkactions');
+                    var $pagesBox = $topNav.find('> .tablenav-pages');
+                    if ($bulkBox.length || $pagesBox.length) {
+                        var $bpRow = $('<div class="lx-jp-bulk-page-row"></div>');
+                        if ($bulkBox.length) {
+                            $bpRow.append($bulkBox);
+                        }
+                        if ($pagesBox.length) {
+                            $bpRow.append($pagesBox);
+                        }
+                        $topNav.append($bpRow);
+                    }
+                }
+
                 // Wrap table in horizontal scroll container
                 var $table = $form.find('table.wp-list-table');
                 if ($table.length && !$table.parent().hasClass('lx-ord-table-scroll')) {
@@ -1048,9 +1091,83 @@
         }
     }
 
-    function changeOrderStatus(orderId, newStatus, onDone, onAlways) {
+    function isCriticalStatus(statusSlug) {
+        var list = cfg.criticalStatuses || ['cancelled', 'failed', 'refunded', 'grab-failed', 'pay-failed', 'pay-cancelled', 'pay-refunded', 'pay-expired'];
+        return list.indexOf(String(statusSlug || '')) !== -1;
+    }
+
+    function getStatusLabel(statusSlug) {
+        var found = String(statusSlug || '');
+        (cfg.statuses || []).forEach(function (st) {
+            if (st.slug === statusSlug) {
+                found = st.label;
+            }
+        });
+        return found;
+    }
+
+    function confirmCriticalStatusChange(orderId, newStatus, onConfirm) {
+        var $modal = $('#lx-jp-confirm-modal');
+        if (!$modal.length) {
+            $modal = $(
+                '<div id="lx-jp-confirm-modal" class="lx-jp-confirm-modal" role="dialog" aria-modal="true" aria-hidden="true">' +
+                    '<div class="lx-jp-confirm-backdrop"></div>' +
+                    '<div class="lx-jp-confirm-dialog">' +
+                        '<div class="lx-jp-confirm-head"><span class="dashicons dashicons-warning"></span><span>Xác nhận cập nhật trạng thái quan trọng</span></div>' +
+                        '<div class="lx-jp-confirm-body">' +
+                            '<p>Vui lòng kiểm tra kỹ trước khi thực hiện thay đổi này để tránh nhầm lẫn dữ liệu đơn hàng.</p>' +
+                            '<div class="lx-jp-confirm-summary"></div>' +
+                            '<p style="margin:6px 0 0;color:#5b6472;font-size:12px;">Thao tác sẽ được ghi nhận ngay vào lịch sử xử lý đơn hàng.</p>' +
+                        '</div>' +
+                        '<div class="lx-jp-confirm-foot">' +
+                            '<button type="button" class="lx-jp-confirm-cancel">Hủy bỏ</button>' +
+                            '<button type="button" class="lx-jp-confirm-ok">Xác nhận đổi trạng thái</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            );
+            $('body').append($modal);
+        }
+
+        var label = getStatusLabel(newStatus);
+        $modal.find('.lx-jp-confirm-summary').html(
+            'Đơn hàng: <strong>#' + escHtml(orderId) + '</strong><br>' +
+            'Trạng thái mới: <strong style="color:#d9001b;">' + escHtml(label) + '</strong>'
+        );
+
+        var closeModal = function () {
+            $modal.removeClass('is-open').attr('aria-hidden', 'true');
+            $modal.off('click.jpConfirm');
+            $(document).off('keydown.jpConfirm');
+        };
+
+        $modal.addClass('is-open').attr('aria-hidden', 'false');
+        $modal.on('click.jpConfirm', '.lx-jp-confirm-cancel, .lx-jp-confirm-backdrop', function () {
+            closeModal();
+        });
+        $modal.on('click.jpConfirm', '.lx-jp-confirm-ok', function () {
+            closeModal();
+            if (typeof onConfirm === 'function') {
+                onConfirm();
+            }
+        });
+        $(document).on('keydown.jpConfirm', function (e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+    }
+
+    function changeOrderStatus(orderId, newStatus, onDone, onAlways, skipConfirm) {
         var oid = Number(orderId);
         if (!oid || !newStatus || state.updatingStatusIds[oid]) {
+            return;
+        }
+
+        if (!skipConfirm && isCriticalStatus(newStatus)) {
+            confirmCriticalStatusChange(oid, newStatus, function () {
+                changeOrderStatus(oid, newStatus, onDone, onAlways, true);
+            });
             return;
         }
 
@@ -1078,8 +1195,11 @@
             } else {
                 showToast((res && res.data && res.data.message) || cfg.i18n.errorGeneric, 'error');
             }
-        }).fail(function () {
-            showToast(cfg.i18n.errorGeneric, 'error');
+        }).fail(function (xhr) {
+            var msg = (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message)
+                ? xhr.responseJSON.data.message
+                : cfg.i18n.errorGeneric;
+            showToast(msg, 'error');
         }).always(function () {
             setOrderStatusLoading(oid, false);
             if (typeof onAlways === 'function') {
@@ -1143,16 +1263,29 @@
 
     function openStatusPopover($trigger, orderId, currentStatus) {
         closeMoreActionsPopover();
+        $('#tiptip_holder').hide();
         var $pop = $('#lx-status-popover');
         state.popoverOrderId = Number(orderId);
 
-        var html = (cfg.statuses || []).map(function (st) {
+        var html = '';
+        var groupLabels = {
+            general: 'Trạng thái chung',
+            shipping: 'Giao hàng',
+            payment: 'Payment Gateway'
+        };
+        var lastGroup = '';
+        (cfg.statuses || []).forEach(function (st) {
+            var grp = st.group || (st.slug.indexOf('pay-') === 0 ? 'payment' : 'general');
+            if (grp !== lastGroup) {
+                lastGroup = grp;
+                html += '<div class="lx-ord-pop-group-label' + (html === '' ? ' is-first' : '') + '">' + escHtml(groupLabels[grp] || grp) + '</div>';
+            }
             var isCur = st.slug === currentStatus;
-            return '<button type="button" class="lx-ord-pop-item' + (isCur ? ' is-current' : '') + '" data-status="' + escHtml(st.slug) + '">' +
+            html += '<button type="button" class="lx-ord-pop-item' + (isCur ? ' is-current' : '') + '" data-status="' + escHtml(st.slug) + '">' +
                 '<span class="lx-ord-status-badge status-' + escHtml(st.slug) + '">' + escHtml(st.label) + '</span>' +
                 (isCur ? '<span class="dashicons dashicons-yes"></span>' : '') +
             '</button>';
-        }).join('');
+        });
 
         $pop.html(html).addClass('is-open').attr('aria-hidden', 'false');
         placePopover($pop, $trigger, false);
@@ -1160,7 +1293,11 @@
     }
 
     function closeStatusPopover() {
-        $('#lx-status-popover').removeClass('is-open').attr('aria-hidden', 'true');
+        var $pop = $('#lx-status-popover');
+        if ($pop.length && document.activeElement && $pop[0].contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
+        $pop.removeClass('is-open').attr('aria-hidden', 'true');
         state.popoverOrderId = 0;
         if (state.activePopover && state.activePopover.$pop && state.activePopover.$pop.attr('id') === 'lx-status-popover') {
             state.activePopover = null;
@@ -1182,8 +1319,18 @@
         var editUrl = $cell.attr('data-edit-url') || '';
         var copyText = $cell.attr('data-copy') || '';
         var isPaid = $cell.attr('data-paid') === '1';
+        var nextStatus = $cell.attr('data-next-status') || '';
+        var nextLabel = $cell.attr('data-next-label') || '';
+        var nextIcon = $cell.attr('data-next-icon') || 'dashicons-yes';
 
         var items = [];
+        if (nextStatus && nextLabel) {
+            items.push(
+                '<button type="button" class="lx-ord-pop-item lx-more-act-next lx-btn-quick-status" data-order-id="' + escHtml(orderId) + '" data-status="' + escHtml(nextStatus) + '">' +
+                '<span class="lx-ord-pop-left"><span class="dashicons ' + escHtml(nextIcon) + '" style="color:#008a36;"></span><span style="color:#008a36;font-weight:700;">Chuyển: ' + escHtml(nextLabel) + '</span></span></button>'
+            );
+            items.push('<div class="lx-ord-pop-divider"></div>');
+        }
         items.push(
             '<button type="button" class="lx-ord-pop-item lx-more-act-detail" data-order-id="' + escHtml(orderId) + '">' +
             '<span class="lx-ord-pop-left"><span class="dashicons dashicons-edit-page"></span><span>Xem &amp; Sửa nhanh</span></span></button>'
@@ -1361,8 +1508,28 @@
         $('#lx-drawer-subtitle').text(subParts.join(' · '));
 
         var $statusSelect = $('#lx-drawer-status-select').empty();
+        var groupNames = {
+            general: 'Trạng thái chung',
+            shipping: 'Giao hàng',
+            payment: 'Payment Gateway'
+        };
+        var grouped = { general: [], shipping: [], payment: [] };
         (cfg.statuses || []).forEach(function (st) {
-            $statusSelect.append('<option value="' + escHtml(st.slug) + '"' + (st.slug === d.status ? ' selected' : '') + '>' + escHtml(st.label) + '</option>');
+            var g = st.group || (st.slug.indexOf('pay-') === 0 ? 'payment' : 'general');
+            if (!grouped[g]) {
+                grouped[g] = [];
+            }
+            grouped[g].push(st);
+        });
+        ['general', 'shipping', 'payment'].forEach(function (gKey) {
+            if (!grouped[gKey].length) {
+                return;
+            }
+            var $og = $('<optgroup></optgroup>').attr('label', groupNames[gKey]);
+            grouped[gKey].forEach(function (st) {
+                $og.append('<option value="' + escHtml(st.slug) + '"' + (st.slug === d.status ? ' selected' : '') + '>' + escHtml(st.label) + '</option>');
+            });
+            $statusSelect.append($og);
         });
 
         if (d.printUrl) {
@@ -1390,22 +1557,24 @@
 
         overviewHtml += '<div class="lx-d-card">' +
             '<h4 class="lx-d-card-title"><span>Khách hàng</span>' +
-            '<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                leadBadgeHtml +
-                (cust.ordersCount > 1 ? '<span class="lx-ord-tag lx-ord-tag-repeat">' + escHtml(cust.ordersCount) + ' đơn · ' + escHtml(cust.totalSpent) + '</span>' : '') +
-                '<button type="button" id="lx-d-toggle-quick-edit" class="lx-ord-link-btn">Sửa nhanh</button>' +
-            '</span>' +
+            '<button type="button" id="lx-d-toggle-quick-edit" class="lx-ord-link-btn">Sửa nhanh</button>' +
             '</h4>' +
-            '<div id="lx-d-customer-readonly">' +
-                '<div class="lx-d-kv"><strong>Người đặt:</strong> <span id="lx-d-val-name">' + escHtml(cust.billingName) + '</span></div>' +
-                '<div class="lx-d-kv"><strong>Điện thoại:</strong> <span id="lx-d-val-phone">' +
-                    (cust.phone ? '<a href="tel:' + escHtml(cust.phoneClean) + '">' + escHtml(cust.phone) + '</a>' +
+            (leadBadgeHtml || cust.ordersCount > 1
+                ? '<div class="lx-d-card-badges">' +
+                    leadBadgeHtml +
+                    (cust.ordersCount > 1 ? '<span class="lx-ord-tag lx-ord-tag-repeat">' + escHtml(cust.ordersCount) + ' đơn · ' + escHtml(cust.totalSpent) + '</span>' : '') +
+                  '</div>'
+                : '') +
+            '<div id="lx-d-customer-readonly" class="lx-d-kv-list">' +
+                '<div class="lx-d-kv"><span class="lx-d-k">Người đặt</span><span class="lx-d-v" id="lx-d-val-name">' + escHtml(cust.billingName) + '</span></div>' +
+                '<div class="lx-d-kv"><span class="lx-d-k">Điện thoại</span><span class="lx-d-v" id="lx-d-val-phone">' +
+                    (cust.phone ? '<a href="tel:' + escHtml(cust.phoneClean) + '" class="lx-jp-phone-link">' + escHtml(cust.phone) + '</a>' +
                     (cust.phoneCarrier ? ' <span class="lx-ord-carrier-tag">' + escHtml(cust.phoneCarrier) + '</span>' : '') +
                     (zaloPhone.length >= 9 ? ' <a href="https://zalo.me/' + escHtml(zaloPhone) + '" target="_blank" rel="noopener noreferrer" class="lx-ord-zalo-link">Zalo</a>' : '') : '<span class="lx-ord-muted">Chưa có</span>') +
                 '</span></div>' +
-                (cust.leadQuality === 'suspect' && cust.leadReasons ? '<div class="lx-d-kv"><strong>Cảnh báo Lead:</strong> <span style="color:#b91c1c;">' + escHtml(cust.leadReasons) + '</span></div>' : '') +
-                (cust.email ? '<div class="lx-d-kv"><strong>Email:</strong> <a href="mailto:' + escHtml(cust.email) + '" id="lx-d-val-email">' + escHtml(cust.email) + '</a></div>' : '') +
-                '<div class="lx-d-kv"><strong>Địa chỉ:</strong> <span id="lx-d-val-addr">' + escHtml(cust.billingAddress || 'Chưa có') + '</span></div>' +
+                (cust.leadQuality === 'suspect' && cust.leadReasons ? '<div class="lx-d-kv"><span class="lx-d-k">Cảnh báo</span><span class="lx-d-v" style="color:#b91c1c;">' + escHtml(cust.leadReasons) + '</span></div>' : '') +
+                (cust.email ? '<div class="lx-d-kv"><span class="lx-d-k">Email</span><span class="lx-d-v"><a href="mailto:' + escHtml(cust.email) + '" id="lx-d-val-email">' + escHtml(cust.email) + '</a></span></div>' : '') +
+                '<div class="lx-d-kv"><span class="lx-d-k">Địa chỉ</span><span class="lx-d-v" id="lx-d-val-addr">' + escHtml(cust.billingAddress || 'Chưa có') + '</span></div>' +
             '</div>' +
             '<div id="lx-d-quick-edit-form" class="lx-d-edit-form">' +
                 '<div class="lx-d-form-grid">' +
@@ -1426,16 +1595,29 @@
         overviewHtml += '<div class="lx-d-card">' +
             '<h4 class="lx-d-card-title"><span>Giao nhận &amp; Thanh toán</span>' +
             '<button type="button" id="lx-d-toggle-paid-btn" class="lx-ord-paid-btn ' + (d.isPaid ? 'is-paid' : 'is-unpaid') + '" data-paid="' + (d.isPaid ? '1' : '0') + '">' +
-                (d.isPaid ? 'Đã thanh toán' : 'Chưa thanh toán') +
+                (d.isPaid ? '✓ Đã thanh toán' : '○ Chưa thanh toán') +
             '</button>' +
             '</h4>' +
-            '<div class="lx-d-kv"><strong>Người nhận:</strong> ' + escHtml(cust.shippingName) + '</div>' +
-            '<div class="lx-d-kv"><strong>Giao tới:</strong> <span id="lx-d-val-ship-addr">' + escHtml(cust.shippingAddress || 'Chưa có') + '</span>' +
-            (cust.mapUrl && cust.shippingAddress ? ' (<a href="' + escHtml(cust.mapUrl) + '" target="_blank" rel="noopener noreferrer">Bản đồ</a>)' : '') +
+            '<div class="lx-d-kv-list">' +
+                '<div class="lx-d-kv"><span class="lx-d-k">Người nhận</span><span class="lx-d-v">' + escHtml(cust.shippingName) + '</span></div>' +
+                '<div class="lx-d-kv"><span class="lx-d-k">Giao tới</span><span class="lx-d-v"><span id="lx-d-val-ship-addr">' + escHtml(cust.shippingAddress || 'Chưa có') + '</span>' +
+                (cust.mapUrl && cust.shippingAddress ? ' (<a href="' + escHtml(cust.mapUrl) + '" target="_blank" rel="noopener noreferrer">Bản đồ</a>)' : '') +
+                '</span></div>' +
+                '<div class="lx-d-kv"><span class="lx-d-k">Thanh toán</span><span class="lx-d-v">' + escHtml(totals.paymentMethod) +
+                    (d.paymentSummary ? (
+                        '<div class="lx-d-pay-tags">' +
+                        '<span class="lx-ord-pay-type-tag is-' + escHtml(d.paymentSummary.payment_type || 'offline') + '">' + escHtml((d.paymentSummary.payment_type || '').toUpperCase()) + '</span>' +
+                        (d.paymentSummary.payment_type === 'online'
+                            ? ('<span class="lx-ord-pay-gw-tag">' + escHtml((d.paymentSummary.payment_method || '').toUpperCase()) + '</span>' +
+                               '<span class="lx-ord-pay-status-badge status-pay-' + escHtml(d.paymentSummary.payment_status || 'pending') + '">' + escHtml(d.paymentSummary.payment_status_label || d.paymentSummary.payment_status || '') + '</span>')
+                            : ('<span class="lx-ord-pay-simple-state ' + (d.isPaid ? 'is-done' : 'is-wait') + '">' + (d.paymentSummary.payment_type === 'cod' ? (d.isPaid ? 'Đã thu hộ' : 'Chưa thu hộ') : (d.isPaid ? 'Đã xác nhận CK' : 'Chờ xác nhận CK')) + '</span>')
+                        ) + '</div>'
+                    ) : '') +
+                '</span></div>' +
+                (d.paymentSummary && d.paymentSummary.paid_transaction_id ? '<div class="lx-d-kv"><span class="lx-d-k">GD TT</span><span class="lx-d-v"><code>' + escHtml(d.paymentSummary.paid_transaction_id) + '</code></span></div>' : '') +
+                (totals.shippingMethod ? '<div class="lx-d-kv"><span class="lx-d-k">Vận chuyển</span><span class="lx-d-v">' + escHtml(totals.shippingMethod) + '</span></div>' : '') +
+                (totals.transactionId ? '<div class="lx-d-kv"><span class="lx-d-k">Mã GD</span><span class="lx-d-v"><code>' + escHtml(totals.transactionId) + '</code></span></div>' : '') +
             '</div>' +
-            '<div class="lx-d-kv"><strong>Thanh toán:</strong> ' + escHtml(totals.paymentMethod) + '</div>' +
-            (totals.shippingMethod ? '<div class="lx-d-kv"><strong>Vận chuyển:</strong> ' + escHtml(totals.shippingMethod) + '</div>' : '') +
-            (totals.transactionId ? '<div class="lx-d-kv"><strong>Mã GD:</strong> <code>' + escHtml(totals.transactionId) + '</code></div>' : '') +
         '</div>';
         overviewHtml += '</div>';
 
@@ -1803,14 +1985,25 @@
         var exportUrl = cfg.exportBase + (currentSearch ? '&' + currentSearch : '');
         $('#lx-orders-export-csv-btn').attr('href', exportUrl);
 
-        if (window.localStorage.getItem('lx_orders_panel_collapsed') === '1') {
+        // Default report panel to expanded (Japanese Anshin & Ichimoku Ryouzen: all key info visible upfront).
+        var savedCollapsed = window.localStorage.getItem('lx_orders_panel_collapsed');
+        if (savedCollapsed === '1') {
             $dash.addClass('is-collapsed');
             $('#lx-orders-toggle-panel').attr('aria-expanded', 'false');
+        } else {
+            $dash.removeClass('is-collapsed');
+            $('#lx-orders-toggle-panel').attr('aria-expanded', 'true');
         }
         if (window.localStorage.getItem('lx_orders_charts_visible') === '1') {
             $('#lx-orders-charts-row').removeClass('is-hidden');
             $('#lx-orders-toggle-charts').attr('aria-expanded', 'true');
         }
+
+        $(document).on('click', '#lx-toggle-adv-filters', function () {
+            var $wrap = $('#lx-adv-filters-wrap');
+            var open = $wrap.toggleClass('is-open').hasClass('is-open');
+            $(this).toggleClass('is-open', open).attr('aria-expanded', open ? 'true' : 'false');
+        });
 
         if (cfg.statsEnabled !== false) {
             try {
@@ -1928,6 +2121,7 @@
             var $btn = $(this);
             var orderId = Number($btn.data('order-id'));
             var status = $btn.data('status');
+            closeMoreActionsPopover();
             if (!orderId || !status || state.updatingStatusIds[orderId]) {
                 return;
             }

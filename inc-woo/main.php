@@ -57,6 +57,7 @@ function lx_kit_pro_woo_init_framework()
         'product-card.php'             => true,
         'woo-ui-switcher.php'          => true,
         'lx-woo-core.php'              => true,
+        'payment.php'                  => true,
         'telegram-notify.php'          => $has_telegram,
         'google-login.php'             => $has_google_login,
         'global-services.php'          => $has_global_services,
@@ -237,29 +238,31 @@ function lx_kit_pro_highlight_support_tickets_menu_css()
             padding: 0 !important;
             margin: 0 !important;
             font-weight: 700 !important;
-            font-size: 12.5px !important;
-            line-height: 1.35 !important;
+            font-size: 12px !important;
+            line-height: 1.3 !important;
             color: #ffffff !important;
             display: flex !important;
             align-items: center !important;
             justify-content: space-between !important;
-            gap: 6px;
+            gap: 4px;
             white-space: nowrap !important;
+            overflow: hidden;
         }
         #adminmenu li#toplevel_page_lx-support-tickets .wp-menu-name::after {
-            content: "SMART";
+            content: "S";
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 2px 6px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.2);
-            border: 1px solid rgba(255, 255, 255, 0.35);
+            width: 16px;
+            height: 16px;
+            padding: 0;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.24);
+            border: 1px solid rgba(255, 255, 255, 0.45);
             color: #ffffff;
-            font-size: 8.5px;
+            font-size: 9.5px;
             font-weight: 800;
             line-height: 1;
-            letter-spacing: 0.06em;
             flex-shrink: 0;
         }
         #adminmenu li#toplevel_page_lx-support-tickets:hover,

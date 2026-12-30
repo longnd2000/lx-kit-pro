@@ -75,6 +75,9 @@ function lx_kit_pro_activate()
     if (class_exists('LX_Kit_Lead_Inbox')) {
         LX_Kit_Lead_Inbox::get_instance()->ensure_storage_ready();
     }
+    if (class_exists('LX_Payment_Transaction_Store_WPDB')) {
+        LX_Payment_Transaction_Store_WPDB::create_tables();
+    }
 }
 register_activation_hook(__FILE__, 'lx_kit_pro_activate');
 
