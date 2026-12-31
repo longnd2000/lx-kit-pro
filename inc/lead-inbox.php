@@ -269,7 +269,18 @@ class LX_Kit_Lead_Inbox
 
         $menu_order = array_values(array_diff($menu_order, array($inbox_slug)));
 
-        $anchor_slugs = array('wpcf7', 'wpcf7-dashboard', 'edit.php?post_type=lx_form');
+        $anchor_slugs = array(
+            'lx-support-tickets',
+            'lx-staff',
+            'lx-customers',
+            'admin.php?page=wc-orders',
+            'wc-orders',
+            'edit.php?post_type=shop_order',
+            'edit.php?post_type=product',
+            'lx-store-dashboard',
+            'lx-kit-pro',
+            'index.php',
+        );
         $insert_after = false;
         foreach ($anchor_slugs as $anchor) {
             $indices = array_keys($menu_order, $anchor, true);

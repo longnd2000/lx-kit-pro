@@ -164,6 +164,7 @@
                 // Assemble structured filter panel: move WC month select & submit button cleanly inside .lx-jp-filters-panel
                 var $topNav = $form.find('.tablenav.top');
                 if ($topNav.length) {
+                    var $filtersWrap = $topNav.find('#lx-jp-filters-wrap').first();
                     var $filterPanel = $topNav.find('.lx-jp-filters-panel').first();
                     if ($filterPanel.length) {
                         var $monthSel = $topNav.find('select[name="m"]');
@@ -174,13 +175,31 @@
                         }
                         var $submitBtn = $topNav.find('#order-query-submit, #post-query-submit').first();
                         if ($submitBtn.length) {
-                            $submitBtn.val('Áp dụng lọc');
+                            $submitBtn.val('Áp dụng');
                             $filterPanel.append($submitBtn);
                         }
                         var $resetBtn = $filterPanel.find('.lx-ord-reset-btn');
                         if ($resetBtn.length) {
                             $filterPanel.append($resetBtn);
                         }
+                    }
+
+                    // Inject clean collapsible "Bộ lọc" button into the head bar
+                    if ($filtersWrap.length && !$('#lx-orders-toggle-filters').length) {
+                        var activeCnt = Number($filtersWrap.attr('data-active-count') || 0);
+                        var isOpen = $filtersWrap.hasClass('is-open');
+                        var $filterToggle = $(
+                            '<button type="button" id="lx-orders-toggle-filters" class="lx-ord-ctl-btn lx-jp-filter-toggle' + (isOpen ? ' is-open' : '') + (activeCnt > 0 ? ' has-active' : '') + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
+                                '<span class="dashicons dashicons-filter"></span>' +
+                                '<span>Bộ lọc</span>' +
+                                (activeCnt > 0 ? '<span class="lx-jp-filter-cnt">' + activeCnt + '</span>' : '') +
+                            '</button>'
+                        );
+                        $headBar.append($filterToggle);
+                        $filterToggle.on('click', function () {
+                            var nowOpen = $filtersWrap.toggleClass('is-open').hasClass('is-open');
+                            $(this).toggleClass('is-open', nowOpen).attr('aria-expanded', nowOpen ? 'true' : 'false');
+                        });
                     }
 
                     // Keep bulk actions left and pagination right on a single crisp row
@@ -361,27 +380,50 @@
 
         if (!series.length) {
             $container.html('<div class="lx-ord-empty-mini">' + escHtml(cfg.i18n.noOrders) + '</div>');
+            $('#lx-ord-chart-peak').text('');
+            $('#lx-ord-chart-avg').text('');
             return;
         }
 
         var metric = state.chartMetric;
         var maxVal = 0;
-        series.forEach(function (d) {
+        var maxOrders = 0;
+        var sumVal = 0;
+        var peakIdx = 0;
+        series.forEach(function (d, idx) {
             var v = metric === 'orders' ? Number(d.orders || 0) : Number(d.revenue || 0);
+            var o = Number(d.orders || 0);
+            sumVal += v;
             if (v > maxVal) {
                 maxVal = v;
+                peakIdx = idx;
+            }
+            if (o > maxOrders) {
+                maxOrders = o;
             }
         });
+        var avgVal = series.length ? (sumVal / series.length) : 0;
+        var peakRow = series[peakIdx] || {};
+        $('#lx-ord-chart-peak').text(
+            'Đỉnh (' + (peakRow.label || '') + '): ' + (metric === 'orders' ? (formatNumber(maxVal) + ' đơn') : formatShortMoney(maxVal))
+        );
+        $('#lx-ord-chart-avg').text(
+            'TB/ngày: ' + (metric === 'orders' ? (avgVal.toFixed(1) + ' đơn') : formatShortMoney(avgVal))
+        );
+
         if (maxVal <= 0) {
             maxVal = 1;
+        }
+        if (maxOrders <= 0) {
+            maxOrders = 1;
         }
 
         // Exact pixel width avoids text stretching!
         var w = Math.max(360, $container.width() || 560);
-        var h = 172;
-        var padLeft = 48;
+        var h = 180;
+        var padLeft = 52;
         var padRight = 16;
-        var padTop = 12;
+        var padTop = 14;
         var padBottom = 24;
         var plotW = w - padLeft - padRight;
         var plotH = h - padTop - padBottom;
@@ -395,25 +437,38 @@
                 x: x,
                 y: y,
                 val: val,
-                raw: d
+                raw: d,
+                isPeak: idx === peakIdx && val > 0
             };
         });
 
         var svg = [
             '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="Biểu đồ xu hướng">',
             '<defs><linearGradient id="lxChartGrad" x1="0" y1="0" x2="0" y2="1">',
-            '<stop offset="0%" stop-color="#1D3F78" stop-opacity="0.18"/>',
-            '<stop offset="100%" stop-color="#1D3F78" stop-opacity="0.01"/>',
+            '<stop offset="0%" stop-color="#0066cc" stop-opacity="0.22"/>',
+            '<stop offset="100%" stop-color="#0f2d59" stop-opacity="0.02"/>',
             '</linearGradient></defs>'
         ];
 
         // Horizontal dashed grid + crisp Y labels
-        [0, 0.5, 1].forEach(function (ratio) {
+        [0, 0.25, 0.5, 0.75, 1].forEach(function (ratio) {
             var gy = padTop + plotH * (1 - ratio);
             var gVal = maxVal * ratio;
             var yLabel = metric === 'orders' ? Math.round(gVal) : formatShortMoney(gVal);
-            svg.push('<line x1="' + padLeft + '" y1="' + gy.toFixed(1) + '" x2="' + (w - padRight) + '" y2="' + gy.toFixed(1) + '" stroke="#f1f5f9" stroke-width="1"/>');
-            svg.push('<text x="' + (padLeft - 8) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#94a3b8" font-family="Inter, sans-serif">' + escHtml(yLabel) + '</text>');
+            svg.push('<line x1="' + padLeft + '" y1="' + gy.toFixed(1) + '" x2="' + (w - padRight) + '" y2="' + gy.toFixed(1) + '" stroke="#e2e8f0" stroke-width="1"' + (ratio > 0 && ratio < 1 ? ' stroke-dasharray="2 3"' : '') + '/>');
+            svg.push('<text x="' + (padLeft - 8) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#475569" font-weight="600" font-family="Inter, sans-serif">' + escHtml(yLabel) + '</text>');
+        });
+
+        // Secondary vertical order-volume bars for dual visual density
+        var slotW = count > 1 ? (plotW / (count - 1)) : plotW;
+        var barW = Math.max(4, Math.min(18, slotW * 0.42));
+        pts.forEach(function (pt) {
+            var ordCount = Number(pt.raw.orders || 0);
+            if (ordCount > 0) {
+                var bh = metric === 'orders' ? ((ordCount / maxVal) * plotH) : ((ordCount / maxOrders) * (plotH * 0.55));
+                var by = padTop + plotH - bh;
+                svg.push('<rect x="' + (pt.x - barW / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2" fill="' + (metric === 'orders' ? '#bfdbfe' : '#e0edff') + '"/>');
+            }
         });
 
         // Area + Smooth Line
@@ -422,10 +477,9 @@
             var baseLineY = (padTop + plotH).toFixed(1);
             var areaPath = linePath + ' L' + pts[pts.length - 1].x.toFixed(1) + ',' + baseLineY + ' L' + pts[0].x.toFixed(1) + ',' + baseLineY + ' Z';
             svg.push('<path d="' + areaPath + '" fill="url(#lxChartGrad)"/>');
-            svg.push('<path d="' + linePath + '" fill="none" stroke="#1D3F78" stroke-width="2.2" stroke-linecap="round"/>');
+            svg.push('<path d="' + linePath + '" fill="none" stroke="#0f2d59" stroke-width="2.4" stroke-linecap="round"/>');
         }
 
-        var slotW = count > 1 ? (plotW / (count - 1)) : plotW;
         var labelStep = count > 14 ? Math.ceil(count / 7) : (count > 8 ? 2 : 1);
 
         pts.forEach(function (pt, idx) {
@@ -433,9 +487,13 @@
             var hitX = count === 1 ? padLeft : Math.max(padLeft - 8, pt.x - slotW / 2);
             var hitW = count === 1 ? plotW : slotW;
 
-            svg.push('<g class="lx-ord-chart-group' + (count === 1 ? ' is-active' : '') + '">');
+            svg.push('<g class="lx-ord-chart-group' + (count === 1 || pt.isPeak ? ' is-active' : '') + '">');
             svg.push('<line class="lx-ord-chart-guide" x1="' + pt.x.toFixed(1) + '" y1="' + padTop + '" x2="' + pt.x.toFixed(1) + '" y2="' + (padTop + plotH) + '"/>');
-            svg.push('<circle class="lx-ord-chart-dot" cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="4.5"/>');
+            if (pt.isPeak) {
+                svg.push('<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="5.5" fill="#ffcf33" stroke="#0f2d59" stroke-width="2"/>');
+            } else {
+                svg.push('<circle class="lx-ord-chart-dot" cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="4.5"/>');
+            }
             svg.push(
                 '<rect class="lx-ord-chart-hit" x="' + hitX.toFixed(1) + '" y="' + padTop + '" width="' + hitW.toFixed(1) + '" height="' + plotH + '" ' +
                 'data-px="' + pt.x.toFixed(1) + '" data-py="' + pt.y.toFixed(1) + '" ' +
@@ -444,7 +502,7 @@
             svg.push('</g>');
 
             if (idx % labelStep === 0 || idx === count - 1) {
-                svg.push('<text x="' + pt.x.toFixed(1) + '" y="' + (h - 5) + '" text-anchor="middle" font-size="10.5" fill="#94a3b8" font-family="Inter, sans-serif">' + escHtml(d.label) + '</text>');
+                svg.push('<text x="' + pt.x.toFixed(1) + '" y="' + (h - 5) + '" text-anchor="middle" font-size="10.5" fill="#475569" font-weight="600" font-family="Inter, sans-serif">' + escHtml(d.label) + '</text>');
             }
         });
 
@@ -454,17 +512,39 @@
 
     function renderPaymentsList(payments) {
         var $el = $('#lx-orders-payment-list');
+        var $bar = $('#lx-orders-payment-bar');
         if (!payments.length) {
+            $bar.empty();
             $el.html('<div class="lx-ord-empty-mini">' + escHtml(cfg.i18n.noOrders) + '</div>');
             return;
         }
-        var html = payments.map(function (p) {
+        var palette = ['is-green', 'is-blue', 'is-orange', 'is-cyan', ''];
+        var active = payments.filter(function (p) { return Number(p.percent || 0) > 0; });
+        if (active.length) {
+            $bar.html(
+                '<div class="lx-ord-stacked-wrap">' +
+                '<div class="lx-ord-stacked-bar">' +
+                active.map(function (p, i) {
+                    return '<span class="lx-ord-stacked-seg ' + palette[i % palette.length] + '" style="width:' + Math.max(2, Number(p.percent || 0)) + '%" title="' + escHtml(p.label + ': ' + p.percent + '%') + '"></span>';
+                }).join('') +
+                '</div>' +
+                '<div class="lx-ord-stacked-legend">' +
+                active.slice(0, 3).map(function (p, i) {
+                    return '<span class="lx-ord-leg-item"><i class="lx-ord-leg-dot ' + palette[i % palette.length] + '"></i>' + escHtml(p.label) + ' <strong>' + escHtml(p.percent) + '%</strong></span>';
+                }).join('') +
+                '</div></div>'
+            );
+        } else {
+            $bar.empty();
+        }
+        var html = payments.map(function (p, i) {
+            var cls = palette[i % palette.length];
             return '<div class="lx-ord-pay-row">' +
                 '<div class="lx-ord-pay-row-top">' +
                     '<span>' + escHtml(p.label) + '</span>' +
                     '<strong>' + escHtml(p.orders) + ' đơn (' + escHtml(p.percent) + '%)</strong>' +
                 '</div>' +
-                '<div class="lx-ord-pay-bar-bg"><div class="lx-ord-pay-bar-fill" style="width:' + Math.min(100, Number(p.percent) || 0) + '%"></div></div>' +
+                '<div class="lx-ord-pay-bar-bg"><div class="lx-ord-pay-bar-fill ' + cls + '" style="width:' + Math.min(100, Number(p.percent) || 0) + '%"></div></div>' +
                 '<div class="lx-ord-pay-rev">Doanh thu: ' + escHtml(p.revenueFmt) + '</div>' +
             '</div>';
         }).join('');
@@ -478,8 +558,9 @@
             return;
         }
         var html = items.map(function (item, idx) {
+            var rCls = idx === 0 ? ' is-r1' : (idx === 1 ? ' is-r2' : (idx === 2 ? ' is-r3' : ''));
             return '<a href="' + escHtml(item.searchUrl) + '" class="lx-ord-top-row" title="Lọc các đơn chứa sản phẩm này">' +
-                '<span class="lx-ord-top-rank">' + (idx + 1) + '</span>' +
+                '<span class="lx-ord-top-rank' + rCls + '">' + (idx + 1) + '</span>' +
                 '<span class="lx-ord-top-name">' + escHtml(item.name) + '</span>' +
                 '<span class="lx-ord-top-meta"><strong>' + escHtml(item.qty) + ' sp</strong>' + escHtml(item.revenueFmt) + '</span>' +
             '</a>';
@@ -1132,7 +1213,7 @@
         var label = getStatusLabel(newStatus);
         $modal.find('.lx-jp-confirm-summary').html(
             'Đơn hàng: <strong>#' + escHtml(orderId) + '</strong><br>' +
-            'Trạng thái mới: <strong style="color:#d9001b;">' + escHtml(label) + '</strong>'
+            'Trạng thái mới: <strong style="color:#b91c1c;">' + escHtml(label) + '</strong>'
         );
 
         var closeModal = function () {
@@ -1660,12 +1741,12 @@
             (sa.staffList || []).forEach(function (st) {
                 staffOpts += '<option value="' + escHtml(st.id) + '"' + (Number(st.id) === Number(sa.assignedStaffId) ? ' selected' : '') + '>' + escHtml(st.name) + '</option>';
             });
-            overviewHtml += '<div class="lx-d-card">' +
+            overviewHtml += '<div class="lx-d-card lx-d-staff-card">' +
                 '<h4 class="lx-d-card-title"><span>Phân công &amp; Người xử lý</span></h4>' +
                 '<div class="lx-d-kv-list">' +
-                    '<div class="lx-d-kv"><span class="lx-d-k">Phụ trách</span><span class="lx-d-v" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
-                        '<select id="lx-d-staff-select" class="lx-ord-filter-select" style="min-width:170px;">' + staffOpts + '</select>' +
-                        '<button type="button" id="lx-d-staff-save" class="button button-small">Lưu NV</button>' +
+                    '<div class="lx-d-kv is-center"><span class="lx-d-k">Phụ trách</span><span class="lx-d-v lx-d-staff-row">' +
+                        '<select id="lx-d-staff-select">' + staffOpts + '</select>' +
+                        '<button type="button" id="lx-d-staff-save" class="button">Lưu NV</button>' +
                     '</span></div>' +
                     '<div class="lx-d-kv"><span class="lx-d-k">Xử lý gần nhất</span><span class="lx-d-v" id="lx-d-handled-by">' +
                         (sa.handledByName ? ('<strong>' + escHtml(sa.handledByName) + '</strong>' + (sa.handledAt ? ' <span class="lx-ord-muted">(' + escHtml(sa.handledAt) + ')</span>' : '')) : '<span class="lx-ord-muted">Chưa ghi nhận</span>') +
@@ -2378,13 +2459,13 @@
                     // Update visible table row phone & address immediately
                     var $row = $('#order-' + state.currentOrderId + ', #post-' + state.currentOrderId);
                     if ($row.length) {
-                        var $phoneLink = $row.find('.lx-ord-phone-link');
+                        var $phoneLink = $row.find('.lx-jp-phone-link, .lx-ord-phone-link');
                         if ($phoneLink.length && d.phone) {
                             $phoneLink.attr('href', 'tel:' + d.phoneClean).text(d.phone);
                             $row.find('.lx-ord-zalo-link').attr('href', 'https://zalo.me/' + (d.zaloPhone || d.phoneClean));
                         }
                         if (d.compactAddress) {
-                            $row.find('.lx-ord-addr-line').text(d.compactAddress).attr('title', d.compactAddress);
+                            $row.find('.lx-jp-addr-full, .lx-ord-addr-line').text(d.compactAddress).attr('title', d.compactAddress);
                         }
                     }
                 } else {

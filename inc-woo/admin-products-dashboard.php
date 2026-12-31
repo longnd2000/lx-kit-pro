@@ -59,6 +59,8 @@ class LX_Admin_Products_Dashboard
         add_filter('default_hidden_columns', array($this, 'customize_default_hidden_columns'), 999, 2);
         add_action('pre_get_posts', array($this, 'apply_custom_admin_filters'));
         add_action('admin_enqueue_scripts', array($this, 'enqueue_assets'));
+        add_filter('custom_menu_order', '__return_true', PHP_INT_MAX - 2);
+        add_filter('menu_order', array($this, 'position_smart_products_menu'), PHP_INT_MAX - 2);
         add_action('admin_head', array($this, 'render_sidebar_menu_highlight_css'), 101);
         add_action('admin_footer-edit.php', array($this, 'render_quick_stats_bar'));
         add_action('admin_footer', array($this, 'render_edit_back_button'));
@@ -203,6 +205,33 @@ class LX_Admin_Products_Dashboard
         }
 
         return array_values($hidden);
+    }
+
+    /**
+     * CSS làm nổi bật menu "Sản phẩm" trong sidebar WP Admin khi Smart Product đang bật.
+     */
+    public function position_smart_products_menu($menu_order)
+    {
+        if (!is_array($menu_order)) {
+            return $menu_order;
+        }
+
+        $product_slug = 'edit.php?post_type=product';
+        if (!in_array($product_slug, $menu_order, true)) {
+            return $menu_order;
+        }
+
+        $menu_order = array_values(array_diff($menu_order, array($product_slug)));
+        foreach (array('lx-store-dashboard', 'lx-kit-pro', 'index.php') as $anchor) {
+            $idx = array_search($anchor, $menu_order, true);
+            if ($idx !== false) {
+                array_splice($menu_order, (int) $idx + 1, 0, array($product_slug));
+                return $menu_order;
+            }
+        }
+
+        $menu_order[] = $product_slug;
+        return $menu_order;
     }
 
     /**

@@ -363,10 +363,10 @@ class LX_Admin_Orders_Dashboard
             $new_columns['cb'] = $columns['cb'];
         }
 
-        $new_columns['lx_order_number']  = __('Mã đơn & Khách hàng', 'lx-landing');
-        $new_columns['lx_customer']      = __('Liên hệ, Địa chỉ & Thanh toán', 'lx-landing');
+        $new_columns['lx_order_number']  = __('Đơn hàng', 'lx-landing');
+        $new_columns['lx_customer']      = __('Khách & Giao nhận', 'lx-landing');
         $new_columns['order_status']     = __('Trạng thái', 'lx-landing');
-        $new_columns['lx_order_summary'] = __('Chi tiết sản phẩm & Tổng tiền', 'lx-landing');
+        $new_columns['lx_order_summary'] = __('Sản phẩm & Tổng tiền', 'lx-landing');
 
         // Preserve any 3rd-party columns before actions, except replaced/redundant ones.
         $skip = array('cb', 'order_number', 'lx_order_number', 'order_date', 'order_status', 'order_total', 'wc_actions', 'lx_actions', 'lx_order_items', 'lx_order_summary', 'billing_address', 'shipping_address');
@@ -486,7 +486,7 @@ class LX_Admin_Orders_Dashboard
     }
 
     /**
-     * Đặt menu "Đơn hàng" ngay bên dưới menu "Sản phẩm" nếu chưa được sắp xếp.
+     * Đặt menu "Đơn hàng" lên nhóm đầu dưới "Sản phẩm" / "Thống kê" / "LX Kit Pro".
      *
      * @param array $menu_order Thứ tự menu hiện tại.
      * @return array
@@ -494,11 +494,6 @@ class LX_Admin_Orders_Dashboard
     public function position_smart_orders_menu($menu_order)
     {
         if (!is_array($menu_order)) {
-            return $menu_order;
-        }
-
-        $product_slug = 'edit.php?post_type=product';
-        if (!in_array($product_slug, $menu_order, true)) {
             return $menu_order;
         }
 
@@ -516,13 +511,17 @@ class LX_Admin_Orders_Dashboard
             return $menu_order;
         }
 
-        $menu_order      = array_values(array_diff($menu_order, array($found_slug)));
-        $product_indices = array_keys($menu_order, $product_slug, true);
-        if (!empty($product_indices)) {
-            $product_idx = end($product_indices);
-            array_splice($menu_order, $product_idx + 1, 0, array($found_slug));
+        $menu_order = array_values(array_diff($menu_order, array($found_slug)));
+        foreach (array('edit.php?post_type=product', 'lx-store-dashboard', 'lx-kit-pro', 'index.php') as $anchor) {
+            $indices = array_keys($menu_order, $anchor, true);
+            if (!empty($indices)) {
+                $anchor_idx = end($indices);
+                array_splice($menu_order, $anchor_idx + 1, 0, array($found_slug));
+                return $menu_order;
+            }
         }
 
+        $menu_order[] = $found_slug;
         return $menu_order;
     }
 
@@ -776,33 +775,21 @@ class LX_Admin_Orders_Dashboard
                         <span class="lx-ord-unseen-dot"></span><?php echo self::esc(__('Mới', 'lx-landing')); ?>
                     </span>
                 <?php endif; ?>
-                <?php if ($source_label !== '') : ?>
+                <?php if ($source_label !== '' && $order->get_created_via() !== 'checkout') : ?>
                     <span class="lx-jp-src-tag<?php echo $is_cf7 ? ' is-cf7' : ($is_quote ? ' is-quote' : ''); ?>"><?php echo self::esc($source_label); ?></span>
                 <?php endif; ?>
             </div>
 
-            <?php if ($buyer !== '') : ?>
-                <div class="lx-jp-order-buyer"><?php echo self::esc($buyer); ?></div>
-            <?php else : ?>
-                <div class="lx-jp-order-buyer lx-ord-muted"><?php echo self::esc(__('Khách vãng lai', 'lx-landing')); ?></div>
-            <?php endif; ?>
-
-            <div class="lx-jp-order-meta">
+            <div class="lx-jp-order-buyer<?php echo $buyer === '' ? ' lx-ord-muted' : ''; ?>">
+                <span><?php echo self::esc($buyer !== '' ? $buyer : __('Khách vãng lai', 'lx-landing')); ?></span>
                 <?php if ($cust_cnt >= 2) : ?>
-                    <span class="lx-jp-cust-badge is-repeat" title="<?php echo self::esc(sprintf(__('Khách đã đặt tổng cộng %d đơn hàng', 'lx-landing'), $cust_cnt)); ?>">
-                        <?php echo self::esc(sprintf(__('Khách quen (%d đơn)', 'lx-landing'), $cust_cnt)); ?>
-                    </span>
-                <?php elseif ($cust_cnt === 1) : ?>
-                    <span class="lx-jp-cust-badge is-new"><?php echo self::esc(__('Khách mới', 'lx-landing')); ?></span>
+                    <span class="lx-jp-repeat-inline" title="<?php echo self::esc(sprintf(__('Khách quen đã đặt %d đơn hàng', 'lx-landing'), $cust_cnt)); ?>">&middot; <?php echo self::esc(sprintf(__('%d đơn', 'lx-landing'), $cust_cnt)); ?></span>
                 <?php endif; ?>
             </div>
 
             <?php if ($date_str !== '') : ?>
-                <div class="lx-jp-order-time">
-                    <span><?php echo self::esc($date_str . ' ' . $time_str); ?></span>
-                    <?php if ($rel_str !== '') : ?>
-                        <span class="lx-jp-order-rel">(<?php echo self::esc($rel_str); ?>)</span>
-                    <?php endif; ?>
+                <div class="lx-jp-order-time" title="<?php echo self::esc($rel_str); ?>">
+                    <span><?php echo self::esc($date_str . ' · ' . $time_str); ?></span>
                 </div>
             <?php endif; ?>
 
@@ -810,18 +797,16 @@ class LX_Admin_Orders_Dashboard
             $assigned_staff_name = trim((string) $order->get_meta('_lx_assigned_staff_name'));
             $handled_by_name     = trim((string) $order->get_meta('_lx_handled_by_name'));
             if ($assigned_staff_name !== '' || $handled_by_name !== '') :
+                $staff_parts = array();
+                if ($assigned_staff_name !== '') {
+                    $staff_parts[] = __('NV:', 'lx-landing') . ' ' . $assigned_staff_name;
+                }
+                if ($handled_by_name !== '') {
+                    $staff_parts[] = __('Xử lý:', 'lx-landing') . ' ' . $handled_by_name;
+                }
             ?>
                 <div class="lx-ord-staff-meta">
-                    <?php if ($assigned_staff_name !== '') : ?>
-                        <span class="lx-ord-staff-pill is-assigned" title="<?php echo self::esc(__('Nhân viên phụ trách đơn', 'lx-landing')); ?>">
-                            <?php echo self::esc(__('NV:', 'lx-landing') . ' ' . $assigned_staff_name); ?>
-                        </span>
-                    <?php endif; ?>
-                    <?php if ($handled_by_name !== '') : ?>
-                        <span class="lx-ord-staff-pill is-handler" title="<?php echo self::esc(__('Người xử lý gần nhất', 'lx-landing')); ?>">
-                            <?php echo self::esc(__('Xử lý:', 'lx-landing') . ' ' . $handled_by_name); ?>
-                        </span>
-                    <?php endif; ?>
+                    <span class="lx-ord-staff-inline"><?php echo self::esc(implode(' · ', $staff_parts)); ?></span>
                 </div>
             <?php endif; ?>
         </div>
@@ -908,12 +893,12 @@ class LX_Admin_Orders_Dashboard
             </div>
 
             <div class="lx-jp-info-row">
-                <span class="lx-jp-row-k"><?php echo self::esc(__('Giao tới', 'lx-landing')); ?></span>
+                <span class="lx-jp-row-k"><?php echo self::esc(__('Địa chỉ', 'lx-landing')); ?></span>
                 <div class="lx-jp-row-v">
                     <?php if ($compact_address !== '') : ?>
-                        <span class="lx-jp-addr-full"><?php echo self::esc($compact_address); ?></span>
+                        <span class="lx-jp-addr-full" title="<?php echo self::esc($compact_address); ?>"><?php echo self::esc($compact_address); ?></span>
                     <?php else : ?>
-                        <span class="lx-ord-muted"><?php echo self::esc(__('Chưa có địa chỉ giao hàng', 'lx-landing')); ?></span>
+                        <span class="lx-ord-muted"><?php echo self::esc(__('Chưa có địa chỉ', 'lx-landing')); ?></span>
                     <?php endif; ?>
                     <?php if ($ship_method !== '') : ?>
                         <span class="lx-ord-carrier-tag"><?php echo self::esc($ship_method); ?></span>
@@ -934,48 +919,33 @@ class LX_Admin_Orders_Dashboard
                         $p_status = $pay_summary ? $pay_summary['payment_status'] : ($order->is_paid() ? LX_Payment_Status_Manager::STATUS_PAID : LX_Payment_Status_Manager::STATUS_PENDING);
                         $p_label  = LX_Payment_Status_Manager::get_label($p_status);
                         $p_color  = LX_Payment_Status_Manager::get_badge_color($p_status);
-                        $p_type_labels = array(
-                            'online'  => 'Online',
-                            'cod'     => 'COD',
-                            'offline' => 'Offline',
-                        );
-                        $p_type_label = isset($p_type_labels[$p_type]) ? $p_type_labels[$p_type] : strtoupper($p_type);
-                        $p_gw_method  = ($pay_summary && !empty($pay_summary['payment_method'])) ? strtoupper((string) $pay_summary['payment_method']) : '';
+                        $p_gw_method = ($pay_summary && !empty($pay_summary['payment_method'])) ? strtoupper((string) $pay_summary['payment_method']) : '';
                     ?>
-                        <span class="lx-ord-pay-type-tag is-<?php echo self::esc($p_type); ?>" title="<?php echo self::esc('Loại thanh toán: ' . $p_type); ?>">
-                            <?php echo self::esc($p_type_label); ?>
-                        </span>
                         <?php if ($p_type === LX_Payment_Status_Manager::TYPE_ONLINE) : ?>
-                            <?php if ($p_gw_method !== '') : ?>
-                                <span class="lx-ord-pay-gw-tag" title="<?php echo self::esc('Cổng thanh toán: ' . strtolower($p_gw_method)); ?>"><?php echo self::esc($p_gw_method); ?></span>
-                            <?php endif; ?>
-                            <span class="lx-ord-pay-status-badge status-pay-<?php echo self::esc($p_status); ?>" style="--lx-pay-dot:<?php echo self::esc($p_color); ?>;" title="<?php echo self::esc('Trạng thái Gateway: ' . $p_status); ?>">
+                            <span class="lx-ord-pay-status-badge status-pay-<?php echo self::esc($p_status); ?>" style="--lx-pay-dot:<?php echo self::esc($p_color); ?>;" title="<?php echo self::esc(($p_gw_method ? $p_gw_method . ' · ' : '') . $p_status); ?>">
                                 <?php echo self::esc($p_label); ?>
                             </span>
                         <?php elseif ($p_type === LX_Payment_Status_Manager::TYPE_COD) : ?>
                             <span class="lx-ord-pay-simple-state <?php echo $order->is_paid() ? 'is-done' : 'is-wait'; ?>">
-                                <?php echo self::esc($order->is_paid() ? __('✓ Đã thu hộ', 'lx-landing') : __('○ Chưa thu hộ', 'lx-landing')); ?>
+                                <?php echo self::esc($order->is_paid() ? __('Đã thu hộ', 'lx-landing') : __('Chưa thu hộ', 'lx-landing')); ?>
                             </span>
                         <?php else : ?>
                             <span class="lx-ord-pay-simple-state <?php echo $order->is_paid() ? 'is-done' : 'is-wait'; ?>">
-                                <?php echo self::esc($order->is_paid() ? __('✓ Đã xác nhận CK', 'lx-landing') : __('○ Chờ xác nhận CK', 'lx-landing')); ?>
+                                <?php echo self::esc($order->is_paid() ? __('Đã xác nhận CK', 'lx-landing') : __('Chờ xác nhận CK', 'lx-landing')); ?>
                             </span>
                         <?php endif; ?>
                     <?php else : ?>
                         <span class="lx-ord-pay-simple-state <?php echo $order->is_paid() ? 'is-done' : 'is-wait'; ?>">
-                            <?php echo self::esc($order->is_paid() ? __('✓ Đã thanh toán', 'lx-landing') : __('○ Chưa thanh toán', 'lx-landing')); ?>
+                            <?php echo self::esc($order->is_paid() ? __('Đã TT', 'lx-landing') : __('Chưa TT', 'lx-landing')); ?>
                         </span>
                     <?php endif; ?>
                 </div>
             </div>
 
-            <?php if ($has_vat || $cust_note !== '' || ($origin_label !== '' && $origin_label !== 'N/A')) : ?>
+            <?php if ($has_vat || $cust_note !== '') : ?>
                 <div class="lx-jp-extra-flags">
                     <?php if ($has_vat) : ?>
                         <span class="lx-ord-tag lx-ord-tag-vat">VAT</span>
-                    <?php endif; ?>
-                    <?php if ($origin_label !== '' && $origin_label !== 'N/A') : ?>
-                        <span class="lx-jp-origin-chip"><?php echo self::esc(__('Nguồn:', 'lx-landing') . ' ' . $origin_label); ?></span>
                     <?php endif; ?>
                     <?php if ($cust_note !== '') : ?>
                         <span class="lx-jp-note-preview" title="<?php echo self::esc($cust_note); ?>">
@@ -1313,7 +1283,13 @@ class LX_Admin_Orders_Dashboard
             $active_tags[] = __('NV:', 'lx-landing') . ' ' . $st_lbl;
         }
         ?>
-        <div class="lx-jp-filters-panel" aria-label="<?php echo self::esc(__('Bộ lọc đơn hàng đầy đủ', 'lx-landing')); ?>">
+        <?php
+        $selected_month      = isset($_GET['m']) ? sanitize_text_field(wp_unslash($_GET['m'])) : '';
+        $has_advanced_filter = (!empty($active_tags) || ($selected_month !== '' && $selected_month !== '0'));
+        $active_filter_count = count($active_tags) + (($selected_month !== '' && $selected_month !== '0') ? 1 : 0);
+        ?>
+        <div id="lx-jp-filters-wrap" class="lx-jp-filters-wrap<?php echo $has_advanced_filter ? ' is-open' : ''; ?>" data-active-count="<?php echo (int) $active_filter_count; ?>">
+        <div class="lx-jp-filters-panel" aria-label="<?php echo self::esc(__('Bộ lọc đơn hàng nâng cao', 'lx-landing')); ?>">
             <div class="lx-jp-filter-field">
                 <label class="lx-jp-filter-label" for="lx-filter-order-status"><?php echo self::esc(__('Trạng thái đơn', 'lx-landing')); ?></label>
                 <select name="status" id="lx-filter-order-status" class="lx-ord-filter-select">
@@ -1416,6 +1392,7 @@ class LX_Admin_Orders_Dashboard
                 </a>
             <?php endif; ?>
         </div>
+        </div>
 
         <?php if (!empty($active_tags)) : ?>
             <div class="lx-jp-active-filters" role="status">
@@ -1423,6 +1400,7 @@ class LX_Admin_Orders_Dashboard
                 <?php foreach ($active_tags as $tag_txt) : ?>
                     <span class="lx-jp-active-chip"><?php echo self::esc($tag_txt); ?></span>
                 <?php endforeach; ?>
+                <a href="<?php echo self::esc(admin_url('admin.php?page=wc-orders')); ?>" class="lx-jp-active-clear"><?php echo self::esc(__('Xóa lọc', 'lx-landing')); ?></a>
             </div>
         <?php endif;
     }
@@ -2271,7 +2249,9 @@ class LX_Admin_Orders_Dashboard
             <div class="lx-ord-top-bar">
                 <div class="lx-ord-top-left">
                     <span class="lx-ord-brand-title">
-                        <?php echo self::esc($stats_enabled ? __('Báo cáo đơn hàng', 'lx-landing') : __('Quản lý đơn hàng', 'lx-landing')); ?>
+                        <span class="lx-ord-brand-bar"></span>
+                        <span class="dashicons dashicons-clipboard lx-ord-brand-ico"></span>
+                        <span><?php echo self::esc($stats_enabled ? __('Trung tâm Quản lý & Báo cáo Đơn hàng', 'lx-landing') : __('Quản lý đơn hàng', 'lx-landing')); ?></span>
                     </span>
                     <?php if ($stats_enabled) : ?>
                         <div class="lx-ord-period-tabs" role="tablist" aria-label="<?php echo self::esc(__('Khoảng thời gian báo cáo', 'lx-landing')); ?>">
@@ -2356,38 +2336,40 @@ class LX_Admin_Orders_Dashboard
                 if ($unread_count > 0 || $need_act_cnt > 0 || $grab_fail_cnt > 0 || $failed_cnt > 0) :
                 ?>
                     <div class="lx-jp-notice-strip" role="region" aria-label="<?php echo self::esc(__('Thông báo vận hành', 'lx-landing')); ?>">
-                        <span class="lx-jp-notice-badge"><?php echo self::esc(__('Lưu ý vận hành', 'lx-landing')); ?></span>
+                        <span class="lx-jp-notice-badge"><?php echo self::esc(__('Cần chú ý', 'lx-landing')); ?></span>
                         <div class="lx-jp-notice-items">
                             <?php if ($unread_count > 0) : ?>
                                 <a href="<?php echo self::esc($base_orders_url); ?>" class="lx-jp-notice-link is-urgent">
-                                    <?php echo self::esc(sprintf(__('● %d đơn mới chưa xem', 'lx-landing'), $unread_count)); ?>
+                                    <?php echo self::esc(sprintf(__('%d đơn mới', 'lx-landing'), $unread_count)); ?>
                                 </a>
                             <?php endif; ?>
                             <?php if ($need_act_cnt > 0) : ?>
                                 <a href="<?php echo self::esc(add_query_arg('status', 'wc-processing', $base_orders_url)); ?>" class="lx-jp-notice-link is-warn">
-                                    <?php echo self::esc(sprintf(__('● %d đơn đang chờ xử lý', 'lx-landing'), $need_act_cnt)); ?>
+                                    <?php echo self::esc(sprintf(__('%d chờ xử lý', 'lx-landing'), $need_act_cnt)); ?>
                                 </a>
                             <?php endif; ?>
                             <?php if ($grab_fail_cnt > 0) : ?>
                                 <a href="<?php echo self::esc(add_query_arg('status', 'wc-grab-failed', $base_orders_url)); ?>" class="lx-jp-notice-link is-urgent">
-                                    <?php echo self::esc(sprintf(__('✗ %d đơn giao hàng thất bại', 'lx-landing'), $grab_fail_cnt)); ?>
+                                    <?php echo self::esc(sprintf(__('%d giao thất bại', 'lx-landing'), $grab_fail_cnt)); ?>
                                 </a>
                             <?php endif; ?>
                             <?php if ($failed_cnt > 0) : ?>
                                 <a href="<?php echo self::esc(add_query_arg('status', 'wc-failed', $base_orders_url)); ?>" class="lx-jp-notice-link is-urgent">
-                                    <?php echo self::esc(sprintf(__('✗ %d đơn thất bại', 'lx-landing'), $failed_cnt)); ?>
+                                    <?php echo self::esc(sprintf(__('%d thất bại', 'lx-landing'), $failed_cnt)); ?>
                                 </a>
                             <?php endif; ?>
                         </div>
-                        <span class="lx-jp-notice-tip"><?php echo self::esc(__('Kiểm tra trước khi đóng ca để tránh sót đơn', 'lx-landing')); ?></span>
                     </div>
                 <?php endif; ?>
 
-                <!-- Bento KPI Grid (Japanese Bento Box Layout) -->
+                <!-- Bento KPI Grid (Japanese Color-Coded Bento Box Layout) -->
                 <div class="lx-ord-kpi-grid">
                     <div class="lx-ord-kpi-card lx-kpi-revenue">
                         <div class="lx-kpi-head">
-                            <span class="lx-kpi-label"><?php echo self::esc(__('Doanh thu ước tính', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-title-wrap">
+                                <span class="lx-kpi-ico"><span class="dashicons dashicons-chart-line"></span></span>
+                                <span class="lx-kpi-label"><?php echo self::esc(__('Doanh thu ước tính', 'lx-landing')); ?></span>
+                            </span>
                             <span class="lx-kpi-delta" id="lx-kpi-rev-delta"></span>
                         </div>
                         <div class="lx-kpi-value" id="lx-kpi-gross-rev"><?php echo self::esc($kpis['grossRevenueFmt']); ?></div>
@@ -2399,21 +2381,27 @@ class LX_Admin_Orders_Dashboard
 
                     <a href="<?php echo self::esc($base_orders_url); ?>" class="lx-ord-kpi-card lx-kpi-orders">
                         <div class="lx-kpi-head">
-                            <span class="lx-kpi-label"><?php echo self::esc(__('Tổng đơn hàng', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-title-wrap">
+                                <span class="lx-kpi-ico"><span class="dashicons dashicons-cart"></span></span>
+                                <span class="lx-kpi-label"><?php echo self::esc(__('Tổng đơn hàng', 'lx-landing')); ?></span>
+                            </span>
                             <span class="lx-kpi-delta" id="lx-kpi-ord-delta"></span>
                         </div>
                         <div class="lx-kpi-value" id="lx-kpi-total-orders"><?php echo self::esc($kpis['totalOrders']); ?></div>
                         <div class="lx-kpi-sub">
-                            <?php echo self::esc(__('Đơn hôm nay:', 'lx-landing')); ?>
+                            <?php echo self::esc(__('Hôm nay:', 'lx-landing')); ?>
                             <strong id="lx-kpi-today-orders"><?php echo self::esc($kpis['todayOrders']); ?></strong>
-                            &middot; <?php echo self::esc(__('TB/đơn:', 'lx-landing')); ?>
+                            &middot; <?php echo self::esc(__('TB:', 'lx-landing')); ?>
                             <strong id="lx-kpi-aov"><?php echo self::esc($kpis['aovFmt']); ?></strong>
                         </div>
                     </a>
 
                     <a href="<?php echo self::esc(add_query_arg('status', 'wc-processing', $base_orders_url)); ?>" class="lx-ord-kpi-card lx-kpi-action">
                         <div class="lx-kpi-head">
-                            <span class="lx-kpi-label"><?php echo self::esc(__('Cần xử lý ngay', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-title-wrap">
+                                <span class="lx-kpi-ico"><span class="dashicons dashicons-warning"></span></span>
+                                <span class="lx-kpi-label"><?php echo self::esc(__('Cần xử lý ngay', 'lx-landing')); ?></span>
+                            </span>
                             <span class="lx-kpi-pill is-warn"><?php echo self::esc(__('Ưu tiên', 'lx-landing')); ?></span>
                         </div>
                         <div class="lx-kpi-value" id="lx-kpi-need-action"><?php echo self::esc($kpis['needActionCount']); ?></div>
@@ -2426,7 +2414,10 @@ class LX_Admin_Orders_Dashboard
 
                     <a href="<?php echo self::esc(add_query_arg('status', 'wc-delivering', $base_orders_url)); ?>" class="lx-ord-kpi-card lx-kpi-delivering">
                         <div class="lx-kpi-head">
-                            <span class="lx-kpi-label"><?php echo self::esc(__('Đang giao hàng', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-title-wrap">
+                                <span class="lx-kpi-ico"><span class="dashicons dashicons-migrate"></span></span>
+                                <span class="lx-kpi-label"><?php echo self::esc(__('Đang giao hàng', 'lx-landing')); ?></span>
+                            </span>
                             <span class="lx-kpi-pill is-info"><?php echo self::esc(__('Vận chuyển', 'lx-landing')); ?></span>
                         </div>
                         <div class="lx-kpi-value" id="lx-kpi-delivering"><?php echo self::esc($kpis['deliveringCount']); ?></div>
@@ -2438,7 +2429,10 @@ class LX_Admin_Orders_Dashboard
 
                     <a href="<?php echo self::esc(add_query_arg('status', 'wc-completed', $base_orders_url)); ?>" class="lx-ord-kpi-card lx-kpi-completed">
                         <div class="lx-kpi-head">
-                            <span class="lx-kpi-label"><?php echo self::esc(__('Hoàn thành', 'lx-landing')); ?></span>
+                            <span class="lx-kpi-title-wrap">
+                                <span class="lx-kpi-ico"><span class="dashicons dashicons-yes-alt"></span></span>
+                                <span class="lx-kpi-label"><?php echo self::esc(__('Hoàn thành', 'lx-landing')); ?></span>
+                            </span>
                             <span class="lx-kpi-pill is-ok" id="lx-kpi-comp-rate"><?php echo self::esc($kpis['completionRate']); ?>%</span>
                         </div>
                         <div class="lx-kpi-value" id="lx-kpi-completed"><?php echo self::esc($kpis['completedCount']); ?></div>
@@ -2452,31 +2446,54 @@ class LX_Admin_Orders_Dashboard
                 <!-- Visual Charts & Breakdowns Row (Collapsed by default to keep Orders table above the fold) -->
                 <div id="lx-orders-charts-row" class="lx-ord-charts-grid is-hidden">
                     <div class="lx-ord-panel lx-ord-chart-panel">
-                        <div class="lx-ord-panel-head">
-                            <div>
-                                <h3><?php echo self::esc(__('Biểu đồ xu hướng theo ngày', 'lx-landing')); ?></h3>
-                                <span class="lx-ord-panel-sub" id="lx-chart-period-label"><?php echo self::esc($initial_report['periodLabel']); ?></span>
+                        <div class="lx-ord-panel-head is-head-navy">
+                            <div class="lx-ord-panel-title-wrap">
+                                <span class="lx-ord-head-bar"></span>
+                                <span class="dashicons dashicons-analytics lx-ord-head-ico"></span>
+                                <div>
+                                    <h3><?php echo self::esc(__('Biểu đồ xu hướng theo ngày', 'lx-landing')); ?></h3>
+                                    <span class="lx-ord-panel-sub" id="lx-chart-period-label"><?php echo self::esc($initial_report['periodLabel']); ?></span>
+                                </div>
                             </div>
-                            <div class="lx-ord-chart-switch">
-                                <button type="button" class="lx-chart-metric-btn is-active" data-metric="revenue"><?php echo self::esc(__('Doanh thu', 'lx-landing')); ?></button>
-                                <button type="button" class="lx-chart-metric-btn" data-metric="orders"><?php echo self::esc(__('Số đơn', 'lx-landing')); ?></button>
+                            <div class="lx-ord-chart-head-right">
+                                <span class="lx-ord-mini-badge" id="lx-ord-chart-peak"></span>
+                                <span class="lx-ord-mini-badge is-soft" id="lx-ord-chart-avg"></span>
+                                <div class="lx-ord-chart-switch">
+                                    <button type="button" class="lx-chart-metric-btn is-active" data-metric="revenue"><?php echo self::esc(__('Doanh thu', 'lx-landing')); ?></button>
+                                    <button type="button" class="lx-chart-metric-btn" data-metric="orders"><?php echo self::esc(__('Số đơn', 'lx-landing')); ?></button>
+                                </div>
                             </div>
                         </div>
-                        <div id="lx-orders-svg-chart" class="lx-ord-svg-chart"></div>
+                        <div class="lx-ord-panel-body">
+                            <div id="lx-orders-svg-chart" class="lx-ord-svg-chart"></div>
+                        </div>
                     </div>
 
                     <div class="lx-ord-panel lx-ord-breakdown-panel">
-                        <div class="lx-ord-panel-head">
-                            <h3><?php echo self::esc(__('Phương thức thanh toán', 'lx-landing')); ?></h3>
+                        <div class="lx-ord-panel-head is-head-blue">
+                            <div class="lx-ord-panel-title-wrap">
+                                <span class="lx-ord-head-bar"></span>
+                                <span class="dashicons dashicons-shield-alt lx-ord-head-ico"></span>
+                                <h3><?php echo self::esc(__('Phương thức thanh toán', 'lx-landing')); ?></h3>
+                            </div>
                         </div>
-                        <div id="lx-orders-payment-list" class="lx-ord-payment-list"></div>
+                        <div class="lx-ord-panel-body">
+                            <div id="lx-orders-payment-bar"></div>
+                            <div id="lx-orders-payment-list" class="lx-ord-payment-list"></div>
+                        </div>
                     </div>
 
                     <div class="lx-ord-panel lx-ord-top-panel">
-                        <div class="lx-ord-panel-head">
-                            <h3><?php echo self::esc(__('Top sản phẩm bán chạy', 'lx-landing')); ?></h3>
+                        <div class="lx-ord-panel-head is-head-green">
+                            <div class="lx-ord-panel-title-wrap">
+                                <span class="lx-ord-head-bar"></span>
+                                <span class="dashicons dashicons-star-filled lx-ord-head-ico"></span>
+                                <h3><?php echo self::esc(__('Top sản phẩm bán chạy', 'lx-landing')); ?></h3>
+                            </div>
                         </div>
-                        <div id="lx-orders-top-products" class="lx-ord-top-list"></div>
+                        <div class="lx-ord-panel-body">
+                            <div id="lx-orders-top-products" class="lx-ord-top-list"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2598,50 +2615,63 @@ class LX_Admin_Orders_Dashboard
         </div>
 
         <?php
-        // Quick-filter keyword shortcuts (Japanese 人気キーワード pattern) moved next to search box by JS
         $today_ymd   = wp_date('Y-m-d');
+        $q_status    = isset($_GET['status']) ? sanitize_key(wp_unslash($_GET['status'])) : '';
+        $q_pay_type  = isset($_GET['lx_payment_type']) ? sanitize_key(wp_unslash($_GET['lx_payment_type'])) : '';
+        $q_pay_stat  = isset($_GET['lx_payment_status']) ? sanitize_key(wp_unslash($_GET['lx_payment_status'])) : '';
+        $q_special   = isset($_GET['lx_special_filter']) ? sanitize_key(wp_unslash($_GET['lx_special_filter'])) : '';
+        $q_from      = isset($_GET['lx_date_from']) ? sanitize_text_field(wp_unslash($_GET['lx_date_from'])) : '';
+        $q_to        = isset($_GET['lx_date_to']) ? sanitize_text_field(wp_unslash($_GET['lx_date_to'])) : '';
+        $is_all_tab  = ($q_status === '' || $q_status === 'all') && $q_pay_type === '' && $q_pay_stat === '' && $q_special === '' && $q_from === '' && $q_to === '';
+
         $quick_links = array(
             array(
-                'label' => __('Đang xử lý', 'lx-landing'),
-                'url'   => add_query_arg('status', 'wc-processing', $base_orders_url),
-                'cls'   => 'is-blue',
+                'label'  => __('Tất cả', 'lx-landing'),
+                'url'    => $base_orders_url,
+                'active' => $is_all_tab,
+                'cls'    => '',
             ),
             array(
-                'label' => __('Giao thất bại', 'lx-landing'),
-                'url'   => add_query_arg('status', 'wc-grab-failed', $base_orders_url),
-                'cls'   => 'is-red',
+                'label'  => __('Đang xử lý', 'lx-landing'),
+                'url'    => add_query_arg('status', 'wc-processing', $base_orders_url),
+                'active' => ($q_status === 'wc-processing' || $q_status === 'processing'),
+                'cls'    => '',
             ),
             array(
-                'label' => __('Online đã TT', 'lx-landing'),
-                'url'   => add_query_arg(array('lx_payment_type' => 'online', 'lx_payment_status' => 'paid'), $base_orders_url),
-                'cls'   => 'is-green',
+                'label'  => __('Đang giao', 'lx-landing'),
+                'url'    => add_query_arg('status', 'wc-delivering', $base_orders_url),
+                'active' => ($q_status === 'wc-delivering' || $q_status === 'delivering'),
+                'cls'    => '',
             ),
             array(
-                'label' => __('COD / Offline', 'lx-landing'),
-                'url'   => add_query_arg('lx_payment_type', 'offline', $base_orders_url),
-                'cls'   => 'is-orange',
+                'label'  => __('Hoàn thành', 'lx-landing'),
+                'url'    => add_query_arg('status', 'wc-completed', $base_orders_url),
+                'active' => ($q_status === 'wc-completed' || $q_status === 'completed'),
+                'cls'    => '',
             ),
             array(
-                'label' => __('Có VAT', 'lx-landing'),
-                'url'   => add_query_arg('lx_special_filter', 'has_vat', $base_orders_url),
-                'cls'   => 'is-purple',
+                'label'  => __('Giao thất bại', 'lx-landing'),
+                'url'    => add_query_arg('status', 'wc-grab-failed', $base_orders_url),
+                'active' => ($q_status === 'wc-grab-failed' || $q_status === 'grab-failed'),
+                'cls'    => 'is-warn-tab',
             ),
             array(
-                'label' => __('Có ghi chú', 'lx-landing'),
-                'url'   => add_query_arg('lx_special_filter', 'has_note', $base_orders_url),
-                'cls'   => 'is-slate',
+                'label'  => __('Có VAT', 'lx-landing'),
+                'url'    => add_query_arg('lx_special_filter', 'has_vat', $base_orders_url),
+                'active' => ($q_special === 'has_vat'),
+                'cls'    => '',
             ),
             array(
-                'label' => __('Hôm nay', 'lx-landing'),
-                'url'   => add_query_arg(array('lx_date_from' => $today_ymd, 'lx_date_to' => $today_ymd), $base_orders_url),
-                'cls'   => 'is-red-hot',
+                'label'  => __('Hôm nay', 'lx-landing'),
+                'url'    => add_query_arg(array('lx_date_from' => $today_ymd, 'lx_date_to' => $today_ymd), $base_orders_url),
+                'active' => ($q_from === $today_ymd && $q_to === $today_ymd),
+                'cls'    => '',
             ),
         );
         ?>
-        <div id="lx-ord-quick-tags" class="lx-jp-quick-tags" aria-label="<?php echo self::esc(__('Lối tắt lọc nhanh', 'lx-landing')); ?>">
-            <span class="lx-jp-qt-label"><?php echo self::esc(__('Lọc nhanh:', 'lx-landing')); ?></span>
+        <div id="lx-ord-quick-tags" class="lx-jp-quick-tags" aria-label="<?php echo self::esc(__('Lọc nhanh theo trạng thái', 'lx-landing')); ?>">
             <?php foreach ($quick_links as $ql) : ?>
-                <a href="<?php echo self::esc($ql['url']); ?>" class="lx-jp-qt-pill <?php echo self::esc($ql['cls']); ?>">
+                <a href="<?php echo self::esc($ql['url']); ?>" class="lx-jp-qt-pill<?php echo $ql['cls'] ? ' ' . self::esc($ql['cls']) : ''; ?><?php echo $ql['active'] ? ' is-active' : ''; ?>">
                     <?php echo self::esc($ql['label']); ?>
                 </a>
             <?php endforeach; ?>

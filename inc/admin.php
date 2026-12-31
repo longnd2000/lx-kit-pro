@@ -695,15 +695,47 @@ function lx_group_core_menus_at_top($menu_order) {
         return $menu_order;
     }
 
-    // Nếu tắt Menu Nổi Bật: vẫn luôn giữ LX Kit Pro ở trên cùng ngay dưới Trang quản trị (index.php)
+    // Nếu tắt Menu Nổi Bật chung: vẫn gom toàn bộ menu được highlight bởi LX Kit Pro lên đầu ngay dưới Trang quản trị
     if (!lx_kit_is_highlighted_menu_enabled()) {
-        if (in_array('lx-kit-pro', $menu_order, true)) {
-            $menu_order = array_values(array_diff($menu_order, array('lx-kit-pro')));
+        $highlighted_slugs = array('lx-kit-pro');
+        if (class_exists('LX_Admin_Store_Dashboard')) {
+            $highlighted_slugs[] = 'lx-store-dashboard';
+        }
+        if (class_exists('LX_Admin_Products_Dashboard')) {
+            $highlighted_slugs[] = 'edit.php?post_type=product';
+        }
+        if (class_exists('LX_Admin_Orders_Dashboard')) {
+            $highlighted_slugs[] = 'admin.php?page=wc-orders';
+            $highlighted_slugs[] = 'wc-orders';
+            $highlighted_slugs[] = 'edit.php?post_type=shop_order';
+        }
+        if (class_exists('LX_Admin_Customers_Dashboard')) {
+            $highlighted_slugs[] = 'lx-customers';
+        }
+        if (class_exists('LX_Admin_Staff_Dashboard')) {
+            $highlighted_slugs[] = 'lx-staff';
+        }
+        if (in_array('lx-support-tickets', $menu_order, true)) {
+            $highlighted_slugs[] = 'lx-support-tickets';
+        }
+        if (class_exists('LX_Kit_Lead_Inbox')) {
+            $highlighted_slugs[] = 'lx-kit-lead-inbox';
+        }
+
+        $top_items = array();
+        foreach ($highlighted_slugs as $slug) {
+            if (in_array($slug, $menu_order, true) && !in_array($slug, $top_items, true)) {
+                $top_items[] = $slug;
+            }
+        }
+
+        if (!empty($top_items)) {
+            $menu_order = array_values(array_diff($menu_order, $top_items));
             $dash_idx   = array_search('index.php', $menu_order, true);
             if ($dash_idx !== false) {
-                array_splice($menu_order, $dash_idx + 1, 0, array('lx-kit-pro'));
+                array_splice($menu_order, $dash_idx + 1, 0, $top_items);
             } else {
-                array_unshift($menu_order, 'lx-kit-pro');
+                $menu_order = array_merge($top_items, $menu_order);
             }
         }
         return $menu_order;
@@ -711,28 +743,33 @@ function lx_group_core_menus_at_top($menu_order) {
 
     $candidates = array(
         'lx-kit-pro',
-        'edit.php',
-        'edit.php?post_type=page',
-        'upload.php',
+        'lx-store-dashboard',
     );
 
     if (class_exists('WooCommerce')) {
         $candidates[] = 'edit.php?post_type=product';
         if (current_user_can('edit_shop_orders')) {
             $candidates[] = lx_get_default_orders_menu_slug();
+            $candidates[] = 'admin.php?page=wc-orders';
+            $candidates[] = 'wc-orders';
+            $candidates[] = 'edit.php?post_type=shop_order';
         }
         if (current_user_can('manage_woocommerce')) {
-            $candidates[] = 'lx-support-tickets';
             $candidates[] = 'lx-customers';
             if (current_user_can('manage_options')) {
                 $candidates[] = 'lx-staff';
             }
+            $candidates[] = 'lx-support-tickets';
         }
         if (post_type_exists('shop_coupon') && current_user_can('edit_shop_coupons')) {
             $candidates[] = 'edit.php?post_type=shop_coupon';
         }
     }
 
+    $candidates[] = 'lx-kit-lead-inbox';
+    $candidates[] = 'edit.php';
+    $candidates[] = 'edit.php?post_type=page';
+    $candidates[] = 'upload.php';
     $candidates[] = 'cfdb7-list.php';
     $candidates[] = 'googlesitekit-dashboard';
     $candidates[] = 'googlesitekit-splash';
@@ -763,7 +800,7 @@ function lx_group_core_menus_at_top($menu_order) {
 
     return $menu_order;
 }
-add_filter('menu_order', 'lx_group_core_menus_at_top', 9999);
+add_filter('menu_order', 'lx_group_core_menus_at_top', PHP_INT_MAX);
 
 /**
  * Giữ trạng thái active trên menu top-level "Mã giảm giá" khi thêm/sửa/xem danh sách coupon.

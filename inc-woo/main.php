@@ -79,6 +79,7 @@ function lx_kit_pro_woo_init_framework()
         'admin-products-dashboard.php' => $has_smart_product && ((is_admin() || wp_doing_ajax()) && !empty(get_option('options_lx_woo_smart_product_enable', 1))),
         'admin-staff-dashboard.php'    => !class_exists('LX_Admin_Staff_Dashboard'),
         'admin-customers-dashboard.php'=> !class_exists('LX_Admin_Customers_Dashboard'),
+        'admin-store-dashboard.php'    => (is_admin() || wp_doing_ajax()) && !class_exists('LX_Admin_Store_Dashboard'),
     ];
 
     foreach ($woo_modules as $module => $should_load) {
@@ -92,18 +93,18 @@ function lx_kit_pro_woo_init_framework()
         }
     }
 
-    if ($has_tickets && is_admin()) {
-        add_filter('custom_menu_order', '__return_true', PHP_INT_MAX);
-        add_filter('menu_order', 'lx_kit_pro_position_support_tickets_menu', PHP_INT_MAX);
-        add_action('admin_head', 'lx_kit_pro_highlight_support_tickets_menu_css', 103);
-    }
-
     if (is_admin()) {
         add_filter('custom_menu_order', '__return_true', PHP_INT_MAX);
         add_filter('menu_order', 'lx_kit_pro_position_customers_menu', PHP_INT_MAX);
         add_filter('menu_order', 'lx_kit_pro_position_staff_menu', PHP_INT_MAX);
         add_action('admin_head', 'lx_kit_pro_highlight_customers_menu_css', 103);
         add_action('admin_head', 'lx_kit_pro_highlight_staff_menu_css', 103);
+    }
+
+    if ($has_tickets && is_admin()) {
+        add_filter('custom_menu_order', '__return_true', PHP_INT_MAX);
+        add_filter('menu_order', 'lx_kit_pro_position_support_tickets_menu', PHP_INT_MAX);
+        add_action('admin_head', 'lx_kit_pro_highlight_support_tickets_menu_css', 103);
     }
 
     if (($has_wallet || $has_affiliate || $has_tickets) && !is_admin()) {
@@ -164,10 +165,15 @@ function lx_kit_pro_position_support_tickets_menu($menu_order)
     $menu_order = array_values(array_diff($menu_order, array($ticket_slug)));
 
     $anchor_slugs = array(
+        'lx-staff',
+        'lx-customers',
         'admin.php?page=wc-orders',
         'wc-orders',
         'edit.php?post_type=shop_order',
         'edit.php?post_type=product',
+        'lx-store-dashboard',
+        'lx-kit-pro',
+        'index.php',
     );
 
     $insert_after = false;
@@ -325,11 +331,13 @@ function lx_kit_pro_position_customers_menu($menu_order)
     $menu_order = array_values(array_diff($menu_order, array($customer_slug)));
 
     $anchor_slugs = array(
-        'lx-support-tickets',
         'admin.php?page=wc-orders',
         'wc-orders',
         'edit.php?post_type=shop_order',
         'edit.php?post_type=product',
+        'lx-store-dashboard',
+        'lx-kit-pro',
+        'index.php',
     );
 
     $insert_after = false;
@@ -488,11 +496,13 @@ function lx_kit_pro_position_staff_menu($menu_order)
 
     $anchor_slugs = array(
         'lx-customers',
-        'lx-support-tickets',
         'admin.php?page=wc-orders',
         'wc-orders',
         'edit.php?post_type=shop_order',
         'edit.php?post_type=product',
+        'lx-store-dashboard',
+        'lx-kit-pro',
+        'index.php',
     );
 
     $insert_after = false;

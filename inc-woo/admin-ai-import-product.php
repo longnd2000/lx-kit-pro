@@ -102,7 +102,7 @@ class LX_Woo_AI_Import_Product
         ]);
         ?>
 
-        <!-- Modal Style -->
+        <!-- Modal Style (Japanese Design System: 安心 · 一目瞭然 · Bento · 明確な区切り) -->
         <style>
             .wrap > a.page-title-action.lx-ai-import-btn,
             .lx-ai-import-btn {
@@ -113,58 +113,56 @@ class LX_Woo_AI_Import_Product
                 justify-content: center !important;
                 gap: 6px !important;
                 box-sizing: border-box !important;
-                height: 34px !important;
-                min-height: 34px !important;
-                padding: 0 14px !important;
+                height: 32px !important;
+                min-height: 32px !important;
+                padding: 0 13px !important;
                 margin: 0 0 0 6px !important;
-                border-radius: 7px !important;
-                border: 1px solid #4f46e5 !important;
-                background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important;
+                border-radius: 5px !important;
+                border: 1px solid #0f2d59 !important;
+                background: linear-gradient(90deg, #0f2d59 0%, #19427c 100%) !important;
                 color: #ffffff !important;
-                font-size: 12.5px !important;
-                font-weight: 600 !important;
+                font-size: 12px !important;
+                font-weight: 700 !important;
                 line-height: 1 !important;
-                letter-spacing: -0.01em !important;
+                letter-spacing: 0 !important;
                 vertical-align: middle !important;
                 white-space: nowrap !important;
                 cursor: pointer !important;
                 text-decoration: none !important;
-                box-shadow: 0 2px 6px rgba(79, 70, 229, 0.24) !important;
-                transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease !important;
+                box-shadow: 0 1px 3px rgba(15, 45, 89, 0.18) !important;
+                transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
             }
 
             .wrap > a.page-title-action.lx-ai-import-btn:hover,
             .wrap > a.page-title-action.lx-ai-import-btn:focus,
             .lx-ai-import-btn:hover,
             .lx-ai-import-btn:focus {
-                background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%) !important;
-                border-color: #4338ca !important;
+                background: #0066cc !important;
+                border-color: #0052a3 !important;
                 color: #ffffff !important;
-                box-shadow: 0 4px 12px rgba(79, 70, 229, 0.34) !important;
+                box-shadow: 0 2px 8px rgba(0, 102, 204, 0.25) !important;
                 outline: none !important;
             }
 
             .lx-ai-import-btn .lx-ai-sparkle-icon {
-                width: 15px;
-                height: 15px;
+                width: 14px;
+                height: 14px;
                 flex-shrink: 0;
                 display: block;
+                color: #ffcf33;
             }
 
             /* Modal Overlay */
             .lx-ai-modal-overlay {
                 display: none;
                 position: fixed;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background: rgba(15, 23, 42, 0.7);
-                backdrop-filter: blur(4px);
+                inset: 0;
+                background: rgba(15, 23, 42, 0.62);
+                backdrop-filter: blur(2px);
                 z-index: 100050;
                 align-items: center;
                 justify-content: center;
-                padding: 20px;
+                padding: 18px;
                 box-sizing: border-box;
             }
 
@@ -175,48 +173,59 @@ class LX_Woo_AI_Import_Product
             .lx-ai-modal {
                 background: #ffffff;
                 width: 100%;
-                max-width: 860px;
-                max-height: 90vh;
-                border-radius: 12px;
-                box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+                max-width: 900px;
+                max-height: 92vh;
+                border: 2px solid #0f2d59;
+                border-radius: 6px;
+                box-shadow: 0 20px 48px rgba(15, 23, 42, 0.26);
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
                 box-sizing: border-box;
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+                font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Inter", "Noto Sans", "Hiragino Sans", sans-serif;
+                color: #111827;
+            }
+
+            .lx-ai-modal *,
+            .lx-ai-modal *::before,
+            .lx-ai-modal *::after {
+                box-sizing: border-box;
+                font-style: normal;
             }
 
             .lx-ai-modal-header {
-                padding: 16px 24px;
-                background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+                padding: 12px 18px;
+                background: linear-gradient(90deg, #0f2d59 0%, #19427c 100%);
                 color: #ffffff;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+                border-bottom: 1px solid #091d3b;
+                flex-shrink: 0;
             }
 
             .lx-ai-modal-title-wrap {
                 display: flex;
                 align-items: center;
-                gap: 12px;
+                gap: 10px;
+                min-width: 0;
             }
 
             .lx-ai-modal-badge {
-                background: rgba(99, 102, 241, 0.35);
-                border: 1px solid rgba(165, 180, 252, 0.4);
-                color: #e0e7ff;
-                padding: 2px 10px;
-                border-radius: 20px;
+                background: #ffcf33;
+                border: 1px solid #eab308;
+                color: #111827;
+                padding: 2px 8px;
+                border-radius: 4px;
                 font-size: 11px;
-                font-weight: 700;
-                letter-spacing: 0.5px;
-                text-transform: uppercase;
+                font-weight: 800;
+                letter-spacing: 0.01em;
+                white-space: nowrap;
             }
 
             .lx-ai-modal-header h3 {
                 margin: 0;
-                font-size: 17px;
+                font-size: 15.5px;
                 font-weight: 700;
                 color: #ffffff;
                 display: flex;
@@ -224,118 +233,282 @@ class LX_Woo_AI_Import_Product
                 gap: 8px;
             }
 
+            .lx-ai-modal-header h3::before {
+                content: "";
+                display: inline-block;
+                width: 4px;
+                height: 16px;
+                border-radius: 2px;
+                background: #ffcf33;
+                flex-shrink: 0;
+            }
+
             .lx-ai-modal-close {
-                background: transparent;
-                border: none;
-                color: #cbd5e1;
-                font-size: 24px;
+                width: 30px;
+                height: 30px;
+                border-radius: 4px;
+                background: rgba(255, 255, 255, 0.12);
+                border: 1px solid rgba(255, 255, 255, 0.28);
+                color: #ffffff;
+                font-size: 20px;
                 cursor: pointer;
                 line-height: 1;
-                padding: 4px;
-                transition: color 0.2s;
+                padding: 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: background-color 0.15s;
             }
 
             .lx-ai-modal-close:hover {
+                background: rgba(255, 255, 255, 0.24);
+                color: #ffffff;
+            }
+
+            /* Japanese 3-Step Progress Bar (Show Entire Process Upfront) */
+            .lx-ai-jp-steps {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                background: #ffffff;
+                border-bottom: 1px solid #cbd4e1;
+                flex-shrink: 0;
+            }
+
+            .lx-ai-jp-step-ind {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 9px 14px;
+                font-size: 12px;
+                font-weight: 600;
+                color: #64748b;
+                background: #f8fafc;
+                border-right: 1px solid #dce3ec;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .lx-ai-jp-step-ind:last-child {
+                border-right: 0;
+            }
+
+            .lx-ai-jp-step-num {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 20px;
+                height: 20px;
+                border-radius: 4px;
+                background: #e2e8f0;
+                color: #475569;
+                font-size: 11px;
+                font-weight: 800;
+                flex-shrink: 0;
+            }
+
+            .lx-ai-jp-step-ind.is-active {
+                background: #eef5fc;
+                color: #0f2d59;
+                font-weight: 700;
+                box-shadow: inset 0 -3px 0 #0066cc;
+            }
+
+            .lx-ai-jp-step-ind.is-active .lx-ai-jp-step-num {
+                background: #0066cc;
+                color: #ffffff;
+            }
+
+            .lx-ai-jp-step-ind.is-done {
+                background: #ecfdf3;
+                color: #008a36;
+            }
+
+            .lx-ai-jp-step-ind.is-done .lx-ai-jp-step-num {
+                background: #008a36;
                 color: #ffffff;
             }
 
             .lx-ai-modal-body {
-                padding: 24px;
+                padding: 16px 18px;
                 overflow-y: auto;
                 flex: 1;
-                background: #f8fafc;
+                background: #edf1f6;
+            }
+
+            /* Japanese Bento Module Card (明確な区切り) */
+            .lx-ai-jp-card {
+                background: #ffffff;
+                border: 1px solid #cbd4e1;
+                border-top: 3px solid #0f2d59;
+                border-radius: 5px;
+                margin-bottom: 12px;
+                overflow: hidden;
+            }
+
+            .lx-ai-jp-card.is-accent-blue { border-top-color: #0066cc; }
+            .lx-ai-jp-card.is-accent-green { border-top-color: #008a36; }
+            .lx-ai-jp-card.is-accent-orange { border-top-color: #c75b00; }
+
+            .lx-ai-jp-card-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 8px 13px;
+                background: #f3f6fa;
+                border-bottom: 1px solid #dce3ec;
+                font-size: 12.5px;
+                font-weight: 700;
+                color: #0f2d59;
+            }
+
+            .lx-ai-jp-card-body {
+                padding: 13px 14px;
+            }
+
+            .lx-ai-jp-req {
+                display: inline-flex;
+                align-items: center;
+                padding: 1px 6px;
+                border-radius: 3px;
+                background: #fff1f2;
+                border: 1px solid #f5b3ba;
+                color: #d9001b;
+                font-size: 10.5px;
+                font-weight: 700;
+                margin-left: 6px;
+                vertical-align: middle;
+            }
+
+            .lx-ai-jp-opt {
+                display: inline-flex;
+                align-items: center;
+                padding: 1px 6px;
+                border-radius: 3px;
+                background: #f1f5f9;
+                border: 1px solid #cbd5e1;
+                color: #475569;
+                font-size: 10.5px;
+                font-weight: 600;
+                margin-left: 6px;
+                vertical-align: middle;
+            }
+
+            .lx-ai-jp-char-cnt {
+                font-size: 11px;
+                font-weight: 700;
+                color: #0066cc;
+                font-variant-numeric: tabular-nums;
+                float: right;
+            }
+
+            .lx-ai-jp-char-cnt.is-over {
+                color: #d9001b;
             }
 
             /* Form Elements */
             .lx-ai-form-group {
-                margin-bottom: 16px;
+                margin-bottom: 12px;
+            }
+
+            .lx-ai-form-group:last-child {
+                margin-bottom: 0;
             }
 
             .lx-ai-form-group label {
                 display: block;
-                font-size: 13px;
-                font-weight: 600;
-                color: #1e293b;
-                margin-bottom: 6px;
+                font-size: 12.5px;
+                font-weight: 700;
+                color: #111827;
+                margin-bottom: 5px;
             }
 
             .lx-ai-form-group .lx-ai-desc {
                 font-size: 12px;
-                color: #64748b;
-                margin-top: 4px;
-                line-height: 1.4;
+                color: #4b5563;
+                margin-top: 5px;
+                line-height: 1.5;
             }
 
             .lx-ai-form-group input[type="text"],
+            .lx-ai-form-group input[type="url"],
             .lx-ai-form-group input[type="number"],
             .lx-ai-form-group select,
             .lx-ai-form-group textarea {
                 width: 100%;
-                padding: 8px 12px;
-                border: 1px solid #cbd5e1;
-                border-radius: 6px;
+                padding: 7px 10px;
+                border: 1px solid #aebacf;
+                border-radius: 4px;
                 font-size: 13px;
+                font-family: inherit;
                 background: #ffffff;
-                color: #0f172a;
+                color: #111827;
                 box-sizing: border-box;
-                transition: border-color 0.2s, box-shadow 0.2s;
+                transition: border-color 0.15s, box-shadow 0.15s;
             }
 
             .lx-ai-form-group input:focus,
             .lx-ai-form-group select:focus,
             .lx-ai-form-group textarea:focus {
-                border-color: #6366f1;
-                box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+                border-color: #0066cc;
+                box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15);
                 outline: none;
             }
 
             .lx-ai-grid-2 {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 16px;
+                gap: 12px;
             }
 
-            /* Mode Switcher Tabs */
+            @media (max-width: 680px) {
+                .lx-ai-grid-2,
+                .lx-ai-jp-steps {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            /* Mode Switcher Tabs (Framed Japanese Tabs) */
             .lx-ai-mode-toggle {
-                display: flex;
-                gap: 6px;
-                background: #e2e8f0;
-                padding: 4px;
-                border-radius: 8px;
-                margin-bottom: 16px;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                margin-bottom: 12px;
             }
 
             .lx-ai-mode-btn {
-                flex: 1;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                gap: 6px;
-                padding: 8px 14px;
+                gap: 7px;
+                padding: 10px 14px;
                 font-size: 13px;
-                font-weight: 600;
-                border: none;
-                border-radius: 6px;
-                background: transparent;
-                color: #64748b;
+                font-weight: 700;
+                border: 1px solid #cbd4e1;
+                border-radius: 5px;
+                background: #ffffff;
+                color: #374151;
                 cursor: pointer;
-                transition: all 0.2s ease;
+                transition: all 0.15s ease;
             }
 
             .lx-ai-mode-btn:hover {
-                color: #1e293b;
+                border-color: #0066cc;
+                background: #eef5fc;
+                color: #0f2d59;
             }
 
             .lx-ai-mode-btn.is-active {
-                background: #ffffff;
-                color: #4f46e5;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+                background: #0f2d59;
+                border-color: #0f2d59;
+                color: #ffffff;
+                box-shadow: 0 2px 5px rgba(15, 45, 89, 0.18);
             }
 
             .lx-ai-mode-btn .dashicons {
                 font-size: 16px;
                 width: 16px;
                 height: 16px;
+                line-height: 16px;
             }
 
             /* Image Selector */
@@ -343,14 +516,14 @@ class LX_Woo_AI_Import_Product
                 display: flex;
                 align-items: center;
                 gap: 12px;
-                margin-top: 6px;
+                margin-top: 8px;
             }
 
             .lx-ai-img-thumb {
-                width: 56px;
-                height: 56px;
-                border-radius: 6px;
-                border: 1px solid #cbd5e1;
+                width: 58px;
+                height: 58px;
+                border-radius: 4px;
+                border: 1px solid #cbd4e1;
                 object-fit: cover;
                 background: #ffffff;
                 display: none;
@@ -359,115 +532,140 @@ class LX_Woo_AI_Import_Product
             /* SERP Box */
             .lx-ai-serp-box {
                 background: #ffffff;
-                border: 1px solid #e2e8f0;
-                border-radius: 8px;
-                padding: 14px 18px;
-                margin-top: 8px;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+                border: 1px solid #cbd4e1;
+                border-radius: 4px;
+                padding: 11px 14px;
+                margin-top: 6px;
             }
 
             .lx-ai-serp-url {
                 font-size: 12px;
                 color: #202124;
-                margin-bottom: 4px;
+                margin-bottom: 3px;
                 display: flex;
                 align-items: center;
                 gap: 4px;
             }
 
             .lx-ai-serp-title {
-                font-size: 16px;
+                font-size: 15.5px;
                 color: #1a0dab;
-                font-weight: 500;
-                margin: 0 0 4px 0;
-                line-height: 1.3;
+                font-weight: 600;
+                margin: 0 0 3px 0;
+                line-height: 1.35;
             }
 
             .lx-ai-serp-desc {
-                font-size: 13px;
+                font-size: 12.5px;
                 color: #4d5156;
-                line-height: 1.4;
+                line-height: 1.45;
                 margin: 0;
             }
 
-            /* Specs preview table */
+            /* Japanese Info-Table for Specs */
             .lx-ai-specs-table {
                 width: 100%;
                 border-collapse: collapse;
-                margin-top: 8px;
                 background: #ffffff;
-                border-radius: 6px;
-                overflow: hidden;
+                border: 1px solid #cbd4e1;
             }
 
             .lx-ai-specs-table th,
             .lx-ai-specs-table td {
-                padding: 8px 12px;
-                font-size: 13px;
-                border-bottom: 1px solid #f1f5f9;
+                padding: 7px 11px;
+                font-size: 12.5px;
+                border-bottom: 1px solid #dce3ec;
+                border-right: 1px solid #dce3ec;
                 text-align: left;
             }
 
+            .lx-ai-specs-table th:last-child,
+            .lx-ai-specs-table td:last-child {
+                border-right: 0;
+            }
+
             .lx-ai-specs-table th {
+                background: #eef3f9;
+                font-weight: 700;
+                color: #0f2d59;
+                width: 34%;
+            }
+
+            .lx-ai-specs-table td:first-child {
                 background: #f8fafc;
                 font-weight: 600;
-                color: #475569;
-                width: 35%;
+                color: #0f2d59;
+                width: 34%;
             }
 
             /* Modal Footer */
             .lx-ai-modal-footer {
-                padding: 16px 24px;
-                background: #ffffff;
-                border-top: 1px solid #e2e8f0;
+                padding: 12px 18px;
+                background: #eef3f9;
+                border-top: 1px solid #cbd4e1;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                flex-shrink: 0;
             }
 
             .lx-ai-btn {
-                padding: 8px 18px;
-                border-radius: 6px;
-                font-size: 13px;
-                font-weight: 600;
+                height: 34px;
+                padding: 0 15px;
+                border-radius: 5px;
+                font-size: 12.5px;
+                font-weight: 700;
                 cursor: pointer;
-                transition: all 0.2s;
+                transition: all 0.15s ease;
                 border: 1px solid transparent;
                 display: inline-flex;
                 align-items: center;
+                justify-content: center;
                 gap: 6px;
                 text-decoration: none;
+                line-height: 1;
+            }
+
+            .lx-ai-btn .dashicons {
+                font-size: 15px;
+                width: 15px;
+                height: 15px;
+                line-height: 15px;
             }
 
             .lx-ai-btn-primary {
-                background: #4f46e5;
+                background: #0f2d59;
+                border-color: #0f2d59;
                 color: #ffffff;
             }
 
             .lx-ai-btn-primary:hover {
-                background: #4338ca;
+                background: #0066cc;
+                border-color: #0052a3;
                 color: #ffffff;
             }
 
             .lx-ai-btn-success {
-                background: #059669;
+                background: #008a36;
+                border-color: #00732d;
                 color: #ffffff;
             }
 
             .lx-ai-btn-success:hover {
-                background: #047857;
+                background: #00732d;
                 color: #ffffff;
             }
 
             .lx-ai-btn-secondary {
                 background: #ffffff;
-                border-color: #cbd5e1;
-                color: #475569;
+                border-color: #aebacf;
+                color: #1f2937;
             }
 
             .lx-ai-btn-secondary:hover {
-                background: #f1f5f9;
-                color: #1e293b;
+                background: #eef5fc;
+                border-color: #0066cc;
+                color: #0f2d59;
             }
 
             .lx-ai-btn:disabled {
@@ -503,29 +701,34 @@ class LX_Woo_AI_Import_Product
 
             /* Success State */
             .lx-ai-success-box {
+                background: #ffffff;
+                border: 1px solid #8fd4a9;
+                border-top: 4px solid #008a36;
+                border-radius: 6px;
                 text-align: center;
-                padding: 30px 20px;
+                padding: 28px 20px;
             }
 
             .lx-ai-success-icon {
-                width: 64px;
-                height: 64px;
-                background: #dcfce7;
-                color: #16a34a;
+                width: 58px;
+                height: 58px;
+                background: #ecfdf3;
+                border: 2px solid #8fd4a9;
+                color: #008a36;
                 border-radius: 50%;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 32px;
-                margin: 0 auto 16px;
+                font-size: 28px;
+                margin: 0 auto 14px;
             }
 
-            /* Web Image Picker Styles */
+            /* Web Image Picker Styles (Dense Japanese Thumbnail Grid) */
             .lx-ai-web-img-grid {
                 display: grid;
                 grid-template-columns: repeat(4, 1fr);
-                gap: 12px;
-                max-height: 420px;
+                gap: 10px;
+                max-height: 410px;
                 overflow-y: auto;
                 padding: 4px 2px;
             }
@@ -537,25 +740,25 @@ class LX_Woo_AI_Import_Product
             }
 
             .lx-ai-web-img-card {
-                border: 2px solid #e2e8f0;
-                border-radius: 8px;
+                border: 1px solid #cbd4e1;
+                border-radius: 5px;
                 overflow: hidden;
                 cursor: pointer;
                 background: #ffffff;
-                transition: all 0.2s;
+                transition: all 0.15s;
                 display: flex;
                 flex-direction: column;
                 position: relative;
             }
 
             .lx-ai-web-img-card:hover {
-                border-color: #4f46e5;
-                box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+                border-color: #0066cc;
+                box-shadow: 0 3px 10px rgba(0, 102, 204, 0.16);
             }
 
             .lx-ai-web-img-card.is-selected {
-                border-color: #4f46e5;
-                box-shadow: 0 0 0 2px #4f46e5;
+                border: 2px solid #0066cc;
+                box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.18);
             }
 
             .lx-ai-web-img-thumb-wrap {
@@ -575,27 +778,27 @@ class LX_Woo_AI_Import_Product
             }
 
             .lx-ai-web-img-meta {
-                padding: 6px 8px;
+                padding: 5px 8px;
                 font-size: 11px;
-                color: #64748b;
+                color: #374151;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
                 background: #f8fafc;
-                border-top: 1px solid #f1f5f9;
+                border-top: 1px solid #dce3ec;
             }
 
             .lx-ai-web-img-badge {
                 position: absolute;
                 top: 4px;
                 right: 4px;
-                background: rgba(15, 23, 42, 0.75);
+                background: rgba(15, 45, 89, 0.85);
                 color: #ffffff;
                 font-size: 10px;
-                padding: 2px 6px;
-                border-radius: 4px;
-                backdrop-filter: blur(2px);
-                max-width: 80%;
+                font-weight: 600;
+                padding: 1px 6px;
+                border-radius: 3px;
+                max-width: 82%;
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
@@ -603,22 +806,21 @@ class LX_Woo_AI_Import_Product
 
             /* LX AI Mini Rich Editor */
             .lx-ai-editor-wrap {
-                border: 1px solid #cbd5e1;
-                border-radius: 8px;
+                border: 1px solid #aebacf;
+                border-radius: 5px;
                 background: #ffffff;
                 overflow: hidden;
-                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-                transition: border-color 0.2s, box-shadow 0.2s;
+                transition: border-color 0.15s, box-shadow 0.15s;
             }
 
             .lx-ai-editor-wrap:focus-within {
-                border-color: #6366f1;
-                box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+                border-color: #0066cc;
+                box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15);
             }
 
             .lx-ai-editor-header {
-                background: #f8fafc;
-                border-bottom: 1px solid #e2e8f0;
+                background: #f3f6fa;
+                border-bottom: 1px solid #cbd4e1;
                 padding: 6px 10px;
                 display: flex;
                 align-items: center;
@@ -638,10 +840,10 @@ class LX_Woo_AI_Import_Product
                 height: 28px;
                 padding: 2px 8px;
                 font-size: 12px;
-                border: 1px solid #cbd5e1;
+                border: 1px solid #aebacf;
                 border-radius: 4px;
                 background: #ffffff;
-                color: #334155;
+                color: #111827;
                 outline: none;
                 cursor: pointer;
             }
@@ -653,67 +855,66 @@ class LX_Woo_AI_Import_Product
                 align-items: center;
                 justify-content: center;
                 background: #ffffff;
-                border: 1px solid #cbd5e1;
+                border: 1px solid #cbd4e1;
                 border-radius: 4px;
-                color: #475569;
+                color: #374151;
                 font-size: 13px;
                 cursor: pointer;
-                transition: all 0.15s;
+                transition: all 0.14s;
                 padding: 0;
             }
 
             .lx-ai-toolbar-btn:hover {
-                background: #eef2ff;
-                border-color: #a5b4fc;
-                color: #4f46e5;
+                background: #eef5fc;
+                border-color: #0066cc;
+                color: #0f2d59;
             }
 
             .lx-ai-toolbar-btn .dashicons {
-                font-size: 16px;
-                width: 16px;
-                height: 16px;
-                line-height: 16px;
+                font-size: 15px;
+                width: 15px;
+                height: 15px;
+                line-height: 15px;
             }
 
             .lx-ai-toolbar-sep {
                 width: 1px;
                 height: 18px;
-                background: #e2e8f0;
+                background: #cbd4e1;
                 margin: 0 4px;
             }
 
             .lx-ai-editor-tabs {
                 display: flex;
                 gap: 2px;
-                background: #e2e8f0;
+                background: #dce3ec;
                 padding: 2px;
-                border-radius: 5px;
+                border-radius: 4px;
             }
 
             .lx-ai-editor-tab {
                 padding: 3px 10px;
                 font-size: 11px;
-                font-weight: 600;
+                font-weight: 700;
                 border: none;
                 background: transparent;
-                color: #64748b;
-                border-radius: 4px;
+                color: #475569;
+                border-radius: 3px;
                 cursor: pointer;
-                transition: all 0.15s;
+                transition: all 0.14s;
             }
 
             .lx-ai-editor-tab.is-active {
-                background: #ffffff;
-                color: #1e293b;
-                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+                background: #0f2d59;
+                color: #ffffff;
             }
 
             .lx-ai-editor-content {
                 padding: 12px 14px;
                 outline: none;
                 font-size: 13px;
-                line-height: 1.6;
-                color: #1e293b;
+                line-height: 1.7;
+                color: #111827;
                 overflow-y: auto;
                 background: #ffffff;
                 box-sizing: border-box;
@@ -728,24 +929,24 @@ class LX_Woo_AI_Import_Product
             }
 
             .lx-ai-editor-content h2 {
-                font-size: 17px;
+                font-size: 16px;
                 font-weight: 700;
-                color: #0f172a;
+                color: #0f2d59;
                 margin: 14px 0 8px 0;
                 padding-bottom: 4px;
-                border-bottom: 1px solid #f1f5f9;
+                border-bottom: 1px solid #dce3ec;
             }
 
             .lx-ai-editor-content h3 {
-                font-size: 15px;
-                font-weight: 600;
-                color: #1e293b;
+                font-size: 14.5px;
+                font-weight: 700;
+                color: #111827;
                 margin: 12px 0 6px 0;
             }
 
             .lx-ai-editor-content h4 {
                 font-size: 13px;
-                font-weight: 600;
+                font-weight: 700;
                 color: #334155;
                 margin: 10px 0 4px 0;
             }
@@ -777,19 +978,19 @@ class LX_Woo_AI_Import_Product
 
             .lx-ai-editor-content th,
             .lx-ai-editor-content td {
-                border: 1px solid #cbd5e1;
+                border: 1px solid #cbd4e1;
                 padding: 6px 10px;
                 text-align: left;
             }
 
             .lx-ai-editor-content th {
-                background: #f8fafc;
-                font-weight: 600;
-                color: #334155;
+                background: #eef3f9;
+                font-weight: 700;
+                color: #0f2d59;
             }
 
             .lx-ai-editor-content a {
-                color: #4f46e5;
+                color: #0066cc;
                 text-decoration: underline;
             }
 
@@ -799,8 +1000,8 @@ class LX_Woo_AI_Import_Product
                 font-family: Consolas, Monaco, "Courier New", Courier, monospace;
                 font-size: 12px;
                 line-height: 1.5;
-                color: #334155;
-                background: #fafafa;
+                color: #1f2937;
+                background: #f8fafc;
                 border: none;
                 box-sizing: border-box;
                 outline: none;
@@ -814,21 +1015,43 @@ class LX_Woo_AI_Import_Product
                 <!-- Header -->
                 <div class="lx-ai-modal-header">
                     <div class="lx-ai-modal-title-wrap">
-                        <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg> Import Sản Phẩm Bằng AI</h3>
-                        <span class="lx-ai-modal-badge">JSON Structured AI</span>
+                        <h3>Import Sản Phẩm Bằng AI</h3>
+                        <span class="lx-ai-modal-badge">AI · JSON Chuẩn SEO</span>
                     </div>
-                    <button type="button" class="lx-ai-modal-close" id="lx-ai-modal-close-btn">&times;</button>
+                    <button type="button" class="lx-ai-modal-close" id="lx-ai-modal-close-btn" aria-label="Đóng">&times;</button>
                 </div>
+
+                <?php if ($has_ai_key): ?>
+                <!-- 3-Step Process Strip (安心: Show Entire Process Upfront) -->
+                <div class="lx-ai-jp-steps" aria-label="Tiến trình Import sản phẩm bằng AI">
+                    <div class="lx-ai-jp-step-ind is-active" data-step-ind="1">
+                        <span class="lx-ai-jp-step-num">1</span>
+                        <span>Nhập thông tin / URL</span>
+                    </div>
+                    <div class="lx-ai-jp-step-ind" data-step-ind="2">
+                        <span class="lx-ai-jp-step-num">2</span>
+                        <span>Kiểm tra &amp; Tinh chỉnh (Xác nhận)</span>
+                    </div>
+                    <div class="lx-ai-jp-step-ind" data-step-ind="3">
+                        <span class="lx-ai-jp-step-num">3</span>
+                        <span>Hoàn tất lưu WooCommerce</span>
+                    </div>
+                </div>
+                <?php endif; ?>
 
                 <!-- Body -->
                 <div class="lx-ai-modal-body">
                     <?php if (!$has_ai_key): ?>
-                        <div
-                            style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 16px; color: #991b1b; font-size: 13px;">
-                            <strong>⚠️ Chưa cấu hình Gemini API Key:</strong> Vui lòng cấu hình API Key tại
-                            <a href="<?php echo admin_url('admin.php?page=theme-settings-general'); ?>" target="_blank"
-                                style="color: #4f46e5; font-weight: 600; text-decoration: underline;">Theme Settings &rarr; Cài đặt
-                                chung &rarr; Gemini API Keys</a> để sử dụng chức năng này.
+                        <div class="lx-ai-jp-card" style="border-top-color:#d9001b;">
+                            <div class="lx-ai-jp-card-head" style="background:#fff1f2; color:#b91c1c;">
+                                <span>Chưa cấu hình Gemini API Key</span>
+                            </div>
+                            <div class="lx-ai-jp-card-body" style="font-size:13px; color:#374151; line-height:1.6;">
+                                Vui lòng cấu hình API Key tại
+                                <a href="<?php echo admin_url('admin.php?page=theme-settings-general'); ?>" target="_blank"
+                                    style="color:#0066cc; font-weight:700; text-decoration:underline;">Theme Settings &rarr; Cài đặt chung &rarr; Gemini API Keys</a>
+                                để sử dụng chức năng Import sản phẩm bằng AI.
+                            </div>
                         </div>
                     <?php else: ?>
 
@@ -844,154 +1067,167 @@ class LX_Woo_AI_Import_Product
                                 </button>
                             </div>
 
-                            <!-- Chế độ 1: Tên / Ý tưởng sản phẩm -->
-                            <div id="lx-ai-box-mode-idea" class="lx-ai-form-group">
-                                <label>Tên hoặc Ý tưởng sản phẩm / Từ khóa chính <span style="color:#ef4444;">*</span></label>
-                                <input type="text" id="lx-ai-product-name"
-                                    placeholder="Ví dụ: Ống nhựa gân xoắn HDPE 2 lớp phi 110/90 chịu lực, hoặc Serum dưỡng ẩm B5 phục hồi da..." />
-                                <div class="lx-ai-desc">Nhập tên sản phẩm hoặc từ khóa trọng tâm. AI sẽ phân tích và sáng tạo tiêu
-                                    đề chuẩn SEO, mô tả chi tiết và thông số kỹ thuật.</div>
-                            </div>
+                            <!-- Bento Card 1: Nguồn dữ liệu chính -->
+                            <div class="lx-ai-jp-card is-accent-blue">
+                                <div class="lx-ai-jp-card-head">
+                                    <span>1. Nguồn dữ liệu sản phẩm</span>
+                                    <span class="lx-ai-jp-req">Bắt buộc</span>
+                                </div>
+                                <div class="lx-ai-jp-card-body">
+                                    <!-- Chế độ 1: Tên / Ý tưởng sản phẩm -->
+                                    <div id="lx-ai-box-mode-idea" class="lx-ai-form-group">
+                                        <label for="lx-ai-product-name">Tên hoặc Ý tưởng sản phẩm / Từ khóa chính <span class="lx-ai-jp-req">Bắt buộc</span></label>
+                                        <input type="text" id="lx-ai-product-name"
+                                            placeholder="Ví dụ: Ống nhựa gân xoắn HDPE 2 lớp phi 110/90 chịu lực, hoặc Serum dưỡng ẩm B5 phục hồi da..." />
+                                        <div class="lx-ai-desc">Nhập tên sản phẩm hoặc từ khóa trọng tâm. AI sẽ phân tích và tạo tiêu đề chuẩn SEO, mô tả chi tiết và bảng thông số kỹ thuật đầy đủ.</div>
+                                    </div>
 
-                            <!-- Chế độ 2: Import từ URL đối thủ -->
-                            <div id="lx-ai-box-mode-url" class="lx-ai-form-group" style="display:none;">
-                                <label>Đường dẫn trang sản phẩm đối thủ (URL) <span style="color:#ef4444;">*</span></label>
-                                <div style="display:flex; gap:8px;">
-                                    <input type="url" id="lx-ai-competitor-url"
-                                        placeholder="https://doithu.com/san-pham/... (Dán link sản phẩm bất kỳ)" style="flex:1;" />
-                                    <button type="button" class="lx-ai-btn lx-ai-btn-secondary" id="lx-ai-paste-url-btn"
-                                        title="Dán nhanh liên kết từ Clipboard" style="padding:0 12px; white-space:nowrap;">
-                                        <span class="dashicons dashicons-clipboard"></span> Dán link
-                                    </button>
-                                </div>
-                                <div class="lx-ai-desc"
-                                    style="background:#eef2ff; border:1px solid #c7d2fe; border-radius:6px; padding:8px 12px; margin-top:8px; color:#3730a3; font-size:12px; line-height:1.5;">
-                                    <strong>⚡ Quy trình AI xử lý tự động:</strong>
-                                    <ul style="margin:4px 0 0 16px; padding:0; list-style-type:disc;">
-                                        <li>Tự động cào ảnh nổi bật của sản phẩm đối thủ & bóc tách toàn bộ thông số kỹ thuật, giá
-                                            bán.</li>
-                                        <li><strong>Rewrite 100%</strong> toàn bộ nội dung & SEO sang văn phong mới, độc nhất, tránh
-                                            trùng lặp nội dung của Google.</li>
-                                        <li><strong>Lược bỏ hoàn toàn</strong> số điện thoại, Zalo, hotline, địa chỉ, thông tin liên
-                                            lạc và thương hiệu của đối thủ.</li>
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <!-- Nhóm cấu hình chung (Tone & Trạng thái xuất bản) - Luôn hiển thị cho cả 2 chế độ -->
-                            <div class="lx-ai-grid-2">
-                                <div class="lx-ai-form-group">
-                                    <label>Phong cách viết bài (Tone) <span style="color:#ef4444;">*</span></label>
-                                    <select id="lx-ai-tone">
-                                        <option value="professional" selected>Chuyên nghiệp & Chuẩn SEO E-Commerce</option>
-                                        <option value="technical">Kỹ thuật chuyên sâu & Thông số chính xác</option>
-                                        <option value="high_converting">Bán hàng cuốn hút & Thuyết phục cao (USP)</option>
-                                        <option value="luxury">Sang trọng, Tinh tế & Đẳng cấp</option>
-                                    </select>
-                                </div>
-                                <div class="lx-ai-form-group">
-                                    <label>Trạng thái xuất bản <span style="color:#ef4444;">*</span></label>
-                                    <select id="lx-ai-status">
-                                        <option value="publish" selected>Xuất bản ngay (Publish)</option>
-                                        <option value="draft">Lưu bản nháp (Draft)</option>
-                                    </select>
+                                    <!-- Chế độ 2: Import từ URL đối thủ -->
+                                    <div id="lx-ai-box-mode-url" class="lx-ai-form-group" style="display:none;">
+                                        <label for="lx-ai-competitor-url">Đường dẫn trang sản phẩm đối thủ (URL) <span class="lx-ai-jp-req">Bắt buộc</span></label>
+                                        <div style="display:flex; gap:8px;">
+                                            <input type="url" id="lx-ai-competitor-url"
+                                                placeholder="https://doithu.com/san-pham/... (Dán link sản phẩm bất kỳ)" style="flex:1;" />
+                                            <button type="button" class="lx-ai-btn lx-ai-btn-secondary" id="lx-ai-paste-url-btn"
+                                                title="Dán nhanh liên kết từ Clipboard" style="white-space:nowrap;">
+                                                <span class="dashicons dashicons-clipboard"></span> Dán link
+                                            </button>
+                                        </div>
+                                        <div class="lx-ai-desc"
+                                            style="background:#eef5fc; border:1px solid #9ec5ed; border-left:4px solid #0066cc; border-radius:4px; padding:9px 12px; margin-top:9px; color:#0f2d59; font-size:12px; line-height:1.55;">
+                                            <strong>Quy trình xử lý tự động (An toàn &amp; Độc nhất):</strong>
+                                            <ul style="margin:4px 0 0 16px; padding:0; list-style-type:disc;">
+                                                <li>Tự động lấy ảnh nổi bật của sản phẩm và bóc tách toàn bộ thông số kỹ thuật, giá bán.</li>
+                                                <li><strong>Viết lại 100%</strong> nội dung &amp; SEO sang văn phong mới, tránh trùng lặp nội dung Google.</li>
+                                                <li><strong>Lược bỏ hoàn toàn</strong> số điện thoại, Zalo, hotline, địa chỉ và thương hiệu đối thủ.</li>
+                                            </ul>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Khối mở rộng: Chỉ hiển thị khi Tạo từ Ý tưởng / Từ khóa (URL Mode sẽ tự động 100%) -->
-                            <div id="lx-ai-box-idea-fields">
-                                <div class="lx-ai-form-group">
-                                    <label>Danh mục sản phẩm</label>
-                                    <select id="lx-ai-category-select">
-                                        <option value="">-- AI tự động gợi ý danh mục --</option>
-                                        <?php if (!empty($product_cats) && !is_wp_error($product_cats)): ?>
-                                            <?php foreach ($product_cats as $cat): ?>
-                                                <option value="<?php echo esc_attr($cat->term_id); ?>">
-                                                    <?php echo esc_html($cat->name); ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        <?php endif; ?>
-                                        <option value="__new__">+ Nhập tên danh mục mới...</option>
-                                    </select>
-                                    <input type="text" id="lx-ai-new-category-input" placeholder="Nhập tên danh mục mới..."
-                                        style="display:none; margin-top: 6px;" />
+                            <!-- Bento Card 2: Cấu hình văn phong & xuất bản -->
+                            <div class="lx-ai-jp-card">
+                                <div class="lx-ai-jp-card-head">
+                                    <span>2. Cấu hình bài viết &amp; Trạng thái xuất bản</span>
+                                    <span class="lx-ai-jp-req">Bắt buộc</span>
                                 </div>
+                                <div class="lx-ai-jp-card-body">
+                                    <div class="lx-ai-grid-2">
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-tone">Phong cách viết bài (Tone)</label>
+                                            <select id="lx-ai-tone">
+                                                <option value="professional" selected>Chuyên nghiệp &amp; Chuẩn SEO E-Commerce</option>
+                                                <option value="technical">Kỹ thuật chuyên sâu &amp; Thông số chính xác</option>
+                                                <option value="high_converting">Bán hàng cuốn hút &amp; Thuyết phục cao (USP)</option>
+                                                <option value="luxury">Sang trọng, Tinh tế &amp; Đẳng cấp</option>
+                                            </select>
+                                        </div>
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-status">Trạng thái xuất bản</label>
+                                            <select id="lx-ai-status">
+                                                <option value="publish" selected>Xuất bản ngay (Publish)</option>
+                                                <option value="draft">Lưu bản nháp (Draft)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
 
-                                <div class="lx-ai-grid-2">
+                            <!-- Bento Card 3: Thông tin bổ sung (Chỉ hiển thị ở Idea Mode) -->
+                            <div id="lx-ai-box-idea-fields" class="lx-ai-jp-card">
+                                <div class="lx-ai-jp-card-head">
+                                    <span>3. Phân loại, Giá bán &amp; Ảnh đại diện</span>
+                                    <span class="lx-ai-jp-opt">Tùy chọn</span>
+                                </div>
+                                <div class="lx-ai-jp-card-body">
                                     <div class="lx-ai-form-group">
-                                        <label>Giá niêm yết (VNĐ)</label>
-                                        <input type="text" inputmode="numeric" class="lx-ai-price-input" id="lx-ai-regular-price"
-                                            placeholder="Ví dụ: 250,000 (Để trống: AI tự gợi ý)" />
+                                        <label for="lx-ai-category-select">Danh mục sản phẩm</label>
+                                        <select id="lx-ai-category-select">
+                                            <option value="">-- AI tự động gợi ý danh mục --</option>
+                                            <?php if (!empty($product_cats) && !is_wp_error($product_cats)): ?>
+                                                <?php foreach ($product_cats as $cat): ?>
+                                                    <option value="<?php echo esc_attr($cat->term_id); ?>">
+                                                        <?php echo esc_html($cat->name); ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                            <option value="__new__">+ Nhập tên danh mục mới...</option>
+                                        </select>
+                                        <input type="text" id="lx-ai-new-category-input" placeholder="Nhập tên danh mục mới..."
+                                            style="display:none; margin-top: 6px;" />
                                     </div>
+
+                                    <div class="lx-ai-grid-2">
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-regular-price">Giá niêm yết (VNĐ)</label>
+                                            <input type="text" inputmode="numeric" class="lx-ai-price-input" id="lx-ai-regular-price"
+                                                placeholder="Ví dụ: 250,000 (Để trống: AI tự gợi ý)" />
+                                        </div>
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-sale-price">Giá khuyến mãi (VNĐ)</label>
+                                            <input type="text" inputmode="numeric" class="lx-ai-price-input" id="lx-ai-sale-price"
+                                                placeholder="Ví dụ: 199,000 (Tùy chọn)" />
+                                        </div>
+                                    </div>
+
                                     <div class="lx-ai-form-group">
-                                        <label>Giá khuyến mãi (VNĐ)</label>
-                                        <input type="text" inputmode="numeric" class="lx-ai-price-input" id="lx-ai-sale-price"
-                                            placeholder="Ví dụ: 199,000 (Tùy chọn)" />
-                                    </div>
-                                </div>
-
-                                <div class="lx-ai-form-group">
-                                    <label>Đặc điểm nổi bật / Thông số kỹ thuật / Cam kết (Gợi ý thêm)</label>
-                                    <textarea id="lx-ai-specs-notes" rows="3"
-                                        placeholder="Ghi chú nhanh các đặc tính hoặc thông số kỹ thuật (Ví dụ: Chịu áp suất PN10, chiều dài cuộn 50m, bảo hành 12 tháng, chứng nhận ISO 9001)..."></textarea>
-                                </div>
-
-                                <div class="lx-ai-form-group">
-                                    <label>Ảnh đại diện sản phẩm</label>
-                                    <div class="lx-ai-img-source-selector"
-                                        style="display:flex; gap:14px; margin-bottom:8px; flex-wrap:wrap;">
-                                        <label
-                                            style="display:flex; align-items:center; gap:5px; cursor:pointer; font-weight:500; font-size:12px; color:#1e293b;">
-                                            <input type="radio" name="lx_ai_img_source" value="auto" checked />
-                                            <span class="dashicons dashicons-admin-site-alt3"
-                                                style="color:#4f46e5; font-size:15px;"></span>
-                                            Tự động lấy ảnh trên mạng
-                                        </label>
-                                        <label
-                                            style="display:flex; align-items:center; gap:5px; cursor:pointer; font-weight:normal; font-size:12px; color:#475569;">
-                                            <input type="radio" name="lx_ai_img_source" value="media" />
-                                            <span class="dashicons dashicons-format-image"
-                                                style="color:#0284c7; font-size:15px;"></span>
-                                            Chọn từ Media
-                                        </label>
-                                        <label
-                                            style="display:flex; align-items:center; gap:5px; cursor:pointer; font-weight:normal; font-size:12px; color:#475569;">
-                                            <input type="radio" name="lx_ai_img_source" value="none" />
-                                            <span class="dashicons dashicons-no-alt" style="color:#94a3b8; font-size:15px;"></span>
-                                            Không dùng
-                                        </label>
+                                        <label for="lx-ai-specs-notes">Đặc điểm nổi bật / Thông số kỹ thuật / Cam kết</label>
+                                        <textarea id="lx-ai-specs-notes" rows="3"
+                                            placeholder="Ghi chú nhanh các đặc tính hoặc thông số kỹ thuật (Ví dụ: Chịu áp suất PN10, chiều dài cuộn 50m, bảo hành 12 tháng, chứng nhận ISO 9001)..."></textarea>
                                     </div>
 
-                                    <input type="hidden" id="lx-ai-thumbnail-id" value="" />
-                                    <input type="hidden" id="lx-ai-web-image-url" value="" />
+                                    <div class="lx-ai-form-group">
+                                        <label>Ảnh đại diện sản phẩm</label>
+                                        <div class="lx-ai-img-source-selector"
+                                            style="display:flex; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+                                            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; font-size:12px; color:#0f2d59; background:#f8fafc; border:1px solid #cbd4e1; padding:5px 10px; border-radius:4px; margin:0;">
+                                                <input type="radio" name="lx_ai_img_source" value="auto" checked style="margin:0;" />
+                                                <span class="dashicons dashicons-admin-site-alt3" style="color:#0066cc; font-size:15px;"></span>
+                                                Tự động lấy ảnh trên mạng
+                                            </label>
+                                            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; font-size:12px; color:#374151; background:#f8fafc; border:1px solid #cbd4e1; padding:5px 10px; border-radius:4px; margin:0;">
+                                                <input type="radio" name="lx_ai_img_source" value="media" style="margin:0;" />
+                                                <span class="dashicons dashicons-format-image" style="color:#0f2d59; font-size:15px;"></span>
+                                                Chọn từ Media
+                                            </label>
+                                            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; font-size:12px; color:#4b5563; background:#f8fafc; border:1px solid #cbd4e1; padding:5px 10px; border-radius:4px; margin:0;">
+                                                <input type="radio" name="lx_ai_img_source" value="none" style="margin:0;" />
+                                                <span class="dashicons dashicons-no-alt" style="color:#64748b; font-size:15px;"></span>
+                                                Không dùng
+                                            </label>
+                                        </div>
 
-                                    <div id="lx-ai-img-auto-note"
-                                        style="font-size:11px; color:#475569; background:#eef2ff; border:1px solid #c7d2fe; border-radius:6px; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                                        <span>🌐 AI sẽ tự động tìm ảnh thực tế phù hợp nhất trên mạng.</span>
-                                        <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
-                                            id="lx-ai-quick-search-web-img-btn"
-                                            style="font-size:11px; padding:2px 8px; white-space:nowrap;">
-                                            <span class="dashicons dashicons-search" style="font-size:13px;"></span> Chọn ngay
-                                        </button>
-                                    </div>
+                                        <input type="hidden" id="lx-ai-thumbnail-id" value="" />
+                                        <input type="hidden" id="lx-ai-web-image-url" value="" />
 
-                                    <div class="lx-ai-img-preview-wrap" id="lx-ai-img-preview-box"
-                                        style="display:none; margin-top:8px;">
-                                        <img id="lx-ai-img-thumb" class="lx-ai-img-thumb" src="" alt="Thumbnail"
-                                            referrerpolicy="no-referrer" />
-                                        <div style="display:flex; flex-direction:column; gap:4px;">
-                                            <span id="lx-ai-img-status-badge"
-                                                style="font-size:11px; color:#4f46e5; font-weight:600;"></span>
-                                            <div style="display:flex; gap:6px;">
-                                                <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
-                                                    id="lx-ai-select-img-btn" style="font-size:11px; padding:2px 8px;">
-                                                    <span class="dashicons dashicons-format-image"></span> Chọn ảnh từ Media
-                                                </button>
-                                                <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
-                                                    id="lx-ai-remove-img-btn"
-                                                    style="color:#ef4444; font-size:11px; padding:2px 8px;">
-                                                    Xóa
-                                                </button>
+                                        <div id="lx-ai-img-auto-note"
+                                            style="font-size:12px; color:#0f2d59; background:#eef5fc; border:1px solid #9ec5ed; border-radius:4px; padding:7px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                            <span>AI sẽ tự động tìm ảnh thực tế phù hợp nhất trên Internet.</span>
+                                            <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
+                                                id="lx-ai-quick-search-web-img-btn"
+                                                style="height:28px; font-size:11.5px; padding:0 10px; white-space:nowrap;">
+                                                <span class="dashicons dashicons-search" style="font-size:13px;"></span> Chọn ngay
+                                            </button>
+                                        </div>
+
+                                        <div class="lx-ai-img-preview-wrap" id="lx-ai-img-preview-box" style="display:none;">
+                                            <img id="lx-ai-img-thumb" class="lx-ai-img-thumb" src="" alt="Thumbnail"
+                                                referrerpolicy="no-referrer" />
+                                            <div style="display:flex; flex-direction:column; gap:5px;">
+                                                <span id="lx-ai-img-status-badge"
+                                                    style="font-size:11.5px; color:#0f2d59; font-weight:700;"></span>
+                                                <div style="display:flex; gap:6px;">
+                                                    <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
+                                                        id="lx-ai-select-img-btn" style="height:28px; font-size:11.5px; padding:0 10px;">
+                                                        <span class="dashicons dashicons-format-image"></span> Chọn ảnh từ Media
+                                                    </button>
+                                                    <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
+                                                        id="lx-ai-remove-img-btn"
+                                                        style="color:#d9001b; border-color:#f5b3ba; height:28px; font-size:11.5px; padding:0 10px;">
+                                                        Xóa
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -999,234 +1235,242 @@ class LX_Woo_AI_Import_Product
                             </div>
                         </div>
 
-                        <!-- STEP 2: XEM TRƯỚC VÀ TINH CHỈNH (SINGLE MODE) -->
+                        <!-- STEP 2: XEM TRƯỚC VÀ TINH CHỈNH (確認 - BENTO VERIFICATION) -->
                         <div id="lx-ai-step-2" class="lx-ai-step">
                             <div
-                                style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; color: #065f46; display: flex; align-items: center; justify-content: space-between;">
-                                <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;">
-                                    <span class="dashicons dashicons-yes-alt" style="font-size: 18px; color: #10b981;"></span>
-                                    AI đã tạo dữ liệu JSON chuẩn xác 100%! Bạn có thể tinh chỉnh trước khi lưu vào WooCommerce.
+                                style="background:#ecfdf3; border:1px solid #8fd4a9; border-left:4px solid #008a36; border-radius:4px; padding:9px 13px; margin-bottom:12px; color:#065f46; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                                <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700;">
+                                    <span class="dashicons dashicons-yes-alt" style="font-size:17px; color:#008a36;"></span>
+                                    <span>AI đã tạo dữ liệu JSON chuẩn xác. Vui lòng kiểm tra &amp; xác nhận thông tin trước khi lưu vào WooCommerce.</span>
                                 </div>
-                                <span class="lx-ai-modal-badge"
-                                    style="background:#d1fae5; color:#065f46; border-color:#6ee7b7;">Valid JSON</span>
+                                <span style="background:#ffffff; color:#008a36; border:1px solid #8fd4a9; padding:2px 8px; border-radius:3px; font-size:11px; font-weight:700; white-space:nowrap;">Hợp lệ</span>
                             </div>
 
-                            <!-- Ảnh đại diện sản phẩm trong Step 2 -->
-                            <div class="lx-ai-form-group"
-                                style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px;">
-                                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-                                    <label style="margin:0; font-weight:600;">Ảnh đại diện sản phẩm</label>
+                            <!-- Bento 1: Ảnh & Thông tin định danh, Giá -->
+                            <div class="lx-ai-jp-card">
+                                <div class="lx-ai-jp-card-head">
+                                    <span>1. Hình ảnh, Định danh &amp; Giá bán</span>
                                     <span id="lx-ai-preview-img-source-label"
-                                        style="font-size:11px; font-weight:600; color:#4f46e5; background:#ede9fe; padding:2px 8px; border-radius:4px;">
-                                        Ảnh tự động lấy từ Internet
+                                        style="font-size:11px; font-weight:700; color:#0066cc; background:#eef5fc; border:1px solid #9ec5ed; padding:1px 8px; border-radius:3px;">
+                                        Ảnh tự động từ Internet
                                     </span>
                                 </div>
-                                <div style="display:flex; align-items:center; gap:16px;">
-                                    <div
-                                        style="width:72px; height:72px; border-radius:6px; border:1px solid #cbd5e1; overflow:hidden; background:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                                        <img id="lx-ai-preview-img-thumb" src="" alt="Thumbnail" referrerpolicy="no-referrer"
-                                            style="width:100%; height:100%; object-fit:cover; display:none;" />
-                                        <span id="lx-ai-preview-no-img-text"
-                                            style="font-size:11px; color:#94a3b8; text-align:center; padding:4px;">Chưa có
-                                            ảnh</span>
-                                    </div>
-                                    <div style="display:flex; flex-direction:column; gap:6px; flex-grow:1;">
-                                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                                            <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
-                                                id="lx-ai-step2-search-web-img-btn" style="font-size:12px; padding:4px 10px;">
-                                                <span class="dashicons dashicons-admin-site-alt3" style="color:#4f46e5;"></span> Đổi
-                                                ảnh khác trên mạng
-                                            </button>
-                                            <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
-                                                id="lx-ai-step2-select-media-img-btn" style="font-size:12px; padding:4px 10px;">
-                                                <span class="dashicons dashicons-format-image" style="color:#0284c7;"></span> Chọn
-                                                từ Media
-                                            </button>
-                                            <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
-                                                id="lx-ai-step2-remove-img-btn"
-                                                style="font-size:12px; padding:4px 10px; color:#ef4444;">
-                                                <span class="dashicons dashicons-trash"></span> Bỏ ảnh
-                                            </button>
+                                <div class="lx-ai-jp-card-body">
+                                    <div style="display:flex; align-items:center; gap:14px; padding-bottom:12px; margin-bottom:12px; border-bottom:1px dashed #cbd4e1;">
+                                        <div
+                                            style="width:70px; height:70px; border-radius:4px; border:1px solid #cbd4e1; overflow:hidden; background:#f8fafc; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <img id="lx-ai-preview-img-thumb" src="" alt="Thumbnail" referrerpolicy="no-referrer"
+                                                style="width:100%; height:100%; object-fit:cover; display:none;" />
+                                            <span id="lx-ai-preview-no-img-text"
+                                                style="font-size:11px; color:#64748b; text-align:center; padding:4px;">Chưa có ảnh</span>
                                         </div>
-                                        <div id="lx-ai-preview-img-desc" style="font-size:11px; color:#64748b; line-height:1.4;">
-                                            Ảnh sẽ tự động được tải về máy chủ và lưu vào Thư viện Media khi bạn bấm "Lưu & Tạo sản
-                                            phẩm".
+                                        <div style="display:flex; flex-direction:column; gap:6px; flex-grow:1;">
+                                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                                <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
+                                                    id="lx-ai-step2-search-web-img-btn" style="height:30px; font-size:12px; padding:0 10px;">
+                                                    <span class="dashicons dashicons-admin-site-alt3" style="color:#0066cc;"></span> Đổi ảnh trên mạng
+                                                </button>
+                                                <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
+                                                    id="lx-ai-step2-select-media-img-btn" style="height:30px; font-size:12px; padding:0 10px;">
+                                                    <span class="dashicons dashicons-format-image" style="color:#0f2d59;"></span> Chọn từ Media
+                                                </button>
+                                                <button type="button" class="lx-ai-btn lx-ai-btn-secondary"
+                                                    id="lx-ai-step2-remove-img-btn"
+                                                    style="height:30px; font-size:12px; padding:0 10px; color:#d9001b; border-color:#f5b3ba;">
+                                                    <span class="dashicons dashicons-trash"></span> Bỏ ảnh
+                                                </button>
+                                            </div>
+                                            <div id="lx-ai-preview-img-desc" style="font-size:11.5px; color:#4b5563; line-height:1.4;">
+                                                Ảnh sẽ được tải về máy chủ và lưu vào Thư viện Media khi bạn bấm "Lưu &amp; Tạo sản phẩm".
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
 
-                            <div class="lx-ai-form-group">
-                                <label>Tiêu đề sản phẩm</label>
-                                <input type="text" id="lx-ai-preview-name" />
-                            </div>
-
-                            <div class="lx-ai-grid-2">
-                                <div class="lx-ai-form-group">
-                                    <label>Đường dẫn Slug</label>
-                                    <input type="text" id="lx-ai-preview-slug" />
-                                </div>
-                                <div class="lx-ai-form-group">
-                                    <label>Mã SKU</label>
-                                    <input type="text" id="lx-ai-preview-sku" />
-                                </div>
-                            </div>
-
-                            <div class="lx-ai-grid-2">
-                                <div class="lx-ai-form-group">
-                                    <label>Giá niêm yết (VNĐ)</label>
-                                    <input type="text" inputmode="numeric" class="lx-ai-price-input"
-                                        id="lx-ai-preview-regular-price" placeholder="Để trống giá (tự điều chỉnh sau)" />
-                                </div>
-                                <div class="lx-ai-form-group">
-                                    <label>Giá khuyến mãi (VNĐ)</label>
-                                    <input type="text" inputmode="numeric" class="lx-ai-price-input" id="lx-ai-preview-sale-price"
-                                        placeholder="Để trống nếu không có KM" />
-                                </div>
-                            </div>
-
-                            <div class="lx-ai-form-group">
-                                <label>Từ khóa SEO / Thẻ Tags (phân tách bằng dấu phẩy)</label>
-                                <input type="text" id="lx-ai-preview-tags" />
-                            </div>
-
-                            <!-- Google SERP Snippet Preview -->
-                            <div class="lx-ai-form-group">
-                                <label>Xem trước hiển thị Google Search (SEO Snippet)</label>
-                                <div class="lx-ai-serp-box">
-                                    <div class="lx-ai-serp-url">
-                                        <?php echo home_url('/'); ?> &rsaquo; san-pham &rsaquo; <span
-                                            id="lx-ai-serp-slug-preview">...</span>
+                                    <div class="lx-ai-form-group">
+                                        <label for="lx-ai-preview-name">Tiêu đề sản phẩm <span class="lx-ai-jp-req">Bắt buộc</span></label>
+                                        <input type="text" id="lx-ai-preview-name" />
                                     </div>
-                                    <h4 class="lx-ai-serp-title" id="lx-ai-serp-title-preview">Tiêu đề SEO</h4>
-                                    <p class="lx-ai-serp-desc" id="lx-ai-serp-desc-preview">Đoạn mô tả SEO ngắn gọn...</p>
-                                </div>
-                            </div>
 
-                            <div class="lx-ai-grid-2">
-                                <div class="lx-ai-form-group">
-                                    <label>SEO Title (Tối đa 60 ký tự)</label>
-                                    <input type="text" id="lx-ai-preview-seo-title" />
-                                </div>
-                                <div class="lx-ai-form-group">
-                                    <label>Từ khóa chính (Focus Keyword)</label>
-                                    <input type="text" id="lx-ai-preview-focus-kw" />
-                                </div>
-                            </div>
-
-                            <div class="lx-ai-form-group">
-                                <label>Meta Description (Tối đa 160 ký tự)</label>
-                                <textarea id="lx-ai-preview-meta-desc" rows="2"></textarea>
-                            </div>
-
-                            <div class="lx-ai-form-group">
-                                <label>Mô tả ngắn sản phẩm (Short Description) <span
-                                        style="font-size: 11px; font-weight: normal; color: #16a34a; background: #f0fdf4; padding: 2px 8px; border-radius: 4px; border: 1px solid #bbf7d0; margin-left: 6px;">Định
-                                        dạng danh sách &lt;ul&gt; &gt; &lt;li&gt;</span></label>
-                                <div class="lx-ai-editor-wrap" id="lx-ai-wrap-short-desc">
-                                    <div class="lx-ai-editor-header">
-                                        <div class="lx-ai-editor-toolbar-tools">
-                                            <select class="lx-ai-editor-select lx-ai-format-select" title="Định dạng">
-                                                <option value="p">Đoạn văn (Paragraph)</option>
-                                                <option value="h2">Tiêu đề 2 (H2)</option>
-                                                <option value="h3">Tiêu đề 3 (H3)</option>
-                                                <option value="h4">Tiêu đề 4 (H4)</option>
-                                            </select>
-                                            <div class="lx-ai-toolbar-sep"></div>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="bold"
-                                                title="In đậm (Bold)"><b>B</b></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="italic"
-                                                title="In nghiêng (Italic)"><i>I</i></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="underline"
-                                                title="Gạch chân (Underline)"><u>U</u></button>
-                                            <div class="lx-ai-toolbar-sep"></div>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="insertUnorderedList"
-                                                title="Danh sách chấm (Bullet List)"><span
-                                                    class="dashicons dashicons-editor-ul"></span></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="insertOrderedList"
-                                                title="Danh sách số (Numbered List)"><span
-                                                    class="dashicons dashicons-editor-ol"></span></button>
-                                            <div class="lx-ai-toolbar-sep"></div>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="createLink"
-                                                title="Chèn link"><span class="dashicons dashicons-admin-links"></span></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="unlink" title="Gỡ link"><span
-                                                    class="dashicons dashicons-editor-unlink"></span></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="removeFormat"
-                                                title="Xóa định dạng"><span
-                                                    class="dashicons dashicons-editor-removeformatting"></span></button>
+                                    <div class="lx-ai-grid-2">
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-preview-slug">Đường dẫn Slug</label>
+                                            <input type="text" id="lx-ai-preview-slug" />
                                         </div>
-                                        <div class="lx-ai-editor-tabs">
-                                            <button type="button" class="lx-ai-editor-tab is-active lx-ai-tab-visual">Trực
-                                                quan</button>
-                                            <button type="button" class="lx-ai-editor-tab lx-ai-tab-html">Mã HTML</button>
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-preview-sku">Mã SKU</label>
+                                            <input type="text" id="lx-ai-preview-sku" />
                                         </div>
                                     </div>
-                                    <div class="lx-ai-editor-content" contenteditable="true" spellcheck="false"
-                                        style="min-height: 100px; max-height: 180px;"></div>
-                                    <textarea class="lx-ai-editor-source" id="lx-ai-preview-short-desc" rows="4"
-                                        style="display:none;"></textarea>
-                                </div>
-                            </div>
 
-                            <div class="lx-ai-form-group">
-                                <label>Mô tả chi tiết sản phẩm chuẩn SEO (HTML Content)</label>
-                                <div class="lx-ai-editor-wrap" id="lx-ai-wrap-description">
-                                    <div class="lx-ai-editor-header">
-                                        <div class="lx-ai-editor-toolbar-tools">
-                                            <select class="lx-ai-editor-select lx-ai-format-select" title="Định dạng">
-                                                <option value="p">Đoạn văn (Paragraph)</option>
-                                                <option value="h2">Tiêu đề 2 (H2)</option>
-                                                <option value="h3">Tiêu đề 3 (H3)</option>
-                                                <option value="h4">Tiêu đề 4 (H4)</option>
-                                            </select>
-                                            <div class="lx-ai-toolbar-sep"></div>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="bold"
-                                                title="In đậm (Bold)"><b>B</b></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="italic"
-                                                title="In nghiêng (Italic)"><i>I</i></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="underline"
-                                                title="Gạch chân (Underline)"><u>U</u></button>
-                                            <div class="lx-ai-toolbar-sep"></div>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="insertUnorderedList"
-                                                title="Danh sách chấm (Bullet List)"><span
-                                                    class="dashicons dashicons-editor-ul"></span></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="insertOrderedList"
-                                                title="Danh sách số (Numbered List)"><span
-                                                    class="dashicons dashicons-editor-ol"></span></button>
-                                            <div class="lx-ai-toolbar-sep"></div>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="createLink"
-                                                title="Chèn link"><span class="dashicons dashicons-admin-links"></span></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="unlink" title="Gỡ link"><span
-                                                    class="dashicons dashicons-editor-unlink"></span></button>
-                                            <button type="button" class="lx-ai-toolbar-btn" data-cmd="removeFormat"
-                                                title="Xóa định dạng"><span
-                                                    class="dashicons dashicons-editor-removeformatting"></span></button>
+                                    <div class="lx-ai-grid-2">
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-preview-regular-price">Giá niêm yết (VNĐ)</label>
+                                            <input type="text" inputmode="numeric" class="lx-ai-price-input"
+                                                id="lx-ai-preview-regular-price" placeholder="Để trống giá (tự điều chỉnh sau)" />
                                         </div>
-                                        <div class="lx-ai-editor-tabs">
-                                            <button type="button" class="lx-ai-editor-tab is-active lx-ai-tab-visual">Trực
-                                                quan</button>
-                                            <button type="button" class="lx-ai-editor-tab lx-ai-tab-html">Mã HTML</button>
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-preview-sale-price">Giá khuyến mãi (VNĐ)</label>
+                                            <input type="text" inputmode="numeric" class="lx-ai-price-input" id="lx-ai-preview-sale-price"
+                                                placeholder="Để trống nếu không có KM" />
                                         </div>
                                     </div>
-                                    <div class="lx-ai-editor-content" contenteditable="true" spellcheck="false"
-                                        style="min-height: 220px; max-height: 380px;"></div>
-                                    <textarea class="lx-ai-editor-source" id="lx-ai-preview-description" rows="10"
-                                        style="display:none;"></textarea>
+
+                                    <div class="lx-ai-form-group">
+                                        <label for="lx-ai-preview-tags">Từ khóa SEO / Thẻ Tags (phân tách bằng dấu phẩy)</label>
+                                        <input type="text" id="lx-ai-preview-tags" />
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Bảng thông số kỹ thuật nếu có -->
-                            <div class="lx-ai-form-group" id="lx-ai-specs-preview-container" style="display:none;">
-                                <label>Thông số kỹ thuật sản phẩm (Specs Repeater)</label>
-                                <table class="lx-ai-specs-table" id="lx-ai-specs-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Tên thông số</th>
-                                            <th>Giá trị</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody></tbody>
-                                </table>
+                            <!-- Bento 2: Cấu hình SEO & Google SERP -->
+                            <div class="lx-ai-jp-card is-accent-blue">
+                                <div class="lx-ai-jp-card-head">
+                                    <span>2. Tối ưu SEO &amp; Xem trước Google Search</span>
+                                </div>
+                                <div class="lx-ai-jp-card-body">
+                                    <div class="lx-ai-form-group">
+                                        <label>Xem trước hiển thị Google Search (SEO Snippet)</label>
+                                        <div class="lx-ai-serp-box">
+                                            <div class="lx-ai-serp-url">
+                                                <?php echo home_url('/'); ?> &rsaquo; san-pham &rsaquo; <span
+                                                    id="lx-ai-serp-slug-preview">...</span>
+                                            </div>
+                                            <h4 class="lx-ai-serp-title" id="lx-ai-serp-title-preview">Tiêu đề SEO</h4>
+                                            <p class="lx-ai-serp-desc" id="lx-ai-serp-desc-preview">Đoạn mô tả SEO ngắn gọn...</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="lx-ai-grid-2">
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-preview-seo-title">SEO Title <span class="lx-ai-jp-char-cnt" id="lx-ai-seo-title-cnt">0/60</span></label>
+                                            <input type="text" id="lx-ai-preview-seo-title" />
+                                        </div>
+                                        <div class="lx-ai-form-group">
+                                            <label for="lx-ai-preview-focus-kw">Từ khóa chính (Focus Keyword)</label>
+                                            <input type="text" id="lx-ai-preview-focus-kw" />
+                                        </div>
+                                    </div>
+
+                                    <div class="lx-ai-form-group">
+                                        <label for="lx-ai-preview-meta-desc">Meta Description <span class="lx-ai-jp-char-cnt" id="lx-ai-meta-desc-cnt">0/160</span></label>
+                                        <textarea id="lx-ai-preview-meta-desc" rows="2"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bento 3: Nội dung mô tả & Thông số kỹ thuật -->
+                            <div class="lx-ai-jp-card is-accent-green">
+                                <div class="lx-ai-jp-card-head">
+                                    <span>3. Nội dung mô tả &amp; Thông số kỹ thuật</span>
+                                </div>
+                                <div class="lx-ai-jp-card-body">
+                                    <div class="lx-ai-form-group">
+                                        <label>Mô tả ngắn sản phẩm (Short Description) <span
+                                                style="font-size:11px; font-weight:700; color:#008a36; background:#ecfdf3; padding:1px 7px; border-radius:3px; border:1px solid #8fd4a9; margin-left:6px;">Danh sách &lt;ul&gt; &gt; &lt;li&gt;</span></label>
+                                        <div class="lx-ai-editor-wrap" id="lx-ai-wrap-short-desc">
+                                            <div class="lx-ai-editor-header">
+                                                <div class="lx-ai-editor-toolbar-tools">
+                                                    <select class="lx-ai-editor-select lx-ai-format-select" title="Định dạng">
+                                                        <option value="p">Đoạn văn (Paragraph)</option>
+                                                        <option value="h2">Tiêu đề 2 (H2)</option>
+                                                        <option value="h3">Tiêu đề 3 (H3)</option>
+                                                        <option value="h4">Tiêu đề 4 (H4)</option>
+                                                    </select>
+                                                    <div class="lx-ai-toolbar-sep"></div>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="bold"
+                                                        title="In đậm (Bold)"><b>B</b></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="italic"
+                                                        title="In nghiêng (Italic)"><b>I</b></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="underline"
+                                                        title="Gạch chân (Underline)"><u>U</u></button>
+                                                    <div class="lx-ai-toolbar-sep"></div>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="insertUnorderedList"
+                                                        title="Danh sách chấm (Bullet List)"><span
+                                                            class="dashicons dashicons-editor-ul"></span></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="insertOrderedList"
+                                                        title="Danh sách số (Numbered List)"><span
+                                                            class="dashicons dashicons-editor-ol"></span></button>
+                                                    <div class="lx-ai-toolbar-sep"></div>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="createLink"
+                                                        title="Chèn link"><span class="dashicons dashicons-admin-links"></span></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="unlink" title="Gỡ link"><span
+                                                            class="dashicons dashicons-editor-unlink"></span></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="removeFormat"
+                                                        title="Xóa định dạng"><span
+                                                            class="dashicons dashicons-editor-removeformatting"></span></button>
+                                                </div>
+                                                <div class="lx-ai-editor-tabs">
+                                                    <button type="button" class="lx-ai-editor-tab is-active lx-ai-tab-visual">Trực quan</button>
+                                                    <button type="button" class="lx-ai-editor-tab lx-ai-tab-html">Mã HTML</button>
+                                                </div>
+                                            </div>
+                                            <div class="lx-ai-editor-content" contenteditable="true" spellcheck="false"
+                                                style="min-height: 100px; max-height: 180px;"></div>
+                                            <textarea class="lx-ai-editor-source" id="lx-ai-preview-short-desc" rows="4"
+                                                style="display:none;"></textarea>
+                                        </div>
+                                    </div>
+
+                                    <div class="lx-ai-form-group">
+                                        <label>Mô tả chi tiết sản phẩm chuẩn SEO (HTML Content)</label>
+                                        <div class="lx-ai-editor-wrap" id="lx-ai-wrap-description">
+                                            <div class="lx-ai-editor-header">
+                                                <div class="lx-ai-editor-toolbar-tools">
+                                                    <select class="lx-ai-editor-select lx-ai-format-select" title="Định dạng">
+                                                        <option value="p">Đoạn văn (Paragraph)</option>
+                                                        <option value="h2">Tiêu đề 2 (H2)</option>
+                                                        <option value="h3">Tiêu đề 3 (H3)</option>
+                                                        <option value="h4">Tiêu đề 4 (H4)</option>
+                                                    </select>
+                                                    <div class="lx-ai-toolbar-sep"></div>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="bold"
+                                                        title="In đậm (Bold)"><b>B</b></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="italic"
+                                                        title="In nghiêng (Italic)"><b>I</b></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="underline"
+                                                        title="Gạch chân (Underline)"><u>U</u></button>
+                                                    <div class="lx-ai-toolbar-sep"></div>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="insertUnorderedList"
+                                                        title="Danh sách chấm (Bullet List)"><span
+                                                            class="dashicons dashicons-editor-ul"></span></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="insertOrderedList"
+                                                        title="Danh sách số (Numbered List)"><span
+                                                            class="dashicons dashicons-editor-ol"></span></button>
+                                                    <div class="lx-ai-toolbar-sep"></div>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="createLink"
+                                                        title="Chèn link"><span class="dashicons dashicons-admin-links"></span></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="unlink" title="Gỡ link"><span
+                                                            class="dashicons dashicons-editor-unlink"></span></button>
+                                                    <button type="button" class="lx-ai-toolbar-btn" data-cmd="removeFormat"
+                                                        title="Xóa định dạng"><span
+                                                            class="dashicons dashicons-editor-removeformatting"></span></button>
+                                                </div>
+                                                <div class="lx-ai-editor-tabs">
+                                                    <button type="button" class="lx-ai-editor-tab is-active lx-ai-tab-visual">Trực quan</button>
+                                                    <button type="button" class="lx-ai-editor-tab lx-ai-tab-html">Mã HTML</button>
+                                                </div>
+                                            </div>
+                                            <div class="lx-ai-editor-content" contenteditable="true" spellcheck="false"
+                                                style="min-height: 220px; max-height: 380px;"></div>
+                                            <textarea class="lx-ai-editor-source" id="lx-ai-preview-description" rows="10"
+                                                style="display:none;"></textarea>
+                                        </div>
+                                    </div>
+
+                                    <!-- Bảng thông số kỹ thuật nếu có -->
+                                    <div class="lx-ai-form-group" id="lx-ai-specs-preview-container" style="display:none;">
+                                        <label>Bảng thông số kỹ thuật sản phẩm (Specs Repeater)</label>
+                                        <table class="lx-ai-specs-table" id="lx-ai-specs-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Tên thông số</th>
+                                                    <th>Giá trị</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -1236,18 +1480,18 @@ class LX_Woo_AI_Import_Product
                                 <div class="lx-ai-success-icon">
                                     <span class="dashicons dashicons-yes"></span>
                                 </div>
-                                <h3 style="color:#0f172a; margin: 0 0 8px 0; font-size: 20px;">Tạo sản phẩm thành công!</h3>
-                                <p style="color:#64748b; font-size: 14px; margin: 0 0 24px 0;" id="lx-ai-success-message">
-                                    Sản phẩm đã được lưu vào hệ thống WooCommerce với đầy đủ cấu trúc & chuẩn SEO.
+                                <h3 style="color:#0f2d59; margin: 0 0 8px 0; font-size: 19px; font-weight:700;">Tạo sản phẩm thành công!</h3>
+                                <p style="color:#374151; font-size: 13.5px; margin: 0 0 22px 0; line-height:1.6;" id="lx-ai-success-message">
+                                    Sản phẩm đã được lưu vào hệ thống WooCommerce với đầy đủ cấu trúc &amp; chuẩn SEO.
                                 </p>
-                                <div style="display:flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+                                <div style="display:flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
                                     <a href="#" target="_blank" class="lx-ai-btn lx-ai-btn-primary" id="lx-ai-success-edit-link">
                                         <span class="dashicons dashicons-edit"></span> Chỉnh sửa sản phẩm
                                     </a>
                                     <a href="#" target="_blank" class="lx-ai-btn lx-ai-btn-secondary" id="lx-ai-success-view-link">
                                         <span class="dashicons dashicons-visibility"></span> Xem sản phẩm trên website
                                     </a>
-                                    <button type="button" class="lx-ai-btn lx-ai-btn-secondary" id="lx-ai-create-another-btn">
+                                    <button type="button" class="lx-ai-btn lx-ai-btn-success" id="lx-ai-create-another-btn">
                                         <span class="dashicons dashicons-plus-alt2"></span> Tạo tiếp sản phẩm khác
                                     </button>
                                 </div>
@@ -1283,7 +1527,7 @@ class LX_Woo_AI_Import_Product
                             <button type="button" class="lx-ai-btn lx-ai-btn-success" id="lx-ai-save-product-btn"
                                 style="display:none;">
                                 <span class="dashicons dashicons-saved"></span>
-                                <span id="lx-ai-save-btn-text">Lưu & Tạo sản phẩm</span>
+                                <span id="lx-ai-save-btn-text">Lưu &amp; Tạo sản phẩm</span>
                             </button>
                         </div>
                     <?php else: ?>
@@ -1295,34 +1539,35 @@ class LX_Woo_AI_Import_Product
 
         <!-- SUB-MODAL: CHỌN ẢNH TRÊN MẠNG (WEB IMAGE PICKER) -->
         <div id="lx-ai-web-img-modal" class="lx-ai-modal-overlay" style="display:none; z-index: 100060;">
-            <div class="lx-ai-modal" style="max-width: 680px; max-height: 85vh;">
-                <div class="lx-ai-modal-header" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
+            <div class="lx-ai-modal" style="max-width: 700px; max-height: 85vh;">
+                <div class="lx-ai-modal-header">
                     <div class="lx-ai-modal-title-wrap">
-                        <h3 style="font-size:15px; margin:0; display:flex; align-items:center; gap:8px; color:#ffffff;">
-                            <span class="dashicons dashicons-admin-site-alt3" style="color:#818cf8;"></span>
-                            Tìm & Chọn ảnh sản phẩm từ Internet
-                        </h3>
+                        <h3>Tìm &amp; Chọn ảnh sản phẩm từ Internet</h3>
                     </div>
-                    <button type="button" class="lx-ai-modal-close" id="lx-ai-web-img-modal-close">&times;</button>
+                    <button type="button" class="lx-ai-modal-close" id="lx-ai-web-img-modal-close" aria-label="Đóng">&times;</button>
                 </div>
-                <div class="lx-ai-modal-body" style="padding: 16px 20px;">
-                    <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-                        <input type="text" id="lx-ai-web-img-search-kw" placeholder="Nhập tên sản phẩm để tìm ảnh..."
-                            style="flex:1;" />
-                        <button type="button" class="lx-ai-btn lx-ai-btn-primary" id="lx-ai-web-img-search-btn">
-                            <span class="dashicons dashicons-search"></span> Tìm kiếm
-                        </button>
+                <div class="lx-ai-modal-body" style="padding: 14px 16px;">
+                    <div class="lx-ai-jp-card" style="margin-bottom:12px;">
+                        <div class="lx-ai-jp-card-body" style="padding:10px 12px;">
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="lx-ai-web-img-search-kw" placeholder="Nhập tên sản phẩm để tìm ảnh..."
+                                    style="flex:1; height:34px; padding:0 10px; border:1px solid #aebacf; border-radius:4px;" />
+                                <button type="button" class="lx-ai-btn lx-ai-btn-primary" id="lx-ai-web-img-search-btn">
+                                    <span class="dashicons dashicons-search"></span> Tìm kiếm
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
-                    <div id="lx-ai-web-img-loading" style="display:none; text-align:center; padding: 30px; color:#64748b;">
+                    <div id="lx-ai-web-img-loading" style="display:none; text-align:center; padding: 30px; color:#475569; background:#ffffff; border:1px solid #cbd4e1; border-radius:5px;">
                         <span class="lx-ai-spinner"
-                            style="border-top-color:#4f46e5; border-color:rgba(79,70,229,0.2); width:24px; height:24px;"></span>
-                        <p style="margin-top:10px; font-size:13px;">Đang tìm kiếm hình ảnh phù hợp trên Internet...</p>
+                            style="border-top-color:#0f2d59; border-color:rgba(15,45,89,0.2); width:24px; height:24px;"></span>
+                        <p style="margin-top:10px; font-size:13px; font-weight:600;">Đang tìm kiếm hình ảnh phù hợp trên Internet...</p>
                     </div>
 
-                    <div id="lx-ai-web-img-empty" style="display:none; text-align:center; padding: 30px; color:#64748b;">
+                    <div id="lx-ai-web-img-empty" style="display:none; text-align:center; padding: 30px; color:#475569; background:#ffffff; border:1px solid #cbd4e1; border-radius:5px;">
                         <span class="dashicons dashicons-format-image"
-                            style="font-size:36px; height:36px; width:36px; color:#cbd5e1;"></span>
+                            style="font-size:36px; height:36px; width:36px; color:#94a3b8;"></span>
                         <p style="margin-top:8px; font-size:13px;">Không tìm thấy ảnh phù hợp. Vui lòng thử từ khóa khác.</p>
                     </div>
 
@@ -1330,7 +1575,7 @@ class LX_Woo_AI_Import_Product
                         <!-- Danh sách ảnh từ internet đổ qua JS -->
                     </div>
                 </div>
-                <div class="lx-ai-modal-footer" style="padding: 12px 20px; justify-content: flex-end;">
+                <div class="lx-ai-modal-footer" style="padding: 10px 16px; justify-content: flex-end;">
                     <button type="button" class="lx-ai-btn lx-ai-btn-secondary" id="lx-ai-web-img-cancel-btn">Đóng</button>
                 </div>
             </div>
@@ -1720,8 +1965,9 @@ class LX_Woo_AI_Import_Product
                     $('#lx-ai-preview-img-thumb').attr('src', displayThumb).show();
                     $('#lx-ai-preview-no-img-text').hide();
                     $('#lx-ai-preview-img-source-label').text(badgeText).css({
-                        'background': (customLabel ? '#ecfdf5' : '#ede9fe'),
-                        'color': (customLabel ? '#047857' : '#4f46e5')
+                        'background': (customLabel ? '#ecfdf3' : '#eef5fc'),
+                        'color': (customLabel ? '#008a36' : '#0066cc'),
+                        'border-color': (customLabel ? '#8fd4a9' : '#9ec5ed')
                     });
                     $('#lx-ai-preview-img-desc').text('Ảnh sẽ tự động được tải về máy chủ và lưu vào Thư viện Media khi bạn bấm "Lưu & Tạo sản phẩm".');
                 }
@@ -1743,8 +1989,9 @@ class LX_Woo_AI_Import_Product
                     $('#lx-ai-preview-img-thumb').attr('src', url).show();
                     $('#lx-ai-preview-no-img-text').hide();
                     $('#lx-ai-preview-img-source-label').text('Ảnh từ Thư viện Media').css({
-                        'background': '#e0f2fe',
-                        'color': '#0284c7'
+                        'background': '#eef5fc',
+                        'color': '#0f2d59',
+                        'border-color': '#9ec5ed'
                     });
                     $('#lx-ai-preview-img-desc').text('Sử dụng ảnh đã có sẵn trong Thư viện Media làm ảnh đại diện sản phẩm.');
                 }
@@ -1765,7 +2012,8 @@ class LX_Woo_AI_Import_Product
                     $('#lx-ai-preview-no-img-text').show();
                     $('#lx-ai-preview-img-source-label').text('Chưa có ảnh').css({
                         'background': '#f1f5f9',
-                        'color': '#64748b'
+                        'color': '#475569',
+                        'border-color': '#cbd5e1'
                     });
                     $('#lx-ai-preview-img-desc').text('Sản phẩm sẽ được tạo mà không có ảnh đại diện.');
                 }
@@ -1931,10 +2179,11 @@ class LX_Woo_AI_Import_Product
                         clearProductImage();
                     }
 
-                    // Live SERP Preview
+                    // Live SERP Preview + Char counters
                     $('#lx-ai-serp-slug-preview').text(data.slug || '');
                     $('#lx-ai-serp-title-preview').text(seoTitle);
                     $('#lx-ai-serp-desc-preview').text(metaDesc);
+                    updateSeoCharCounters();
 
                     // Điền nội dung vào 2 bộ soạn thảo
                     if (shortDescEditor) {
@@ -1958,12 +2207,21 @@ class LX_Woo_AI_Import_Product
                     }
                 }
 
+                function updateSeoCharCounters() {
+                    var tLen = ($('#lx-ai-preview-seo-title').val() || '').length;
+                    var dLen = ($('#lx-ai-preview-meta-desc').val() || '').length;
+                    $('#lx-ai-seo-title-cnt').text(tLen + '/60').toggleClass('is-over', tLen > 60);
+                    $('#lx-ai-meta-desc-cnt').text(dLen + '/160').toggleClass('is-over', dLen > 160);
+                }
+
                 // Đồng bộ live SERP preview khi gõ
                 $('#lx-ai-preview-seo-title').on('input', function () {
                     $('#lx-ai-serp-title-preview').text($(this).val() || 'Tiêu đề SEO');
+                    updateSeoCharCounters();
                 });
                 $('#lx-ai-preview-meta-desc').on('input', function () {
                     $('#lx-ai-serp-desc-preview').text($(this).val() || 'Đoạn mô tả SEO...');
+                    updateSeoCharCounters();
                 });
                 $('#lx-ai-preview-slug').on('input', function () {
                     $('#lx-ai-serp-slug-preview').text($(this).val() || '...');
@@ -2053,6 +2311,11 @@ class LX_Woo_AI_Import_Product
                 function switchToStep(step) {
                     $('.lx-ai-step').removeClass('is-active');
                     $('#lx-ai-step-' + step).addClass('is-active');
+
+                    $('.lx-ai-jp-step-ind').each(function () {
+                        var s = Number($(this).attr('data-step-ind'));
+                        $(this).toggleClass('is-active', s === step).toggleClass('is-done', s < step);
+                    });
 
                     if (step === 1) {
                         $('#lx-ai-back-to-step1-btn').hide();

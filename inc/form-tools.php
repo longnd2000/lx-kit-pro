@@ -300,49 +300,77 @@ class LX_Form_Tools {
 
         $has_ai_key = self::has_ai_key();
         ?>
-        <!-- 1. Modal Popup Nhập Form từ File JSON -->
-        <div id="lx-import-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18, 24, 38, 0.7); z-index: 999999; backdrop-filter: blur(4px); align-items: center; justify-content: center;">
-            <div id="lx-import-modal" style="background: #ffffff; border-radius: 12px; width: 95%; max-width: 540px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25); overflow: hidden; animation: lxModalFadeIn 0.25s ease-out;">
+        <!-- 1. Modal Popup Nhập Form từ File JSON (Japanese Framed Design) -->
+        <div id="lx-import-modal-overlay" class="lx-ft-jp-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 29, 51, 0.72); z-index: 999999; backdrop-filter: blur(3px); align-items: center; justify-content: center;">
+            <div id="lx-import-modal" class="lx-ft-jp-modal" style="background: #ffffff; border: 2px solid #0f2d59; border-radius: 6px; width: 95%; max-width: 580px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 18px 40px rgba(15, 45, 89, 0.28); overflow: hidden; animation: lxModalFadeIn 0.2s ease-out;">
                 
                 <!-- Modal Header -->
-                <div style="padding: 16px 20px; border-bottom: 1px solid #e2e4e7; display: flex; align-items: center; justify-content: space-between; background: #f8fafc;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="dashicons dashicons-upload" style="color: #2271b1; font-size: 22px; width: 22px; height: 22px;"></span>
-                        <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">Nhập Form (Import Tệp JSON)</h2>
+                <div class="lx-ft-jp-header">
+                    <div class="lx-ft-jp-title-wrap">
+                        <span class="lx-ft-jp-bar"></span>
+                        <span class="dashicons dashicons-upload lx-ft-jp-hicon"></span>
+                        <div>
+                            <h2>Nhập Form từ tệp JSON</h2>
+                            <span class="lx-ft-jp-sub">Khôi phục hoặc nhân bản cấu trúc Form giữ nguyên thiết lập</span>
+                        </div>
                     </div>
-                    <button type="button" id="lx-close-modal-btn" style="background: none; border: none; font-size: 22px; color: #64748b; cursor: pointer; padding: 4px 8px; line-height: 1; border-radius: 4px;">&times;</button>
+                    <button type="button" id="lx-close-modal-btn" class="lx-ft-jp-close" aria-label="Đóng">&times;</button>
+                </div>
+
+                <!-- Reassurance & Process Overview (Anshin) -->
+                <div class="lx-ft-jp-strip">
+                    <span><strong>Quy trình:</strong> 1. Chọn tệp <code>.json</code> → 2. Xác nhận quy tắc trùng tên → 3. Hoàn tất nhập Form</span>
+                    <span class="lx-ft-jp-badge-safe">An toàn dữ liệu</span>
                 </div>
 
                 <!-- Modal Body -->
-                <div style="padding: 24px 20px; overflow-y: auto; flex-grow: 1;">
-                    <label for="lx-import-file-input" id="lx-dropzone" style="display: block; border: 2px dashed #2271b1; border-radius: 8px; padding: 32px 20px; text-align: center; background: #f8fafc; cursor: pointer; transition: all 0.2s ease;">
-                        <span class="dashicons dashicons-upload" style="font-size: 40px; width: 40px; height: 40px; color: #2271b1; margin-bottom: 8px;"></span>
-                        <p style="margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #334155;">Kéo thả tệp .json vào đây hoặc</p>
-                        <span class="button button-secondary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; padding: 5px 16px; font-size: 13px; pointer-events: none; border-color: #2271b1; color: #2271b1;">
-                            <span class="dashicons dashicons-portfolio" style="margin-top: 2px; font-size: 16px; width: 16px; height: 16px;"></span> Chọn tệp từ máy tính (Folder)
-                        </span>
-                        <p style="margin: 10px 0 0; font-size: 12px; color: #64748b;">(Chỉ chấp nhận định dạng tệp .json)</p>
-                        <div id="lx-file-name" style="margin-top: 10px; font-size: 13px; color: #15803d; font-weight: 700;"></div>
-                        <input type="file" id="lx-import-file-input" accept=".json,application/json" style="position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;">
-                    </label>
+                <div class="lx-ft-jp-body">
+                    <!-- Card 1: Chọn tệp JSON -->
+                    <div class="lx-ft-jp-card">
+                        <div class="lx-ft-jp-card-head">
+                            <span class="lx-ft-jp-card-title">1. Tệp cấu trúc Form</span>
+                            <span class="lx-ft-jp-req">Bắt buộc</span>
+                        </div>
+                        <div class="lx-ft-jp-card-body">
+                            <label for="lx-import-file-input" id="lx-dropzone" style="display: block; border: 2px dashed #0066cc; border-radius: 5px; padding: 26px 18px; text-align: center; background: #f8fbff; cursor: pointer; transition: all 0.18s ease;">
+                                <span class="dashicons dashicons-upload" style="font-size: 36px; width: 36px; height: 36px; color: #0f2d59; margin-bottom: 6px;"></span>
+                                <p style="margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #0f2d59;">Kéo thả tệp .json vào khung này hoặc bấm chọn từ máy tính</p>
+                                <span class="button button-secondary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; padding: 4px 14px; font-size: 12.5px; pointer-events: none; border-color: #0066cc; color: #0066cc; background: #ffffff; border-radius: 4px;">
+                                    <span class="dashicons dashicons-portfolio" style="margin-top: 2px; font-size: 15px; width: 15px; height: 15px;"></span> Chọn tệp JSON trên máy
+                                </span>
+                                <p style="margin: 10px 0 0; font-size: 12px; color: #475569;">Định dạng hỗ trợ: <code>.json</code> xuất từ LX Form hoặc AI Form Generator</p>
+                                <div id="lx-file-name" style="margin-top: 10px; font-size: 13px; color: #008a36; font-weight: 700;"></div>
+                                <input type="file" id="lx-import-file-input" accept=".json,application/json" style="position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;">
+                            </label>
+                        </div>
+                    </div>
 
-                    <!-- Tùy chọn Ghi đè -->
-                    <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0;">
-                        <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; font-weight: 500; color: #334155; cursor: pointer; line-height: 1.4;">
-                            <input type="checkbox" id="lx-import-overwrite" value="1" checked style="margin-top: 2px;">
-                            <span><strong>Ghi đè Form cũ</strong> nếu trùng Slug hoặc Tiêu đề (Khuyên dùng để giữ nguyên ID Contact Form 7 và không gãy Shortcode đã nhúng trên web).</span>
-                        </label>
+                    <!-- Card 2: Xác nhận xử lý trùng lặp -->
+                    <div class="lx-ft-jp-card" style="margin-bottom: 0;">
+                        <div class="lx-ft-jp-card-head">
+                            <span class="lx-ft-jp-card-title">2. Xác nhận quy tắc nhập trùng lặp</span>
+                            <span class="lx-ft-jp-opt">Tùy chọn</span>
+                        </div>
+                        <div class="lx-ft-jp-card-body">
+                            <label class="lx-ft-jp-confirm-box">
+                                <input type="checkbox" id="lx-import-overwrite" value="1" checked style="margin-top: 2px; flex-shrink: 0;">
+                                <span>
+                                    <strong style="color: #0f2d59;">Ghi đè Form cũ nếu trùng Slug hoặc Tiêu đề</strong><br>
+                                    <span style="color: #475569; font-size: 12px;">Khuyên dùng để giữ nguyên ID Contact Form 7 và đảm bảo không làm hỏng Shortcode đang gắn trên trang.</span>
+                                </span>
+                            </label>
+                        </div>
                     </div>
 
                     <!-- Khu vực hiển thị thông báo kết quả -->
-                    <div id="lx-import-result" style="display: none; margin-top: 16px; padding: 12px 16px; border-radius: 6px; font-size: 13px; line-height: 1.5;"></div>
+                    <div id="lx-import-result" style="display: none; margin-top: 14px; padding: 12px 14px; border-radius: 4px; font-size: 13px; line-height: 1.5;"></div>
                 </div>
 
                 <!-- Modal Footer -->
-                <div style="padding: 14px 20px; border-top: 1px solid #e2e4e7; background: #f8fafc; display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
-                    <button type="button" id="lx-cancel-modal-btn" class="button" style="height: 34px; line-height: 32px;">Hủy bỏ</button>
-                    <button type="button" id="lx-submit-import-btn" class="button button-primary" style="height: 34px; line-height: 32px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
-                        <span class="dashicons dashicons-upload" style="font-size: 16px; width: 16px; height: 16px; margin-top: 2px;"></span>
+                <div class="lx-ft-jp-footer" style="justify-content: flex-end;">
+                    <button type="button" id="lx-cancel-modal-btn" class="lx-ft-jp-btn-cancel">Hủy bỏ</button>
+                    <button type="button" id="lx-submit-import-btn" class="lx-ft-jp-btn-primary">
+                        <span class="dashicons dashicons-upload" style="font-size: 16px; width: 16px; height: 16px;"></span>
                         <span id="lx-submit-btn-text">Bắt đầu Nhập Form</span>
                     </button>
                 </div>
@@ -351,48 +379,54 @@ class LX_Form_Tools {
         </div>
 
         <?php if ($has_ai_key) : ?>
-        <!-- 2. Modal Popup Tạo Form bằng AI (Prompt) -->
-        <div id="lx-ai-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18, 24, 38, 0.7); z-index: 999999; backdrop-filter: blur(4px); align-items: center; justify-content: center;">
-            <div id="lx-ai-modal" style="background: #ffffff; border-radius: 12px; width: 95%; max-width: 680px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25); overflow: hidden; animation: lxModalFadeIn 0.25s ease-out;">
+        <!-- 2. Modal Popup Tạo Form bằng AI (Prompt - Japanese Framed Design) -->
+        <div id="lx-ai-modal-overlay" class="lx-ft-jp-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 29, 51, 0.72); z-index: 999999; backdrop-filter: blur(3px); align-items: center; justify-content: center;">
+            <div id="lx-ai-modal" class="lx-ft-jp-modal" style="background: #ffffff; border: 2px solid #0f2d59; border-radius: 6px; width: 95%; max-width: 720px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 18px 40px rgba(15, 45, 89, 0.28); overflow: hidden; animation: lxModalFadeIn 0.2s ease-out;">
                 
                 <!-- Modal Header -->
-                <div style="padding: 16px 20px; border-bottom: 1px solid #e2e4e7; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="dashicons dashicons-superhero" style="color: #6366f1; font-size: 22px; width: 22px; height: 22px;"></span>
-                        <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: #4338ca;">Tạo File Import Form bằng AI (Prompt)</h2>
+                <div class="lx-ft-jp-header">
+                    <div class="lx-ft-jp-title-wrap">
+                        <span class="lx-ft-jp-bar"></span>
+                        <span class="dashicons dashicons-superhero lx-ft-jp-hicon"></span>
+                        <div>
+                            <h2>Tạo File Import Form bằng AI (Prompt)</h2>
+                            <span class="lx-ft-jp-sub">Phân tích nhu cầu → Xuất tệp <code>.json</code> chuẩn LX Form → Tự động tải về máy</span>
+                        </div>
                     </div>
-                    <button type="button" id="lx-close-ai-modal-btn" style="background: none; border: none; font-size: 22px; color: #64748b; cursor: pointer; padding: 4px 8px; line-height: 1; border-radius: 4px;">&times;</button>
+                    <button type="button" id="lx-close-ai-modal-btn" class="lx-ft-jp-close" aria-label="Đóng">&times;</button>
+                </div>
+
+                <!-- Reassurance strip -->
+                <div class="lx-ft-jp-strip">
+                    <span><strong>Minh bạch:</strong> Chỉ tải về file <code>.json</code> kiểm tra trước, không tự động thay đổi Form đang hoạt động.</span>
+                    <span class="lx-ft-jp-badge-safe">42 mẫu chuẩn</span>
                 </div>
 
                 <!-- Modal Body -->
-                <div style="padding: 20px 20px 16px; overflow-y: auto; flex-grow: 1;">
-                    <p style="margin: 0 0 12px; font-size: 13px; color: #475569; line-height: 1.5;">
-                        Nhập yêu cầu loại Form bạn muốn tạo hoặc chọn mẫu gợi ý bên dưới. AI sẽ tự động phân tích và sinh ra tệp <strong>.json</strong> chuẩn cấu trúc của LX Form và <strong>tự động tải file về máy tính</strong> để bạn sử dụng ngay:
-                    </p>
-
-                    <!-- Gợi ý mẫu đa dạng ngành nghề (Quick Tags với bộ lọc ngành) -->
-                    <div style="margin-bottom: 14px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 12px; font-weight: 700; color: #334155;">💡 Mẫu gợi ý nhanh (Bấm để điền mô tả):</span>
-                            <span style="font-size: 11px; color: #6366f1; font-weight: 600; background: #e0e7ff; padding: 2px 8px; border-radius: 10px;">42 lĩnh vực & ngành nghề</span>
+                <div class="lx-ft-jp-body">
+                    <!-- Card 1: Gợi ý mẫu đa dạng ngành nghề -->
+                    <div class="lx-ft-jp-card">
+                        <div class="lx-ft-jp-card-head">
+                            <span class="lx-ft-jp-card-title">1. Mẫu gợi ý theo ngành nghề (bấm để điền nhanh)</span>
+                            <span class="lx-ft-jp-opt">42 lĩnh vực</span>
                         </div>
+                        <div class="lx-ft-jp-card-body">
+                            <!-- Bộ lọc danh mục ngành nghề -->
+                            <div class="lx-ai-cat-filters" style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
+                                <button type="button" class="lx-ai-cat-btn active" data-cat="all">Tất cả (42)</button>
+                                <button type="button" class="lx-ai-cat-btn" data-cat="bds">BĐS &amp; Kiến trúc (5)</button>
+                                <button type="button" class="lx-ai-cat-btn" data-cat="medical">Y tế &amp; Spa (6)</button>
+                                <button type="button" class="lx-ai-cat-btn" data-cat="edu">Giáo dục &amp; Du học (6)</button>
+                                <button type="button" class="lx-ai-cat-btn" data-cat="biz">Doanh nghiệp &amp; Luật (5)</button>
+                                <button type="button" class="lx-ai-cat-btn" data-cat="tech">Công nghệ &amp; SaaS (4)</button>
+                                <button type="button" class="lx-ai-cat-btn" data-cat="auto">Ô tô &amp; Vận tải (4)</button>
+                                <button type="button" class="lx-ai-cat-btn" data-cat="fb">Ẩm thực &amp; Sự kiện (3)</button>
+                                <button type="button" class="lx-ai-cat-btn" data-cat="travel">Du lịch &amp; Khách sạn (3)</button>
+                                <button type="button" class="lx-ai-cat-btn" data-cat="service">Đời sống &amp; Tiêu dùng (6)</button>
+                            </div>
 
-                        <!-- Bộ lọc danh mục ngành nghề -->
-                        <div class="lx-ai-cat-filters" style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px;">
-                            <button type="button" class="lx-ai-cat-btn active" data-cat="all">✨ Tất cả (42)</button>
-                            <button type="button" class="lx-ai-cat-btn" data-cat="bds">🏢 BĐS & Kiến trúc (5)</button>
-                            <button type="button" class="lx-ai-cat-btn" data-cat="medical">🩺 Y tế & Spa (6)</button>
-                            <button type="button" class="lx-ai-cat-btn" data-cat="edu">🎓 Giáo dục & Du học (6)</button>
-                            <button type="button" class="lx-ai-cat-btn" data-cat="biz">💼 Doanh nghiệp & Luật (5)</button>
-                            <button type="button" class="lx-ai-cat-btn" data-cat="tech">💻 Công nghệ & SaaS (4)</button>
-                            <button type="button" class="lx-ai-cat-btn" data-cat="auto">🚗 Ô tô & Vận tải (4)</button>
-                            <button type="button" class="lx-ai-cat-btn" data-cat="fb">🍽️ Ẩm thực & Sự kiện (3)</button>
-                            <button type="button" class="lx-ai-cat-btn" data-cat="travel">🏖️ Du lịch & Khách sạn (3)</button>
-                            <button type="button" class="lx-ai-cat-btn" data-cat="service">🔧 Đời sống & Tiêu dùng (6)</button>
-                        </div>
-
-                        <!-- Danh sách tags gợi ý theo từng nhóm -->
-                        <div id="lx-ai-presets-box" style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 140px; overflow-y: auto; padding: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+                            <!-- Danh sách tags gợi ý theo từng nhóm -->
+                            <div id="lx-ai-presets-box" style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; overflow-y: auto; padding: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px;">
                             <!-- Nhóm Bất động sản & Xây dựng -->
                             <button type="button" class="button button-small lx-ai-preset-tag" data-cat="bds" data-preset="Form đăng ký nhận bảng giá & chính sách dự án Bất Động Sản gồm họ và tên, số điện thoại, email, chọn loại hình quan tâm (Căn hộ 1PN, 2PN, 3PN, Shophouse, Biệt thự), khoảng ngân sách dự kiến, và ghi chú thêm. Kèm tiêu đề hấp dẫn và popup cảm ơn.">🏢 Bất động sản / Dự án</button>
                             <button type="button" class="button button-small lx-ai-preset-tag" data-cat="bds" data-preset="Form ký gửi và tìm thuê mặt bằng kinh doanh hoặc căn hộ gồm họ tên, số điện thoại, khu vực quận/huyện, loại mặt bằng (Nhà mặt phố, Shophouse, Tầng trệt chung cư, Kho xưởng), ngân sách hàng tháng, diện tích mong muốn, và ghi chú nhu cầu.">🏡 Thuê nhà & Mặt bằng</button>
@@ -452,36 +486,57 @@ class LX_Form_Tools {
                             <button type="button" class="button button-small lx-ai-preset-tag" data-cat="service" data-preset="Form tư vấn gói chụp ảnh cưới ngoại cảnh & Studio gồm họ tên cô dâu chú rể, số điện thoại, phong cách chụp mong muốn (Hàn Quốc nhẹ nhàng, Châu Âu sang trọng, Cổ điển Vintage, Ngoại cảnh thiên nhiên), địa điểm dự kiến chụp, và thời gian chụp.">📸 Studio Chụp ảnh cưới & Bé</button>
                             <button type="button" class="button button-small lx-ai-preset-tag" data-cat="service" data-preset="Form đăng ký làm đại lý phân phối sản phẩm chính hãng gồm họ tên cá nhân/chủ đại lý, số điện thoại, email, tên cửa hàng/doanh nghiệp, tỉnh/thành phố kinh doanh, ngành hàng hiện tại, kinh nghiệm phân phối, và số vốn đầu tư ban đầu dự kiến.">📦 Đăng ký Đại lý & Phân phối sỉ</button>
                             <button type="button" class="button button-small lx-ai-preset-tag" data-cat="service" data-preset="Form khảo sát đánh giá mức độ hài lòng khách hàng sau khi trải nghiệm dịch vụ gồm họ tên, số điện thoại, chi nhánh đã sử dụng, điểm đánh giá tổng quan (radio từ 1 sao đến 5 sao), tiêu chí hài lòng (checkbox: Nhân viên tận tâm, Không gian sạch đẹp, Giá cả hợp lý, Phục vụ nhanh), và ý kiến đóng góp nâng cao chất lượng.">📝 Khảo sát & Đánh giá (CSAT)</button>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Ô nhập Prompt -->
-                    <label for="lx-ai-prompt-input" style="display: block; font-weight: 600; font-size: 13px; color: #1e293b; margin-bottom: 6px;">
-                        Nội dung mô tả Form bạn muốn tạo:
-                    </label>
-                    <textarea id="lx-ai-prompt-input" placeholder="Ví dụ: Tạo form tư vấn khóa học tiếng Anh gồm họ tên, số điện thoại, độ tuổi, chọn trình độ hiện tại, khung giờ học mong muốn, và ghi chú thêm..." style="width: 100%; height: 100px; font-size: 13px; line-height: 1.5; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; resize: vertical; background: #fafafa;"></textarea>
+                    <!-- Card 2: Nhập Prompt -->
+                    <div class="lx-ft-jp-card">
+                        <div class="lx-ft-jp-card-head">
+                            <label for="lx-ai-prompt-input" class="lx-ft-jp-card-title">2. Nội dung mô tả Form bạn muốn tạo</label>
+                            <span class="lx-ft-jp-req">Bắt buộc</span>
+                        </div>
+                        <div class="lx-ft-jp-card-body">
+                            <textarea id="lx-ai-prompt-input" placeholder="Ví dụ: Tạo form tư vấn khóa học tiếng Anh gồm họ tên, số điện thoại, độ tuổi, chọn trình độ hiện tại, khung giờ học mong muốn, và ghi chú thêm..." style="width: 100%; height: 96px; font-size: 13px; line-height: 1.55; padding: 10px 12px; border: 1px solid #94a3b8; border-radius: 4px; box-sizing: border-box; resize: vertical; background: #ffffff; color: #0f172a; font-style: normal;"></textarea>
+                            <p style="margin: 6px 0 0; font-size: 11.5px; color: #475569;">Nên ghi rõ các trường cần thu thập (SĐT, Email, ngày hẹn, dropdown lựa chọn) để AI sinh form chính xác ngay lần đầu.</p>
+                        </div>
+                    </div>
 
-                    <!-- Lựa chọn Style Form -->
-                    <div style="margin-top: 14px; display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: 10px 14px; border-radius: 6px; border: 1px solid #e2e8f0;">
-                        <label for="lx-ai-style-select" style="font-size: 13px; font-weight: 600; color: #334155;">Kiểu giao diện Form (Style):</label>
-                        <select id="lx-ai-style-select" style="font-size: 13px; min-width: 190px;">
-                            <option value="v2" selected>V2 - Border Box (Mặc định)</option>
-                            <option value="v1">V1 - Border Bottom (Gạch chân)</option>
-                            <option value="v3">V3 - Layout Icon (Kèm Icon đẹp mắt)</option>
-                            <option value="auto">✨ Tự động (AI đề xuất)</option>
-                        </select>
+                    <!-- Card 3: Lựa chọn Style Form (Info Table Layout) -->
+                    <div class="lx-ft-jp-card" style="margin-bottom: 0;">
+                        <div class="lx-ft-jp-card-head">
+                            <label for="lx-ai-style-select" class="lx-ft-jp-card-title">3. Thiết lập giao diện Form (Style)</label>
+                            <span class="lx-ft-jp-opt">Tùy chọn</span>
+                        </div>
+                        <div class="lx-ft-jp-card-body" style="padding: 0;">
+                            <table class="lx-ft-jp-info-table">
+                                <tbody>
+                                    <tr>
+                                        <th>Kiểu hiển thị trường nhập</th>
+                                        <td>
+                                            <select id="lx-ai-style-select" style="font-size: 13px; min-width: 240px; height: 34px; border: 1px solid #94a3b8; border-radius: 4px; color: #0f172a; background: #ffffff;">
+                                                <option value="v2" selected>V2 - Border Box (Khung viền tiêu chuẩn)</option>
+                                                <option value="v1">V1 - Border Bottom (Gạch chân tối giản)</option>
+                                                <option value="v3">V3 - Layout Icon (Kèm Icon trực quan)</option>
+                                                <option value="auto">Tự động (AI đề xuất phù hợp ngành)</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <!-- Khu vực kết quả AI -->
-                    <div id="lx-ai-result-box" style="display: none; margin-top: 16px; padding: 14px 16px; border-radius: 8px; font-size: 13px; line-height: 1.5;"></div>
+                    <div id="lx-ai-result-box" style="display: none; margin-top: 14px; padding: 12px 14px; border-radius: 4px; font-size: 13px; line-height: 1.5;"></div>
                 </div>
 
                 <!-- Modal Footer -->
-                <div style="padding: 14px 20px; border-top: 1px solid #e2e4e7; background: #f8fafc; display: flex; align-items: center; justify-content: space-between;">
-                    <button type="button" id="lx-cancel-ai-modal-btn" class="button" style="height: 36px; line-height: 34px;">Đóng</button>
-                    <button type="button" id="lx-submit-ai-btn" class="button button-primary" style="height: 36px; line-height: 34px; background: #6366f1; border-color: #4f46e5; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; padding: 0 16px;">
-                        <span class="dashicons dashicons-superhero" style="font-size: 16px; width: 16px; height: 16px; margin-top: 2px;"></span>
-                        <span id="lx-ai-btn-text">✨ Tạo & Tải file JSON về máy</span>
+                <div class="lx-ft-jp-footer" style="justify-content: space-between;">
+                    <button type="button" id="lx-cancel-ai-modal-btn" class="lx-ft-jp-btn-cancel">Đóng lại</button>
+                    <button type="button" id="lx-submit-ai-btn" class="lx-ft-jp-btn-primary">
+                        <span class="dashicons dashicons-superhero" style="font-size: 16px; width: 16px; height: 16px;"></span>
+                        <span id="lx-ai-btn-text">Tạo &amp; Tải file JSON về máy</span>
                     </button>
                 </div>
 
@@ -491,59 +546,285 @@ class LX_Form_Tools {
 
         <style>
             @keyframes lxModalFadeIn {
-                from { opacity: 0; transform: scale(0.96) translateY(-10px); }
+                from { opacity: 0; transform: scale(0.97) translateY(-6px); }
                 to { opacity: 1; transform: scale(1) translateY(0); }
             }
-            #lx-dropzone:hover { border-color: #2271b1 !important; background: #f0f7ff !important; }
-            #lx-open-import-modal-btn:hover { background: #135e96 !important; border-color: #135e96 !important; color: #fff !important; }
-            #lx-open-ai-modal-btn:hover { background: #4f46e5 !important; border-color: #4338ca !important; color: #fff !important; }
+            .lx-ft-jp-modal,
+            .lx-ft-jp-modal * {
+                font-style: normal !important;
+                box-sizing: border-box;
+            }
+            .lx-ft-jp-header {
+                padding: 14px 20px;
+                background: linear-gradient(135deg, #0f2d59 0%, #19427c 100%);
+                border-bottom: 2px solid #091d3b;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            .lx-ft-jp-title-wrap {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .lx-ft-jp-bar {
+                width: 4px;
+                height: 26px;
+                background: #ffcf33;
+                border-radius: 2px;
+                flex-shrink: 0;
+            }
+            .lx-ft-jp-hicon {
+                color: #ffcf33;
+                font-size: 20px;
+                width: 20px;
+                height: 20px;
+                flex-shrink: 0;
+            }
+            .lx-ft-jp-header h2 {
+                margin: 0;
+                font-size: 15.5px;
+                font-weight: 700;
+                color: #ffffff;
+                line-height: 1.25;
+            }
+            .lx-ft-jp-sub {
+                display: block;
+                margin-top: 2px;
+                font-size: 11.5px;
+                color: #dbeafe;
+                line-height: 1.3;
+            }
+            .lx-ft-jp-sub code {
+                background: rgba(255, 255, 255, 0.15);
+                color: #ffffff;
+                padding: 0 4px;
+                border-radius: 3px;
+                font-size: 11px;
+            }
+            .lx-ft-jp-close {
+                background: rgba(255, 255, 255, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.25);
+                color: #ffffff;
+                font-size: 20px;
+                line-height: 1;
+                width: 30px;
+                height: 30px;
+                border-radius: 4px;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+            .lx-ft-jp-close:hover {
+                background: rgba(255, 255, 255, 0.22);
+            }
+            .lx-ft-jp-strip {
+                background: #eef3f9;
+                border-bottom: 1px solid #cbd5e1;
+                padding: 8px 20px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                font-size: 12px;
+                color: #1e293b;
+            }
+            .lx-ft-jp-badge-safe {
+                background: #e6f6ec;
+                color: #008a36;
+                border: 1px solid #9bd7b2;
+                border-radius: 3px;
+                padding: 2px 8px;
+                font-size: 11px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            .lx-ft-jp-body {
+                padding: 16px 20px;
+                background: #f3f6fa;
+                overflow-y: auto;
+                flex-grow: 1;
+            }
+            .lx-ft-jp-card {
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                border-radius: 5px;
+                overflow: hidden;
+                margin-bottom: 12px;
+            }
+            .lx-ft-jp-card-head {
+                background: #f8fafc;
+                border-bottom: 1px solid #cbd5e1;
+                padding: 8px 12px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .lx-ft-jp-card-title {
+                font-size: 12.5px;
+                font-weight: 700;
+                color: #0f2d59;
+                margin: 0;
+            }
+            .lx-ft-jp-card-body {
+                padding: 12px;
+            }
+            .lx-ft-jp-req {
+                background: #d9001b;
+                color: #ffffff;
+                font-size: 10.5px;
+                font-weight: 700;
+                padding: 2px 7px;
+                border-radius: 3px;
+                line-height: 1.3;
+                white-space: nowrap;
+            }
+            .lx-ft-jp-opt {
+                background: #e2e8f0;
+                color: #334155;
+                font-size: 10.5px;
+                font-weight: 700;
+                padding: 2px 7px;
+                border-radius: 3px;
+                line-height: 1.3;
+                white-space: nowrap;
+            }
+            .lx-ft-jp-confirm-box {
+                display: flex;
+                align-items: flex-start;
+                gap: 10px;
+                font-size: 13px;
+                color: #1e293b;
+                cursor: pointer;
+                line-height: 1.45;
+                background: #f8fbff;
+                border: 1px solid #bfdbfe;
+                border-left: 4px solid #0066cc;
+                border-radius: 4px;
+                padding: 10px 12px;
+            }
+            .lx-ft-jp-info-table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            .lx-ft-jp-info-table th {
+                width: 38%;
+                background: #f8fafc;
+                color: #0f2d59;
+                font-size: 12.5px;
+                font-weight: 700;
+                text-align: left;
+                padding: 10px 12px;
+                border-right: 1px solid #e2e8f0;
+            }
+            .lx-ft-jp-info-table td {
+                padding: 8px 12px;
+                background: #ffffff;
+            }
+            .lx-ft-jp-footer {
+                padding: 12px 20px;
+                border-top: 1px solid #cbd5e1;
+                background: #ffffff;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .lx-ft-jp-btn-cancel {
+                height: 36px;
+                padding: 0 16px;
+                background: #ffffff;
+                color: #334155;
+                border: 1px solid #94a3b8;
+                border-radius: 4px;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+            .lx-ft-jp-btn-cancel:hover {
+                background: #f1f5f9;
+                border-color: #64748b;
+                color: #0f172a;
+            }
+            .lx-ft-jp-btn-primary {
+                height: 36px;
+                padding: 0 18px;
+                background: #0f2d59;
+                color: #ffffff;
+                border: 1px solid #0f2d59;
+                border-radius: 4px;
+                font-size: 13px;
+                font-weight: 700;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+            .lx-ft-jp-btn-primary:hover {
+                background: #19427c;
+                border-color: #19427c;
+            }
+            .lx-ft-jp-btn-primary:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+
+            #lx-dropzone:hover { border-color: #0f2d59 !important; background: #eff6ff !important; }
+            #lx-open-import-modal-btn:hover { background: #eef4fb !important; border-color: #0f2d59 !important; color: #0f2d59 !important; }
+            #lx-open-ai-modal-btn:hover { background: #19427c !important; border-color: #19427c !important; color: #ffffff !important; }
             
-            /* CSS cho bộ lọc danh mục và tags gợi ý AI */
+            /* CSS cho bộ lọc danh mục và tags gợi ý AI (Japanese Framed Style) */
             .lx-ai-cat-btn {
                 background: #ffffff;
                 border: 1px solid #cbd5e1;
-                border-radius: 20px;
-                padding: 3px 10px;
-                font-size: 11px;
+                border-radius: 4px;
+                padding: 4px 10px;
+                font-size: 11.5px;
                 font-weight: 600;
-                color: #475569;
+                color: #334155;
                 cursor: pointer;
                 white-space: nowrap;
                 transition: all 0.15s ease;
                 outline: none;
             }
             .lx-ai-cat-btn:hover {
-                border-color: #6366f1;
-                color: #4f46e5;
-                background: #f5f3ff;
+                border-color: #0066cc;
+                color: #0066cc;
+                background: #f0f7ff;
             }
             .lx-ai-cat-btn.active {
-                background: #6366f1;
-                border-color: #6366f1;
+                background: #0f2d59;
+                border-color: #0f2d59;
                 color: #ffffff;
-                box-shadow: 0 1px 3px rgba(99, 102, 241, 0.3);
             }
             .lx-ai-preset-tag {
-                font-size: 11px !important;
-                border-radius: 6px !important;
-                border-color: #cbd5e1 !important;
-                color: #334155 !important;
+                font-size: 11.5px !important;
+                border-radius: 4px !important;
+                border: 1px solid #cbd5e1 !important;
+                color: #1e293b !important;
                 background: #ffffff !important;
                 transition: all 0.15s ease !important;
-                padding: 2px 8px !important;
+                padding: 2px 9px !important;
                 height: 28px !important;
-                line-height: 26px !important;
+                line-height: 24px !important;
+                font-weight: 500 !important;
             }
             .lx-ai-preset-tag:hover {
-                border-color: #6366f1 !important;
-                color: #4338ca !important;
-                background: #eef2ff !important;
+                border-color: #0066cc !important;
+                color: #0066cc !important;
+                background: #f0f7ff !important;
             }
             .lx-ai-preset-tag.selected {
-                border-color: #4f46e5 !important;
-                color: #3730a3 !important;
-                background: #e0e7ff !important;
+                border-color: #0f2d59 !important;
+                color: #0f2d59 !important;
+                background: #e8f1fb !important;
                 font-weight: 700 !important;
+                box-shadow: inset 3px 0 0 #0066cc !important;
             }
         </style>
 
@@ -562,8 +843,8 @@ class LX_Form_Tools {
                 importBtn.id = 'lx-open-import-modal-btn';
                 importBtn.className = 'page-title-action lx-btn-import-form';
                 importBtn.href = '#';
-                importBtn.style.cssText = 'margin-left: 6px; background: #2271b1; color: #ffffff; border: 1px solid #2271b1; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; cursor: pointer; text-decoration: none; padding: 4px 10px; font-size: 13px; border-radius: 3px;';
-                importBtn.innerHTML = '<span class="dashicons dashicons-upload" style="font-size: 15px; width: 15px; height: 15px; margin-top: 1px;"></span> Nhập Form (Import JSON)';
+                importBtn.style.cssText = 'margin-left: 6px; background: #ffffff; color: #0f2d59; border: 1px solid #0f2d59; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; cursor: pointer; text-decoration: none; padding: 4px 11px; font-size: 13px; border-radius: 4px; font-style: normal;';
+                importBtn.innerHTML = '<span class="dashicons dashicons-upload" style="font-size: 15px; width: 15px; height: 15px; margin-top: 1px; color: #0066cc;"></span> Nhập Form (JSON)';
 
                 // Tìm vị trí nút "Thêm mới" hoặc tiêu đề trang
                 var target = document.querySelector('.wrap a.page-title-action')
@@ -584,8 +865,8 @@ class LX_Form_Tools {
                         aiBtn.id = 'lx-open-ai-modal-btn';
                         aiBtn.className = 'page-title-action lx-btn-ai-form';
                         aiBtn.href = '#';
-                        aiBtn.style.cssText = 'margin-left: 6px; background: #6366f1; color: #ffffff; border: 1px solid #4f46e5; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; cursor: pointer; text-decoration: none; padding: 4px 10px; font-size: 13px; border-radius: 3px;';
-                        aiBtn.innerHTML = '<span class="dashicons dashicons-superhero" style="font-size: 15px; width: 15px; height: 15px; margin-top: 1px;"></span> ✨ Tạo Form bằng AI (Prompt)';
+                        aiBtn.style.cssText = 'margin-left: 6px; background: #0f2d59; color: #ffffff; border: 1px solid #0f2d59; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; cursor: pointer; text-decoration: none; padding: 4px 11px; font-size: 13px; border-radius: 4px; font-style: normal;';
+                        aiBtn.innerHTML = '<span class="dashicons dashicons-superhero" style="font-size: 15px; width: 15px; height: 15px; margin-top: 1px; color: #ffcf33;"></span> Tạo Form bằng AI';
                         
                         importBtn.parentNode.insertBefore(aiBtn, importBtn.nextSibling);
                     }
@@ -638,10 +919,10 @@ class LX_Form_Tools {
             // Drag and drop events
             $('#lx-dropzone').on('dragover', function(e) {
                 e.preventDefault();
-                $(this).css('border-color', '#2271b1');
+                $(this).css('border-color', '#0f2d59');
             }).on('dragleave drop', function(e) {
                 e.preventDefault();
-                $(this).css('border-color', '#94a3b8');
+                $(this).css('border-color', '#0066cc');
                 if (e.type === 'drop') {
                     var files = e.originalEvent.dataTransfer.files;
                     if (files.length > 0) {
