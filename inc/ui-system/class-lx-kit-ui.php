@@ -321,6 +321,8 @@ class LX_Kit_UI
             'smart-translate',
             'lx-kit-lead-inbox',
             'lx-support-tickets',
+            'lx-customers',
+            'lx-staff',
         ];
         return in_array($page, $known, true);
     }
@@ -670,6 +672,8 @@ class LX_Kit_UI
         $top_level_extras = [
             'lx-kit-lead-inbox'  => 'Hộp thư Lead',
             'lx-support-tickets' => 'Hỗ trợ Ticket',
+            'lx-customers'       => 'Khách hàng',
+            'lx-staff'           => 'Nhân viên',
         ];
         if (is_array($menu)) {
             foreach ($menu as $m_item) {
@@ -708,11 +712,13 @@ class LX_Kit_UI
             'lx-cerber'                  => 'LX Cerber',
             'lx-kit-lead-inbox'          => 'Hộp thư Lead',
             'lx-support-tickets'         => 'Hỗ trợ Ticket',
+            'lx-customers'               => 'Khách hàng',
+            'lx-staff'                   => 'Nhân viên',
         ];
 
         $groups_def = [
             'system'   => ['label' => 'Hệ thống', 'slugs' => ['lx-kit-pro', 'lx-kit-pro-license', 'lx-media-cleaner', 'lx-activity-log', 'lx-kit-pro-updater']],
-            'woo'      => ['label' => 'WooCommerce', 'slugs' => ['lx-kit-woo-checkout-fields', 'lx-kit-woo-flash-sale', 'lx-kit-woo-telegram', 'lx-kit-woo-global-services', 'lx-kit-woo-ai-cart', 'lx-kit-woo-extended', 'lx-kit-woo-grab-express', 'lx-woo-lang-tool', 'lx-support-tickets']],
+            'woo'      => ['label' => 'WooCommerce', 'slugs' => ['lx-kit-woo-checkout-fields', 'lx-kit-woo-flash-sale', 'lx-kit-woo-telegram', 'lx-kit-woo-global-services', 'lx-kit-woo-ai-cart', 'lx-kit-woo-extended', 'lx-kit-woo-grab-express', 'lx-woo-lang-tool', 'lx-support-tickets', 'lx-customers', 'lx-staff']],
             'growth'   => ['label' => 'Chuyển đổi & AI', 'slugs' => ['lx-kit-chatbot', 'lx-kit-floating-contacts', 'lx-kit-cookie-consent', 'lx-kit-woo-google-login', 'lx-kit-zalo-login', 'smart-translate', 'lx-kit-lead-inbox']],
             'security' => ['label' => 'Bảo mật & Code', 'slugs' => ['wp-headers-and-footers', 'lx-cerber']],
         ];

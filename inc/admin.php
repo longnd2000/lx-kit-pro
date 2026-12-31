@@ -646,6 +646,10 @@ function lx_register_highlighted_core_menus() {
     }
     if (class_exists('WooCommerce') && current_user_can('manage_woocommerce')) {
         $core_class_map['lx-support-tickets'] = 'lx-menu-core-tickets';
+        $core_class_map['lx-customers']       = 'lx-menu-core-customers';
+        if (current_user_can('manage_options')) {
+            $core_class_map['lx-staff']       = 'lx-menu-core-staff';
+        }
     }
     if (class_exists('WooCommerce') && post_type_exists('shop_coupon')) {
         $core_class_map['edit.php?post_type=shop_coupon'] = 'lx-menu-core-coupons';
@@ -665,6 +669,10 @@ function lx_register_highlighted_core_menus() {
                 $menu[$k][5] = 'lx-menu-orders';
             } elseif ($slug === 'lx-support-tickets') {
                 $menu[$k][5] = 'lx-menu-tickets';
+            } elseif ($slug === 'lx-customers') {
+                $menu[$k][5] = 'lx-menu-customers';
+            } elseif ($slug === 'lx-staff') {
+                $menu[$k][5] = 'lx-menu-staff';
             } elseif ($slug === 'edit.php?post_type=shop_coupon') {
                 $menu[$k][5] = 'lx-menu-coupons';
             } elseif ($slug === 'cfdb7-list.php') {
@@ -715,6 +723,10 @@ function lx_group_core_menus_at_top($menu_order) {
         }
         if (current_user_can('manage_woocommerce')) {
             $candidates[] = 'lx-support-tickets';
+            $candidates[] = 'lx-customers';
+            if (current_user_can('manage_options')) {
+                $candidates[] = 'lx-staff';
+            }
         }
         if (post_type_exists('shop_coupon') && current_user_can('edit_shop_coupons')) {
             $candidates[] = 'edit.php?post_type=shop_coupon';

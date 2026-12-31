@@ -1654,6 +1654,26 @@
             overviewHtml += '</div>';
         }
 
+        if (d.staffAssign) {
+            var sa = d.staffAssign;
+            var staffOpts = '<option value="0">— Chưa phân công —</option>';
+            (sa.staffList || []).forEach(function (st) {
+                staffOpts += '<option value="' + escHtml(st.id) + '"' + (Number(st.id) === Number(sa.assignedStaffId) ? ' selected' : '') + '>' + escHtml(st.name) + '</option>';
+            });
+            overviewHtml += '<div class="lx-d-card">' +
+                '<h4 class="lx-d-card-title"><span>Phân công &amp; Người xử lý</span></h4>' +
+                '<div class="lx-d-kv-list">' +
+                    '<div class="lx-d-kv"><span class="lx-d-k">Phụ trách</span><span class="lx-d-v" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                        '<select id="lx-d-staff-select" class="lx-ord-filter-select" style="min-width:170px;">' + staffOpts + '</select>' +
+                        '<button type="button" id="lx-d-staff-save" class="button button-small">Lưu NV</button>' +
+                    '</span></div>' +
+                    '<div class="lx-d-kv"><span class="lx-d-k">Xử lý gần nhất</span><span class="lx-d-v" id="lx-d-handled-by">' +
+                        (sa.handledByName ? ('<strong>' + escHtml(sa.handledByName) + '</strong>' + (sa.handledAt ? ' <span class="lx-ord-muted">(' + escHtml(sa.handledAt) + ')</span>' : '')) : '<span class="lx-ord-muted">Chưa ghi nhận</span>') +
+                    '</span></div>' +
+                '</div>' +
+            '</div>';
+        }
+
         overviewHtml += '<div class="lx-d-card"><h4 class="lx-d-card-title">Chi tiết sản phẩm (' + (d.items || []).length + ')</h4>' +
             '<table class="lx-d-items-table"><thead><tr>' +
             '<th>Sản phẩm</th><th style="text-align:center;">SL</th><th style="text-align:right;">Đơn giá</th><th style="text-align:right;">Thành tiền</th>' +
@@ -1687,11 +1707,19 @@
         '</div></div>';
 
         var notesHtml = '<div class="lx-d-card lx-d-note-form">' +
+            '<h4 class="lx-d-card-title">Ghi nhận chăm sóc &amp; xử lý đơn</h4>' +
+            '<textarea id="lx-drawer-care-input" rows="2" placeholder="VD: Đã gọi khách xác nhận địa chỉ giao, hẹn giao chiều nay..."></textarea>' +
+            '<div class="lx-d-note-form-foot">' +
+                '<span class="lx-ord-muted" style="font-size:12px;">Tự động ghi nhận người xử lý hiện tại vào nhật ký chăm sóc</span>' +
+                '<button type="button" id="lx-drawer-care-submit" class="button button-primary">Ghi nhận xử lý</button>' +
+            '</div>' +
+        '</div>' +
+        '<div class="lx-d-card lx-d-note-form">' +
             '<h4 class="lx-d-card-title">Thêm ghi chú nhanh</h4>' +
             '<textarea id="lx-drawer-note-input" rows="3" placeholder="Nhập ghi chú xử lý nội bộ hoặc tin nhắn gửi khách hàng..."></textarea>' +
             '<div class="lx-d-note-form-foot">' +
                 '<label style="font-size:12px;color:#475569;"><input type="checkbox" id="lx-drawer-note-customer"> Gửi email thông báo cho khách hàng</label>' +
-                '<button type="button" id="lx-drawer-note-submit" class="button button-primary">Lưu ghi chú</button>' +
+                '<button type="button" id="lx-drawer-note-submit" class="button">Lưu ghi chú</button>' +
             '</div>' +
         '</div>' +
         '<div id="lx-drawer-notes-timeline" class="lx-d-timeline">' + buildNotesTimelineHtml(d.notes || []) + '</div>';
@@ -1725,6 +1753,21 @@
             histHtml += '</div>';
         }
         histHtml += '</div>';
+
+        histHtml += '<div class="lx-d-card"><h4 class="lx-d-card-title">Nhật ký người xử lý &amp; Chăm sóc đơn</h4><div id="lx-drawer-care-logs">';
+        if (d.careLogs && d.careLogs.length) {
+            d.careLogs.forEach(function (cl) {
+                histHtml += '<div class="lx-d-kv" style="font-size:12px;padding:4px 0;border-bottom:1px dashed #e2e8f0;">' +
+                    '<span class="lx-ord-muted">[' + escHtml(cl.time) + ']</span> ' +
+                    '<strong>' + escHtml(cl.staffName) + '</strong> ' +
+                    '<span class="lx-ord-tag" style="margin:0 4px;">' + escHtml(cl.actionLabel) + '</span> ' +
+                    escHtml(cl.note) +
+                '</div>';
+            });
+        } else {
+            histHtml += '<div class="lx-ord-empty-mini">Chưa có log chăm sóc nào cho đơn này.</div>';
+        }
+        histHtml += '</div></div>';
 
         var qr = d.vietqr || {};
         var qrHtml = '<div class="lx-d-section" style="text-align:center;">';
@@ -2418,6 +2461,63 @@
             if (state.currentOrderData && state.currentOrderData.copyText) {
                 copyToClipboard(state.currentOrderData.copyText);
             }
+        });
+
+        $(document).on('click', '#lx-d-staff-save', function () {
+            var $btn = $(this).prop('disabled', true);
+            $.post(cfg.ajaxUrl, {
+                action: 'lx_orders_assign_staff',
+                security: cfg.nonce,
+                order_id: state.currentOrderId,
+                staff_id: $('#lx-d-staff-select').val()
+            }).done(function (res) {
+                if (res && res.success) {
+                    showToast('Đã cập nhật nhân viên phụ trách đơn hàng.', 'success');
+                } else {
+                    showToast((res && res.data && res.data.message) || cfg.i18n.errorGeneric, 'error');
+                }
+            }).fail(function () {
+                showToast(cfg.i18n.errorGeneric, 'error');
+            }).always(function () {
+                $btn.prop('disabled', false);
+            });
+        });
+
+        $(document).on('click', '#lx-drawer-care-submit', function () {
+            var $btn = $(this);
+            var note = ($('#lx-drawer-care-input').val() || '').trim();
+            if (!note) {
+                showToast(cfg.i18n.emptyNote, 'error');
+                return;
+            }
+            $btn.prop('disabled', true);
+            $.post(cfg.ajaxUrl, {
+                action: 'lx_orders_add_care_log',
+                security: cfg.nonce,
+                order_id: state.currentOrderId,
+                note: note
+            }).done(function (res) {
+                if (res && res.success && res.data) {
+                    $('#lx-drawer-care-input').val('');
+                    if (res.data.handledByName) {
+                        $('#lx-d-handled-by').html('<strong>' + escHtml(res.data.handledByName) + '</strong>' + (res.data.handledAt ? ' <span class="lx-ord-muted">(' + escHtml(res.data.handledAt) + ')</span>' : ''));
+                    }
+                    if (Array.isArray(res.data.careLogs)) {
+                        var clHtml = '';
+                        res.data.careLogs.forEach(function (cl) {
+                            clHtml += '<div class="lx-d-kv" style="font-size:12px;padding:4px 0;border-bottom:1px dashed #e2e8f0;"><span class="lx-ord-muted">[' + escHtml(cl.time) + ']</span> <strong>' + escHtml(cl.staffName) + '</strong> <span class="lx-ord-tag" style="margin:0 4px;">' + escHtml(cl.actionLabel) + '</span> ' + escHtml(cl.note) + '</div>';
+                        });
+                        $('#lx-drawer-care-logs').html(clHtml);
+                    }
+                    showToast('Đã ghi nhận nhật ký chăm sóc đơn hàng.', 'success');
+                } else {
+                    showToast((res && res.data && res.data.message) || cfg.i18n.errorGeneric, 'error');
+                }
+            }).fail(function () {
+                showToast(cfg.i18n.errorGeneric, 'error');
+            }).always(function () {
+                $btn.prop('disabled', false);
+            });
         });
 
         $(document).on('click', '#lx-drawer-note-submit', function () {

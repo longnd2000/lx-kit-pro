@@ -94,6 +94,8 @@ class LX_Admin_Orders_Dashboard
         add_action('wp_ajax_lx_orders_toggle_paid', array($this, 'ajax_toggle_paid'));
         add_action('wp_ajax_lx_orders_search_customers', array($this, 'ajax_search_customers'));
         add_action('wp_ajax_lx_orders_add_note', array($this, 'ajax_add_note'));
+        add_action('wp_ajax_lx_orders_assign_staff', array($this, 'ajax_assign_staff'));
+        add_action('wp_ajax_lx_orders_add_care_log', array($this, 'ajax_add_care_log'));
         add_action('wp_ajax_lx_orders_export_csv', array($this, 'ajax_export_csv'));
         add_action('wp_ajax_lx_orders_live_check', array($this, 'ajax_live_check'));
         add_action('wp_ajax_lx_orders_mark_seen', array($this, 'ajax_mark_seen'));
@@ -803,6 +805,25 @@ class LX_Admin_Orders_Dashboard
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
+
+            <?php
+            $assigned_staff_name = trim((string) $order->get_meta('_lx_assigned_staff_name'));
+            $handled_by_name     = trim((string) $order->get_meta('_lx_handled_by_name'));
+            if ($assigned_staff_name !== '' || $handled_by_name !== '') :
+            ?>
+                <div class="lx-ord-staff-meta">
+                    <?php if ($assigned_staff_name !== '') : ?>
+                        <span class="lx-ord-staff-pill is-assigned" title="<?php echo self::esc(__('Nhân viên phụ trách đơn', 'lx-landing')); ?>">
+                            <?php echo self::esc(__('NV:', 'lx-landing') . ' ' . $assigned_staff_name); ?>
+                        </span>
+                    <?php endif; ?>
+                    <?php if ($handled_by_name !== '') : ?>
+                        <span class="lx-ord-staff-pill is-handler" title="<?php echo self::esc(__('Người xử lý gần nhất', 'lx-landing')); ?>">
+                            <?php echo self::esc(__('Xử lý:', 'lx-landing') . ' ' . $handled_by_name); ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
         </div>
         <?php
     }
@@ -1237,8 +1258,10 @@ class LX_Admin_Orders_Dashboard
         $selected_pay_type = isset($_GET['lx_payment_type']) ? sanitize_key(wp_unslash($_GET['lx_payment_type'])) : '';
         $selected_pay_stat = isset($_GET['lx_payment_status']) ? sanitize_key(wp_unslash($_GET['lx_payment_status'])) : '';
         $selected_special  = isset($_GET['lx_special_filter']) ? sanitize_key(wp_unslash($_GET['lx_special_filter'])) : '';
+        $selected_staff    = isset($_GET['lx_assigned_staff']) ? sanitize_text_field(wp_unslash($_GET['lx_assigned_staff'])) : '';
         $date_from         = isset($_GET['lx_date_from']) ? sanitize_text_field(wp_unslash($_GET['lx_date_from'])) : '';
         $date_to           = isset($_GET['lx_date_to']) ? sanitize_text_field(wp_unslash($_GET['lx_date_to'])) : '';
+        $staff_options     = class_exists('LX_Admin_Staff_Dashboard') ? LX_Admin_Staff_Dashboard::get_staff_options(false) : array();
 
         $cust_label = $selected_cust !== '' ? $this->resolve_customer_key_label($selected_cust) : '';
 
@@ -1276,6 +1299,18 @@ class LX_Admin_Orders_Dashboard
         }
         if ($date_from !== '' || $date_to !== '') {
             $active_tags[] = __('Ngày:', 'lx-landing') . ' ' . ($date_from ? $date_from : '...') . ' → ' . ($date_to ? $date_to : '...');
+        }
+        if ($selected_staff === 'unassigned') {
+            $active_tags[] = __('NV:', 'lx-landing') . ' ' . __('Chưa phân công', 'lx-landing');
+        } elseif (is_numeric($selected_staff) && (int) $selected_staff > 0) {
+            $st_lbl = '#' . (int) $selected_staff;
+            foreach ($staff_options as $so) {
+                if ((int) $so['id'] === (int) $selected_staff) {
+                    $st_lbl = $so['name'];
+                    break;
+                }
+            }
+            $active_tags[] = __('NV:', 'lx-landing') . ' ' . $st_lbl;
         }
         ?>
         <div class="lx-jp-filters-panel" aria-label="<?php echo self::esc(__('Bộ lọc đơn hàng đầy đủ', 'lx-landing')); ?>">
@@ -1345,6 +1380,21 @@ class LX_Admin_Orders_Dashboard
                     <option value="from_cf7" <?php selected($selected_special, 'from_cf7'); ?>><?php echo self::esc(__('Từ Contact Form 7', 'lx-landing')); ?></option>
                 </select>
             </div>
+
+            <?php if (!empty($staff_options)) : ?>
+            <div class="lx-jp-filter-field">
+                <label class="lx-jp-filter-label" for="lx-filter-staff"><?php echo self::esc(__('Nhân viên phụ trách', 'lx-landing')); ?></label>
+                <select name="lx_assigned_staff" id="lx-filter-staff" class="lx-ord-filter-select">
+                    <option value=""><?php echo self::esc(__('Tất cả nhân viên', 'lx-landing')); ?></option>
+                    <option value="unassigned" <?php selected($selected_staff, 'unassigned'); ?>><?php echo self::esc(__('Chưa phân công', 'lx-landing')); ?></option>
+                    <?php foreach ($staff_options as $so) : ?>
+                        <option value="<?php echo (int) $so['id']; ?>" <?php selected($selected_staff, (string) $so['id']); ?>>
+                            <?php echo self::esc($so['name']); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php endif; ?>
 
             <div class="lx-jp-filter-field lx-jp-filter-field-date">
                 <label class="lx-jp-filter-label"><?php echo self::esc(__('Khoảng ngày đặt', 'lx-landing')); ?></label>
@@ -1418,6 +1468,7 @@ class LX_Admin_Orders_Dashboard
         $pay_type       = isset($_GET['lx_payment_type']) ? sanitize_key(wp_unslash($_GET['lx_payment_type'])) : '';
         $pay_status     = isset($_GET['lx_payment_status']) ? sanitize_key(wp_unslash($_GET['lx_payment_status'])) : '';
         $special_filter = isset($_GET['lx_special_filter']) ? sanitize_key(wp_unslash($_GET['lx_special_filter'])) : '';
+        $staff_filter   = isset($_GET['lx_assigned_staff']) ? sanitize_text_field(wp_unslash($_GET['lx_assigned_staff'])) : '';
         $date_from      = isset($_GET['lx_date_from']) ? sanitize_text_field(wp_unslash($_GET['lx_date_from'])) : '';
         $date_to        = isset($_GET['lx_date_to']) ? sanitize_text_field(wp_unslash($_GET['lx_date_to'])) : '';
 
@@ -1486,6 +1537,12 @@ class LX_Admin_Orders_Dashboard
             $query_args['meta_query'] = $meta_query;
         } elseif ($special_filter === 'has_note') {
             $query_args['lx_has_customer_note'] = true;
+        }
+
+        if ($staff_filter === 'unassigned') {
+            $query_args['lx_assigned_staff'] = 'unassigned';
+        } elseif (is_numeric($staff_filter) && (int) $staff_filter > 0) {
+            $query_args['lx_assigned_staff'] = (int) $staff_filter;
         }
 
         return $query_args;
@@ -1593,6 +1650,17 @@ class LX_Admin_Orders_Dashboard
 
         if (!empty($query_args['lx_has_customer_note'])) {
             $clauses['where'] .= " AND {$orders_table}.customer_note IS NOT NULL AND TRIM({$orders_table}.customer_note) <> ''";
+        }
+
+        if (!empty($query_args['lx_assigned_staff'])) {
+            if ($query_args['lx_assigned_staff'] === 'unassigned') {
+                $clauses['where'] .= " AND NOT EXISTS (SELECT 1 FROM {$meta_table} lx_as WHERE lx_as.order_id = {$orders_table}.id AND lx_as.meta_key = '_lx_assigned_staff_id' AND CAST(lx_as.meta_value AS UNSIGNED) > 0)";
+            } else {
+                $clauses['where'] .= $wpdb->prepare(
+                    " AND EXISTS (SELECT 1 FROM {$meta_table} lx_as WHERE lx_as.order_id = {$orders_table}.id AND lx_as.meta_key = '_lx_assigned_staff_id' AND CAST(lx_as.meta_value AS UNSIGNED) = %d)",
+                    absint($query_args['lx_assigned_staff'])
+                );
+            }
         }
 
         if (!empty($query_args['lx_customer_key'])) {
@@ -3199,6 +3267,15 @@ class LX_Admin_Orders_Dashboard
             'notes'        => $notes_data,
             'history'      => $customer_history['orders'],
             'activityLogs' => $activity_logs,
+            'careLogs'     => class_exists('LX_Admin_Staff_Dashboard') ? LX_Admin_Staff_Dashboard::get_order_care_logs($order_id, 30) : array(),
+            'staffAssign'  => array(
+                'assignedStaffId'   => (int) $order->get_meta('_lx_assigned_staff_id'),
+                'assignedStaffName' => (string) $order->get_meta('_lx_assigned_staff_name'),
+                'handledById'       => (int) $order->get_meta('_lx_handled_by_id'),
+                'handledByName'     => (string) $order->get_meta('_lx_handled_by_name'),
+                'handledAt'         => (string) $order->get_meta('_lx_handled_at'),
+                'staffList'         => class_exists('LX_Admin_Staff_Dashboard') ? LX_Admin_Staff_Dashboard::get_staff_options(false) : array(),
+            ),
             'unreadCount'  => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
             'tech'         => array(
                 'ip'        => (string) $order->get_customer_ip_address(),
@@ -3484,6 +3561,13 @@ class LX_Admin_Orders_Dashboard
 
         $order->add_order_note(__('Cập nhật nhanh thông tin khách hàng / giao nhận từ bảng đơn hàng.', 'lx-landing'), 0, true);
         $order->save();
+        if (class_exists('LX_Admin_Staff_Dashboard')) {
+            LX_Admin_Staff_Dashboard::record_order_handler(
+                $order,
+                'info_update',
+                __('Cập nhật nhanh thông tin khách hàng / địa chỉ / ghi chú đơn hàng.', 'lx-landing')
+            );
+        }
         if (function_exists('lx_mark_order_as_seen')) {
             lx_mark_order_as_seen($order_id);
         }
@@ -3559,6 +3643,15 @@ class LX_Admin_Orders_Dashboard
             $order->add_order_note(__('Đặt lại trạng thái chưa thanh toán (thao tác nhanh).', 'lx-landing'), 0, true);
         }
         $order->save();
+        if (class_exists('LX_Admin_Staff_Dashboard')) {
+            LX_Admin_Staff_Dashboard::record_order_handler(
+                $order,
+                'payment_toggle',
+                $mark_paid
+                    ? __('Xác nhận đơn hàng đã thanh toán.', 'lx-landing')
+                    : __('Đặt lại trạng thái chưa thanh toán.', 'lx-landing')
+            );
+        }
         if (function_exists('lx_mark_order_as_seen')) {
             lx_mark_order_as_seen($order_id);
         }
@@ -3694,13 +3787,80 @@ class LX_Admin_Orders_Dashboard
         }
 
         $order->add_order_note($note_content, $is_customer_note ? 1 : 0, true);
+        if (class_exists('LX_Admin_Staff_Dashboard')) {
+            LX_Admin_Staff_Dashboard::record_order_handler(
+                $order,
+                'care_note',
+                ($is_customer_note ? __('[Gửi khách] ', 'lx-landing') : __('[Nội bộ] ', 'lx-landing')) . $note_content
+            );
+        }
         if (function_exists('lx_mark_order_as_seen')) {
             lx_mark_order_as_seen($order_id);
         }
 
         wp_send_json_success(array(
             'notes'       => $this->get_formatted_order_notes($order_id),
+            'careLogs'    => class_exists('LX_Admin_Staff_Dashboard') ? LX_Admin_Staff_Dashboard::get_order_care_logs($order_id, 30) : array(),
             'unreadCount' => function_exists('lx_get_orders_unread_count') ? lx_get_orders_unread_count() : 0,
+        ));
+    }
+
+    /**
+     * AJAX: Assign or change staff member on an order and log it.
+     */
+    public function ajax_assign_staff()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Bạn không có quyền phân công đơn hàng.', 'lx-landing')), 403);
+        }
+
+        $order_id = isset($_POST['order_id']) ? absint($_POST['order_id']) : 0;
+        $staff_id = isset($_POST['staff_id']) ? absint($_POST['staff_id']) : 0;
+        $order    = $order_id ? wc_get_order($order_id) : false;
+        if (!$order) {
+            wp_send_json_error(array('message' => __('Đơn hàng không tồn tại.', 'lx-landing')), 404);
+        }
+
+        if (!class_exists('LX_Admin_Staff_Dashboard') || !LX_Admin_Staff_Dashboard::assign_staff_to_order($order, $staff_id, get_current_user_id())) {
+            wp_send_json_error(array('message' => __('Không thể phân công nhân viên.', 'lx-landing')), 400);
+        }
+
+        wp_send_json_success(array(
+            'assignedStaffId'   => (int) $order->get_meta('_lx_assigned_staff_id'),
+            'assignedStaffName' => (string) $order->get_meta('_lx_assigned_staff_name'),
+            'careLogs'          => LX_Admin_Staff_Dashboard::get_order_care_logs($order_id, 30),
+        ));
+    }
+
+    /**
+     * AJAX: Record an explicit order care log (call, follow-up, shipping check, etc.).
+     */
+    public function ajax_add_care_log()
+    {
+        check_ajax_referer('lx_orders_dashboard_nonce', 'security');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(array('message' => __('Bạn không có quyền ghi nhận chăm sóc.', 'lx-landing')), 403);
+        }
+
+        $order_id = isset($_POST['order_id']) ? absint($_POST['order_id']) : 0;
+        $note     = isset($_POST['note']) ? sanitize_textarea_field(wp_unslash($_POST['note'])) : '';
+        $order    = $order_id ? wc_get_order($order_id) : false;
+        if (!$order) {
+            wp_send_json_error(array('message' => __('Đơn hàng không tồn tại.', 'lx-landing')), 404);
+        }
+        if (trim($note) === '') {
+            wp_send_json_error(array('message' => __('Vui lòng nhập nội dung chăm sóc / xử lý.', 'lx-landing')), 400);
+        }
+
+        if (class_exists('LX_Admin_Staff_Dashboard')) {
+            LX_Admin_Staff_Dashboard::record_order_handler($order, 'care_note', $note, get_current_user_id());
+        }
+
+        wp_send_json_success(array(
+            'handledByName' => (string) $order->get_meta('_lx_handled_by_name'),
+            'handledAt'     => (string) $order->get_meta('_lx_handled_at'),
+            'careLogs'      => class_exists('LX_Admin_Staff_Dashboard') ? LX_Admin_Staff_Dashboard::get_order_care_logs($order_id, 30) : array(),
         ));
     }
 
