@@ -302,6 +302,14 @@ class LX_Kit_Pro_License
                 'has_settings_on_main' => false,
                 'admin_url'            => 'admin.php?page=smart-translate',
             ],
+            'page_builder' => [
+                'label'                => 'LX Page Builder (Trình dựng trang Block trực quan)',
+                'group'                => 'AI, SEO & Nội dung',
+                'tier'                 => 'pro',
+                'desc'                 => 'Dựng trang WP mặc định theo khối Block code sẵn với bảng nhập liệu bên trái và khung xem trước trực tiếp bên phải.',
+                'has_settings_on_main' => false,
+                'admin_url'            => 'admin.php?page=lx-page-builder',
+            ],
 
             // ── Nhóm 4: Form & Thu Lead ────────────────────────────
             'form_lead_inbox' => [

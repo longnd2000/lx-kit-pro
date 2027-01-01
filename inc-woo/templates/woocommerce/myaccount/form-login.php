@@ -47,7 +47,7 @@ $is_registering = isset( $_POST['register'] ) ? true : false;
 							<i class="fas fa-lock"></i>
 						</div>
 						<h2><?php esc_html_e( 'Đăng nhập', 'lx-landing' ); ?></h2>
-						<p><?php esc_html_e( 'Chào mừng bạn quay trở lại!', 'lx-landing' ); ?></p>
+						<p><?php esc_html_e( 'Đăng nhập để quản lý đơn hàng.', 'lx-landing' ); ?></p>
 					</div>
 
 					<form class="woocommerce-form woocommerce-form-login login" method="post" novalidate>
@@ -84,7 +84,7 @@ $is_registering = isset( $_POST['register'] ) ? true : false;
 							<?php if ( ! empty( $_GET['redirect'] ) ) : ?>
 								<input type="hidden" name="redirect" value="<?php echo esc_url( wp_unslash( $_GET['redirect'] ) ); ?>" />
 							<?php endif; ?>
-							<button type="submit" class="woocommerce-Button woocommerce-button button<?php echo esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ); ?> woocommerce-form-login__submit" name="login" value="Login"><?php esc_html_e( 'ĐĂNG NHẬP', 'lx-landing' ); ?></button>
+							<button type="submit" class="woocommerce-Button woocommerce-button button<?php echo esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ); ?> woocommerce-form-login__submit" name="login" value="Login"><?php esc_html_e( 'Đăng nhập', 'lx-landing' ); ?></button>
 						</div>
 
 						<?php if ( $reg_enabled ) : ?>
@@ -106,7 +106,7 @@ $is_registering = isset( $_POST['register'] ) ? true : false;
 								<i class="fas fa-user-plus"></i>
 							</div>
 							<h2><?php esc_html_e( 'Đăng ký', 'lx-landing' ); ?></h2>
-							<p><?php esc_html_e( 'Tạo tài khoản mới để trải nghiệm dịch vụ tốt nhất.', 'lx-landing' ); ?></p>
+							<p><?php esc_html_e( 'Tạo tài khoản mới.', 'lx-landing' ); ?></p>
 						</div>
 
 						<form method="post" class="woocommerce-form woocommerce-form-register register" <?php do_action( 'woocommerce_register_form_tag' ); ?> novalidate>
@@ -163,7 +163,7 @@ $is_registering = isset( $_POST['register'] ) ? true : false;
 								<?php if ( ! empty( $_GET['redirect'] ) ) : ?>
 									<input type="hidden" name="redirect" value="<?php echo esc_url( wp_unslash( $_GET['redirect'] ) ); ?>" />
 								<?php endif; ?>
-								<button type="submit" class="woocommerce-Button woocommerce-button button<?php echo esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ); ?> woocommerce-form-register__submit" name="register" value="Register"><?php esc_html_e( 'ĐĂNG KÝ NGAY', 'lx-landing' ); ?></button>
+								<button type="submit" class="woocommerce-Button woocommerce-button button<?php echo esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ); ?> woocommerce-form-register__submit" name="register" value="Register"><?php esc_html_e( 'Đăng ký', 'lx-landing' ); ?></button>
 							</div>
 
 							<div class="lx_form_switch">

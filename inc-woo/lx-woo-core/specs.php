@@ -23,7 +23,7 @@ function lx_product_specs_shortcode($atts) {
 
     if (!$product_id) return '';
 
-    $specs = get_field('lx_product_specs', $product_id);
+    $specs = function_exists('get_field') ? get_field('lx_product_specs', $product_id) : null;
     if (empty($specs)) return '';
 
     ob_start();
@@ -34,27 +34,27 @@ function lx_product_specs_shortcode($atts) {
                 <?php 
                 $specs_title = function_exists('get_field') ? get_field('lx_product_specs_title', $product_id) : '';
                 if (empty($specs_title)) {
-                    $specs_title = __('THÔNG SỐ KỸ THUẬT', 'lx-landing');
+                    $specs_title = __('Thông số kỹ thuật', 'lx-landing');
                 }
                 echo esc_html($specs_title); 
                 ?>
             </h2>
-        <div class="lx-specs-table-container" style="border: 1px solid #000; border-radius: 8px; overflow: hidden;">
-            <table class="lx-specs-table" style="width: 100%; border-collapse: collapse; font-size: 14px; margin: 0;">
+        <div class="lx-specs-table-container" style="border: 1px solid var(--jp-line, #e2e8f0); border-radius: var(--jp-radius, 6px); overflow: hidden;">
+            <table class="lx-specs-table" style="width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 0;">
                 <tbody>
                     <?php 
                     $row_index = 0;
                     $total_rows = count($specs);
                     foreach ($specs as $spec) : 
-                        $bg_color = ($row_index % 2 === 0) ? '#f5f5f5' : '#ffffff';
+                        $bg_color = ($row_index % 2 === 0) ? 'var(--jp-well, #f8fafc)' : 'var(--jp-surface, #ffffff)';
                         $is_last = ($row_index === $total_rows - 1);
-                        $bottom_border = $is_last ? 'none' : '1px solid #000';
+                        $bottom_border = $is_last ? 'none' : '1px solid var(--jp-line, #e2e8f0)';
                         ?>
                         <tr style="background-color: <?php echo $bg_color; ?>;">
-                            <td style="width: 30%; padding: 8px 20px; border-bottom: <?php echo $bottom_border; ?>; border-right: 1px solid #000; color: #444; font-weight: 500;">
+                            <td style="width: 32%; padding: 10px 16px; border-bottom: <?php echo $bottom_border; ?>; border-right: 1px solid var(--jp-line, #e2e8f0); color: var(--jp-muted, #475569); font-weight: 500;">
                                 <?php echo esc_html($spec['spec_name']); ?>
                             </td>
-                            <td style="width: 70%; padding: 8px 20px; border-bottom: <?php echo $bottom_border; ?>; color: #333; line-height: 1.5;">
+                            <td style="width: 68%; padding: 10px 16px; border-bottom: <?php echo $bottom_border; ?>; color: var(--jp-ink, #0f172a); line-height: 1.55;">
                                 <?php echo wp_kses_post($spec['spec_value']); ?>
                             </td>
                         </tr>

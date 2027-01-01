@@ -135,24 +135,24 @@ function lx_woo_custom_account_dashboard() {
                 <div class="lx_user_text">
                     <h2 class="lx-shopee-welcome-title">
                         <span><?php echo __('Xin chào,', 'lx-landing') . ' ' . esc_html($current_user->display_name) . '!'; ?></span>
-                        <?php if ( get_field('lx_woo_enable_loyalty', 'option') ) : ?>
+                        <?php $lx_loyalty_enabled = function_exists('lx_get_field') ? lx_get_field('lx_woo_enable_loyalty', 'option') : (function_exists('get_field') ? get_field('lx_woo_enable_loyalty', 'option') : get_option('options_lx_woo_enable_loyalty', 0)); ?>
+                        <?php if ( $lx_loyalty_enabled ) : ?>
                             <span class="lx-shopee-small-badge <?php echo esc_attr($rank['class']); ?>"><?php echo esc_html($rank['name']); ?></span>
                         <?php endif; ?>
                     </h2>
-                    <p><?php _e('Chào mừng bạn quay trở lại. Tại đây bạn có thể quản lý đơn hàng và thông tin cá nhân.', 'lx-landing'); ?></p>
+                    <p><?php _e('Quản lý đơn hàng và thông tin tài khoản của bạn.', 'lx-landing'); ?></p>
                 </div>
             </div>
         </div>
 
         <!-- Shopee Loyalty Member Card -->
-        <?php if ( get_field('lx_woo_enable_loyalty', 'option') ) : ?>
+        <?php if ( $lx_loyalty_enabled ) : ?>
         <div class="lx-shopee-loyalty-container <?php echo esc_attr($rank['class']); ?>">
             <div class="lx-shopee-loyalty-card">
                 <div class="lx-shopee-card-header">
                     <div class="lx-shopee-tier-info">
                         <span class="lx-shopee-tier-label"><?php _e('Hạng thành viên mua sắm', 'lx-landing'); ?></span>
                         <h3 class="lx-shopee-tier-name">
-                            <span class="lx-shopee-crown-icon">🏆</span>
                             <span><?php echo esc_html($rank['name']); ?></span>
                         </h3>
                     </div>
@@ -191,13 +191,13 @@ function lx_woo_custom_account_dashboard() {
 
                     <p class="lx-shopee-next-tier-msg">
                         <?php if ($rank['id'] === 'diamond') : ?>
-                            🎉 <strong><?php _e('Chúc mừng! Bạn đã đạt cấp bậc thành viên cao nhất (Kim Cương).', 'lx-landing'); ?></strong>
+                            <strong><?php _e('Bạn đã đạt hạng thành viên cao nhất (Kim Cương).', 'lx-landing'); ?></strong>
                         <?php else : ?>
-                            ⚡ <?php printf(__('Bạn cần chi tiêu thêm <strong>%s</strong> để thăng hạng <strong>%s</strong>.', 'lx-landing'), number_format($needed, 0, ',', '.') . ' ' . get_woocommerce_currency_symbol(), $next_rank_name); ?>
+                            <?php printf(__('Chi tiêu thêm <strong>%s</strong> để lên hạng <strong>%s</strong>.', 'lx-landing'), number_format($needed, 0, ',', '.') . ' ' . get_woocommerce_currency_symbol(), $next_rank_name); ?>
                         <?php endif; ?>
                     </p>
                     <p class="lx-shopee-loyalty-desc">
-                        <?php _e('Xếp hạng mua sắm dựa trên số tiền người đó dùng để mua các sản phẩm được tính bằng tổng tất cả các giao dịch mua hàng thành công không tính các giao dịch nạp, rút tiền qua thẻ ví.', 'lx-landing'); ?>
+                        <?php _e('Tính theo tổng đơn mua hàng hoàn thành (không gồm nạp/rút ví).', 'lx-landing'); ?>
                     </p>
                 </div>
             </div>
@@ -264,7 +264,7 @@ function lx_woo_custom_account_dashboard() {
                     'url'   => wc_get_endpoint_url('support-tickets'),
                     'icon'  => 'fa-solid fa-comments',
                     'title' => __('Hỗ trợ Ticket', 'lx-landing'),
-                    'desc'  => __('Gửi & theo dõi yêu cầu hỗ trợ', 'lx-landing'),
+                    'desc'  => __('Gửi & theo dõi yêu cầu', 'lx-landing'),
                     'class' => '',
                 );
             }
@@ -272,7 +272,7 @@ function lx_woo_custom_account_dashboard() {
             $dashboard_cards[] = array(
                 'url'   => wp_logout_url(get_permalink(get_option('woocommerce_myaccount_page_id'))),
                 'icon'  => 'fa-solid fa-right-from-bracket',
-                'title' => __('Thoát', 'lx-landing'),
+                'title' => __('Đăng xuất', 'lx-landing'),
                 'desc'  => __('Đăng xuất khỏi hệ thống', 'lx-landing'),
                 'class' => 'logout',
             );
@@ -434,6 +434,7 @@ add_filter('woocommerce_account_menu_items', function($items) {
 }, 100);
 
 add_action('woocommerce_account_change-password_endpoint', function() {
+    echo '<h2 class="lx-account-section-title">' . esc_html__('Đổi mật khẩu', 'lx-landing') . '</h2>';
     // We reuse the standard edit-account template, but CSS will hide non-password fields
     wc_get_template('myaccount/form-edit-account.php', array(
         'user' => wp_get_current_user()
@@ -502,7 +503,7 @@ add_action( 'woocommerce_edit_account_form', function() {
     $fields = WC()->checkout()->get_checkout_fields( 'billing' );
 
     echo '<div class="lx-checkout-fields-wrapper">';
-    echo '<h3 style="margin-top: 0; margin-bottom: 0px; font-size: 20px; width: 100%;">' . __( 'THÔNG TIN TÀI KHOẢN', 'lx-landing' ) . '</h3>';
+    echo '<h3 class="lx-account-section-title">' . __( 'Thông tin tài khoản', 'lx-landing' ) . '</h3>';
 
     foreach ( $fields as $key => $field ) {
         // Lấy giá trị hiện tại từ user meta

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       LX Kit Pro
  * Plugin URI:        https://github.com/longnd2000
- * Description:       Bộ công cụ hỗ trợ & mở rộng toàn diện cho WordPress & WooCommerce (Bảo mật, Quét mã độc, Quản lý Đơn hàng & Sản phẩm, Smart Plugin, Post Demo, Smart Translate, AI Tools, Menu Admin Nổi Bật). Không can thiệp giao diện UI của theme, độc lập không cần ACF Pro, tương thích Flatsome, Elementor và LX Landing.
+ * Description:       Bảo mật, bán hàng WooCommerce, dựng trang, đa ngôn ngữ và AI — tất cả trong 1 plugin độc lập, tương thích mọi theme.
  * Version:           1.0.0
  * Requires at least: 6.0
  * Requires PHP:      7.4

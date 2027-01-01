@@ -53,6 +53,7 @@ $has_translate    = lx_kit_is_module_enabled('smart_translate');
 $has_form_lead    = lx_kit_is_module_enabled('form_lead_inbox');
 $has_chatbot      = lx_kit_is_module_enabled('chatbot_conversion');
 $has_zalo_login   = lx_kit_is_module_enabled('zalo_login');
+$has_page_builder = lx_kit_is_module_enabled('page_builder');
 
 // ── 1. Settings Schema (chỉ nạp khi có module dùng trang Cài đặt chung) ──
 $modules_to_load = [];
@@ -80,6 +81,7 @@ $modules_to_load = array_merge($modules_to_load, [
     'lead-inbox.php'         => $has_form_lead,
     'cookie-consent.php'     => lx_kit_is_module_enabled('cookie_consent'),
     'zalo-login.php'         => $has_zalo_login,
+    'page-builder.php'       => $has_page_builder,
 ]);
 
 // Frontend-only developer card

@@ -12,7 +12,7 @@ defined('ABSPATH') || exit;
 
 $shop_id  = wc_get_page_id('shop');
 $shop_url = $shop_id > 0 ? apply_filters('woocommerce_return_to_shop_redirect', wc_get_page_permalink('shop')) : home_url('/shop/');
-$btn_text = apply_filters('woocommerce_replace_empty_cart_button_text', __('Khám phá cửa hàng ngay', 'lx-landing'));
+$btn_text = apply_filters('woocommerce_replace_empty_cart_button_text', __('Xem cửa hàng', 'lx-landing'));
 ?>
 
 <section class="lx_section lx_cart_section py-5">
@@ -25,11 +25,11 @@ $btn_text = apply_filters('woocommerce_replace_empty_cart_button_text', __('Khá
                     </div>
 
                     <h1 class="lx_empty_cart_title font-weight-bold mb-2">
-                        <?php echo htmlspecialchars(__('Giỏ hàng của bạn đang trống', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>
+                        <?php echo htmlspecialchars(__('Giỏ hàng trống', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>
                     </h1>
 
                     <p class="lx_empty_cart_desc text-muted mb-4">
-                        <?php echo htmlspecialchars(__('Hãy khám phá thêm các sản phẩm tuyệt vời của chúng tôi để chọn được món đồ ưng ý nhất!', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>
+                        <?php echo htmlspecialchars(__('Chưa có sản phẩm nào trong giỏ hàng của bạn.', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>
                     </p>
 
                     <?php

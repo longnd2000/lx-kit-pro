@@ -137,7 +137,7 @@ function lx_woo_render_floating_cart_dropdown() {
     ?>
     <div class="lx_floating_cart_dropdown">
         <div class="lx_woo_cart_panel_header">
-            <h4><span class="lx_cart_title_text"><?php esc_html_e('Giỏ hàng của bạn', 'lx-landing'); ?></span> (<span class="lx_cart_count_text"><?php echo $cart_count; ?></span> <?php esc_html_e('sản phẩm', 'lx-landing'); ?>)</h4>
+            <h4><span class="lx_cart_title_text"><?php esc_html_e('Giỏ hàng', 'lx-landing'); ?></span> (<span class="lx_cart_count_text"><?php echo $cart_count; ?></span>)</h4>
             <button class="lx_woo_cart_close"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="lx_woo_cart_panel_content_inner">
@@ -227,9 +227,9 @@ function lx_woo_render_floating_cart_dropdown() {
                 ?>
                 <div class="lx_mini_cart_empty">
                     <i class="fa-solid fa-bag-shopping"></i>
-                    <p><?php echo htmlspecialchars(__('Giỏ hàng của bạn đang trống.', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?></p>
+                    <p><?php echo htmlspecialchars(__('Giỏ hàng trống.', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?></p>
                     <a href="<?php echo htmlspecialchars($shop_url, ENT_QUOTES, 'UTF-8'); ?>" class="lx_btn lx_btn_primary lx_side_cart_shop_btn">
-                        <?php echo htmlspecialchars(__('Xem sản phẩm ngay', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>
+                        <?php echo htmlspecialchars(__('Xem sản phẩm', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>
                     </a>
                 </div>
             <?php endif; ?>

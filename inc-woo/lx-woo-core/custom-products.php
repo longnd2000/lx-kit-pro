@@ -20,7 +20,7 @@ function lx_product_shortcodes_render($atts) {
     $atts = shortcode_atts(['id' => ''], $atts, 'lx_products');
     if (empty($atts['id'])) return '';
 
-    $shortcodes = get_field('lx_woo_product_shortcodes', 'options');
+    $shortcodes = function_exists('get_field') ? get_field('lx_woo_product_shortcodes', 'options') : null;
     if (empty($shortcodes)) return '';
 
     $target_row = null;

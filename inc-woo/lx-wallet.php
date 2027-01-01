@@ -951,7 +951,7 @@ class LX_Wallet_Frontend {
                     </div>
 
                     <button type="submit" class="lx-wallet-submit-btn" name="lx_submit_deposit" id="lx_submit_deposit_btn">
-                        <span class="lx-submit-btn-text"><?php echo $has_vietqr ? __( 'Xác nhận tạo lệnh nạp', 'lx-landing' ) : __( 'Thanh toán ngay', 'lx-landing' ); ?></span>
+                        <span class="lx-submit-btn-text"><?php echo $has_vietqr ? __( 'Xác nhận tạo lệnh nạp', 'lx-landing' ) : __( 'Nạp tiền', 'lx-landing' ); ?></span>
                         <i class="fas fa-arrow-right lx-wallet-btn-icon"></i>
                     </button>
                 </form>
@@ -1022,7 +1022,7 @@ class LX_Wallet_Frontend {
                     </div>
                     <div class="lx-wallet-form-group">
                         <label><?php _e( 'Tên chủ thẻ', 'lx-landing' ); ?> <span class="lx-required-star">*</span></label>
-                        <input type="text" name="lx_withdraw_account_name" required placeholder="VIET HOA KHONG DAU" class="lx-withdraw-input" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()">
+                        <input type="text" name="lx_withdraw_account_name" required placeholder="Ví dụ: NGUYEN VAN A" class="lx-withdraw-input" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()">
                     </div>
                     <div class="lx-wallet-form-group">
                         <label><?php _e( 'Hình thức rút tiền', 'lx-landing' ); ?> <span class="lx-required-star">*</span></label>
@@ -1075,7 +1075,7 @@ class LX_Wallet_Frontend {
                 } else {
                     $box.hide();
                     if ($submitText.length) {
-                        $submitText.text('<?php _e( 'Thanh toán ngay', 'lx-landing' ); ?>');
+                        $submitText.text('<?php _e( 'Nạp tiền', 'lx-landing' ); ?>');
                     }
                     return;
                 }

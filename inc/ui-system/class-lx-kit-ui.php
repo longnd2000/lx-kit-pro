@@ -323,6 +323,7 @@ class LX_Kit_UI
             'lx-support-tickets',
             'lx-customers',
             'lx-staff',
+            'lx-page-builder',
         ];
         return in_array($page, $known, true);
     }
@@ -708,6 +709,7 @@ class LX_Kit_UI
             'lx-kit-cookie-consent'      => 'Cookie',
             'lx-kit-woo-google-login'    => 'Google Login',
             'lx-kit-zalo-login'          => 'Zalo Login',
+            'lx-page-builder'            => 'Page Builder',
             'smart-translate'            => 'Translate',
             'wp-headers-and-footers'     => 'Header/Footer',
             'lx-cerber'                  => 'LX Cerber',
@@ -720,7 +722,7 @@ class LX_Kit_UI
         $groups_def = [
             'system'   => ['label' => 'Hệ thống', 'slugs' => ['lx-kit-pro', 'lx-kit-pro-license', 'lx-media-cleaner', 'lx-activity-log', 'lx-kit-pro-updater']],
             'woo'      => ['label' => 'WooCommerce', 'slugs' => ['lx-kit-woo-checkout-fields', 'lx-kit-woo-flash-sale', 'lx-kit-woo-telegram', 'lx-kit-woo-global-services', 'lx-kit-woo-ai-cart', 'lx-kit-woo-extended', 'lx-kit-woo-shipping', 'lx-kit-woo-grab-express', 'lx-woo-lang-tool', 'lx-support-tickets', 'lx-customers', 'lx-staff']],
-            'growth'   => ['label' => 'Chuyển đổi & AI', 'slugs' => ['lx-kit-chatbot', 'lx-kit-floating-contacts', 'lx-kit-cookie-consent', 'lx-kit-woo-google-login', 'lx-kit-zalo-login', 'smart-translate', 'lx-kit-lead-inbox']],
+            'growth'   => ['label' => 'Chuyển đổi & AI', 'slugs' => ['lx-page-builder', 'lx-kit-chatbot', 'lx-kit-floating-contacts', 'lx-kit-cookie-consent', 'lx-kit-woo-google-login', 'lx-kit-zalo-login', 'smart-translate', 'lx-kit-lead-inbox']],
             'security' => ['label' => 'Bảo mật & Code', 'slugs' => ['wp-headers-and-footers', 'lx-cerber']],
         ];
 
@@ -755,24 +757,187 @@ class LX_Kit_UI
         if (!empty($extra)) {
             $rendered_groups['other'] = ['label' => 'Khác', 'links' => $extra];
         }
+        $search_items = [];
+        $active_group_label = '';
+        $active_page_label  = '';
+        foreach ($rendered_groups as $g_key => $grp) {
+            foreach ($grp['links'] as $lnk) {
+                $is_act = ($lnk['slug'] === $active_slug);
+                if ($is_act) {
+                    $active_group_label = $grp['label'];
+                    $active_page_label  = $lnk['label'];
+                }
+                $search_items[] = [
+                    'slug'   => $lnk['slug'],
+                    'label'  => $lnk['label'],
+                    'group'  => $grp['label'],
+                    'gkey'   => $g_key,
+                    'url'    => admin_url('admin.php?page=' . $lnk['slug']),
+                    'active' => $is_act,
+                ];
+            }
+        }
         ?>
-        <nav class="lx-ui-quicknav" aria-label="<?php echo htmlspecialchars(__('Điều hướng nhanh LX Kit Pro', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>">
-            <?php foreach ($rendered_groups as $g_key => $grp) : ?>
-                <div class="lx-ui-qn-group is-<?php echo htmlspecialchars($g_key, ENT_QUOTES, 'UTF-8'); ?>">
-                    <span class="lx-ui-qn-label"><?php echo htmlspecialchars($grp['label'], ENT_QUOTES, 'UTF-8'); ?></span>
-                    <div class="lx-ui-qn-links">
-                        <?php foreach ($grp['links'] as $lnk) :
-                            $is_act = ($lnk['slug'] === $active_slug);
-                            $href   = admin_url('admin.php?page=' . $lnk['slug']);
-                        ?>
-                            <a href="<?php echo htmlspecialchars($href, ENT_QUOTES, 'UTF-8'); ?>" class="lx-ui-qn-pill<?php echo $is_act ? ' is-active' : ''; ?>">
-                                <?php echo htmlspecialchars($lnk['label'], ENT_QUOTES, 'UTF-8'); ?>
-                            </a>
-                        <?php endforeach; ?>
+        <nav class="lx-ui-quicknav" aria-label="<?php echo htmlspecialchars(__('Điều hướng nhanh LX Kit Pro', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>" data-lx-qn>
+            <div class="lx-ui-qn-groups">
+                <?php foreach ($rendered_groups as $g_key => $grp) :
+                    $has_active = false;
+                    foreach ($grp['links'] as $chk) {
+                        if ($chk['slug'] === $active_slug) {
+                            $has_active = true;
+                            break;
+                        }
+                    }
+                    $count = count($grp['links']);
+                ?>
+                    <div class="lx-ui-qn-dd is-<?php echo htmlspecialchars($g_key, ENT_QUOTES, 'UTF-8'); ?><?php echo $has_active ? ' is-current-group' : ''; ?>" data-lx-qn-dd>
+                        <button type="button" class="lx-ui-qn-trigger" aria-expanded="false" aria-haspopup="menu">
+                            <span class="lx-ui-qn-dot" aria-hidden="true"></span>
+                            <span class="lx-ui-qn-trigger-label"><?php echo htmlspecialchars($grp['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                            <span class="lx-ui-qn-count"><?php echo (int) $count; ?></span>
+                            <span class="dashicons dashicons-arrow-down-alt2 lx-ui-qn-caret" aria-hidden="true"></span>
+                        </button>
+                        <div class="lx-ui-qn-menu" role="menu" hidden>
+                            <div class="lx-ui-qn-menu-head">
+                                <span><?php echo htmlspecialchars($grp['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                <span><?php echo (int) $count; ?> <?php echo htmlspecialchars(__('chức năng', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?></span>
+                            </div>
+                            <div class="lx-ui-qn-menu-list">
+                                <?php foreach ($grp['links'] as $lnk) :
+                                    $is_act = ($lnk['slug'] === $active_slug);
+                                    $href   = admin_url('admin.php?page=' . $lnk['slug']);
+                                ?>
+                                    <a href="<?php echo htmlspecialchars($href, ENT_QUOTES, 'UTF-8'); ?>" role="menuitem" class="lx-ui-qn-item<?php echo $is_act ? ' is-active' : ''; ?>">
+                                        <span><?php echo htmlspecialchars($lnk['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                        <?php if ($is_act) : ?>
+                                            <span class="lx-ui-qn-here"><?php echo htmlspecialchars(__('Đang mở', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?></span>
+                                        <?php endif; ?>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
                     </div>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="lx-ui-qn-right">
+                <?php if ($active_page_label !== '') : ?>
+                    <span class="lx-ui-qn-current" title="<?php echo htmlspecialchars($active_group_label . ' › ' . $active_page_label, ENT_QUOTES, 'UTF-8'); ?>">
+                        <span class="lx-ui-qn-current-k"><?php echo htmlspecialchars(__('Đang xem:', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?></span>
+                        <strong><?php echo htmlspecialchars($active_page_label, ENT_QUOTES, 'UTF-8'); ?></strong>
+                    </span>
+                <?php endif; ?>
+                <div class="lx-ui-qn-search-wrap" data-lx-qn-search-wrap>
+                    <span class="dashicons dashicons-search lx-ui-qn-search-icon" aria-hidden="true"></span>
+                    <input type="search" class="lx-ui-qn-search" placeholder="<?php echo htmlspecialchars(__('Tìm chức năng...', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>" aria-label="<?php echo htmlspecialchars(__('Tìm chức năng LX Kit Pro', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>" autocomplete="off" data-lx-qn-search />
+                    <div class="lx-ui-qn-results" role="listbox" hidden data-lx-qn-results></div>
                 </div>
-            <?php endforeach; ?>
+            </div>
         </nav>
+        <script>
+        (function () {
+            if (window.__lxUiQnBound) return;
+            window.__lxUiQnBound = true;
+            var items = <?php echo wp_json_encode($search_items); ?>;
+
+            function closeAllMenus(except) {
+                var openDds = document.querySelectorAll('.lx-ui-qn-dd.is-open');
+                for (var i = 0; i < openDds.length; i++) {
+                    if (openDds[i] === except) continue;
+                    openDds[i].classList.remove('is-open');
+                    var btn = openDds[i].querySelector('.lx-ui-qn-trigger');
+                    var menu = openDds[i].querySelector('.lx-ui-qn-menu');
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                    if (menu) menu.setAttribute('hidden', '');
+                }
+            }
+
+            function closeAllSearch() {
+                var boxes = document.querySelectorAll('[data-lx-qn-results]');
+                for (var i = 0; i < boxes.length; i++) {
+                    boxes[i].setAttribute('hidden', '');
+                }
+            }
+
+            function esc(str) {
+                return String(str || '').replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            function normalize(str) {
+                var s = String(str || '').toLowerCase();
+                if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                return s.replace(/đ/g, 'd');
+            }
+
+            document.addEventListener('click', function (e) {
+                var trigger = e.target.closest ? e.target.closest('.lx-ui-qn-trigger') : null;
+                if (trigger) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var dd = trigger.closest('.lx-ui-qn-dd');
+                    var menu = dd ? dd.querySelector('.lx-ui-qn-menu') : null;
+                    if (!dd || !menu) return;
+                    var willOpen = !dd.classList.contains('is-open');
+                    closeAllMenus(dd);
+                    closeAllSearch();
+                    dd.classList.toggle('is-open', willOpen);
+                    trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                    if (willOpen) menu.removeAttribute('hidden');
+                    else menu.setAttribute('hidden', '');
+                    return;
+                }
+                if (!e.target.closest || !e.target.closest('.lx-ui-qn-dd')) {
+                    closeAllMenus(null);
+                }
+                if (!e.target.closest || !e.target.closest('[data-lx-qn-search-wrap]')) {
+                    closeAllSearch();
+                }
+            });
+
+            document.addEventListener('input', function (e) {
+                if (!e.target || !e.target.hasAttribute || !e.target.hasAttribute('data-lx-qn-search')) return;
+                var wrap = e.target.closest('[data-lx-qn-search-wrap]');
+                var box = wrap ? wrap.querySelector('[data-lx-qn-results]') : null;
+                if (!box) return;
+                closeAllMenus(null);
+                var q = normalize(e.target.value.trim());
+                var matched = items.filter(function (it) {
+                    if (!q) return true;
+                    return normalize(it.label).indexOf(q) !== -1 || normalize(it.group).indexOf(q) !== -1 || normalize(it.slug).indexOf(q) !== -1;
+                }).slice(0, 12);
+
+                if (!matched.length) {
+                    box.innerHTML = '<div class="lx-ui-qn-empty">Không tìm thấy chức năng phù hợp.</div>';
+                } else {
+                    var html = '';
+                    for (var i = 0; i < matched.length; i++) {
+                        var it = matched[i];
+                        html += '<a href="' + esc(it.url) + '" role="option" class="lx-ui-qn-res-item' + (it.active ? ' is-active' : '') + '">'
+                            + '<span class="lx-ui-qn-res-name">' + esc(it.label) + '</span>'
+                            + '<span class="lx-ui-qn-res-grp is-' + esc(it.gkey) + '">' + esc(it.group) + '</span>'
+                            + '</a>';
+                    }
+                    box.innerHTML = html;
+                }
+                box.removeAttribute('hidden');
+            });
+
+            document.addEventListener('focusin', function (e) {
+                if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-lx-qn-search')) {
+                    e.target.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    closeAllMenus(null);
+                    closeAllSearch();
+                }
+            });
+        })();
+        </script>
         <?php
     }
 
@@ -847,6 +1012,13 @@ class LX_Kit_UI
             var bodyContent = document.getElementById('wpbody-content');
             var wrap = bodyContent ? bodyContent.querySelector(':scope > .wrap, :scope > div[class*="-wrap"]') : null;
             var target = wrap || bodyContent;
+
+            if (wrap && wrap.querySelector(':scope > .lx-ui-shell-head')) {
+                if (holder && holder.parentNode) {
+                    holder.parentNode.removeChild(holder);
+                }
+                return;
+            }
 
             if (shell && target) {
                 // Nếu trang có sẵn H1 gốc của WP và nút .page-title-action thì chuyển nút lên topbar rồi ẩn H1 cũ (tránh lặp 2 tiêu đề)

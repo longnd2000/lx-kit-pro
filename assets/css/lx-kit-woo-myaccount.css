@@ -34,11 +34,11 @@
 }
 
 .lx-order-actions-wrapper .button.view {
-  background-color: #1e293b !important;
+  background-color: var(--jp-primary, var(--primary, #1d3f78)) !important;
 }
 
 .lx-order-actions-wrapper .button.order-again {
-  background-color: var(--primary, #2563eb) !important;
+  background-color: var(--jp-primary, var(--primary, #1d3f78)) !important;
   width: 36px !important;
   min-width: 36px !important;
   padding: 0 !important;
@@ -47,15 +47,15 @@
 }
 
 .lx-order-actions-wrapper .button.pay {
-  background-color: #16a34a !important;
+  background-color: var(--jp-ok, #008a36) !important;
 }
 
 .lx-order-actions-wrapper .button.cancel {
-  background-color: #64748b !important;
+  background-color: var(--jp-muted, #64748b) !important;
 }
 
 .lx-order-actions-wrapper .button.review {
-  background-color: #0b3c2a !important;
+  background-color: var(--jp-primary, var(--primary, #1d3f78)) !important;
   width: 36px !important;
   min-width: 36px !important;
   padding: 0 !important;
@@ -154,10 +154,10 @@ p.order-again .lx-btn-order-again {
 
 .lx-order-reviews-modal-data .lx-modal-header h4 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #1f2937;
-  text-transform: uppercase;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--jp-ink, #0f172a);
+  text-transform: none;
 }
 
 .lx-order-reviews-modal-data .lx-modal-close-btn {
@@ -235,15 +235,15 @@ p.order-again .lx-btn-order-again {
   padding: 8px 16px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  border-radius: 8px !important;
-  background-color: #002e1b !important;
+  border-radius: var(--jp-radius-sm, 6px) !important;
+  background-color: var(--jp-primary, var(--primary, #1d3f78)) !important;
   color: #ffffff !important;
   text-decoration: none !important;
   border: none !important;
   display: inline-flex !important;
   align-items: center !important;
   white-space: nowrap !important;
-  box-shadow: 0 4px 8px rgba(0, 46, 27, 0.2) !important;
+  box-shadow: none !important;
   transition: opacity 0.2s ease !important;
   margin: 0 !important;
 }

@@ -1,0 +1,369 @@
+/**
+ * LX Page Builder — Unified Design System Tokens (Synced with WooCommerce UI)
+ *
+ * Kiến trúc 3 tầng chuẩn Design System — đồng bộ 100% với hệ màu Woo Admin
+ * (`--lx-jp-*` trong `admin-orders.css`, `admin-products.css`, `admin-store-dashboard.css`)
+ * và Woo Frontend (`--primary: #1d3f78`, `--info: #0284c7`, `Be Vietnam Pro` trong `lx-woo-ui.css`).
+ *
+ *   1. Primitive Tokens (--lx-pb-ref-*): bảng màu & thang đo gốc.
+ *   2. Semantic Tokens  (--lx-pb-*):     tự động kế thừa --lx-jp-* / --primary nếu có,
+ *                                        fallback về đúng giá trị Woo của dự án.
+ *   3. Component CSS    (frontend/admin): chỉ tiêu thụ var(--lx-pb-*), zero hardcoded hex.
+ */
+
+.lx-pb-root,
+.lx-pb-dash-wrap,
+.lx-pb-dash-modal,
+.lx-pb-studio,
+.lx-pb-wp-ui {
+    /* ── Tier 1: Primitive Reference Palette (Aligned with LX Woo) ──────── */
+    --lx-pb-ref-white: #ffffff;
+    --lx-pb-ref-black: #000000;
+
+    /* Neutral / Slate Scale (--lx-jp-bg / grid / border / text) */
+    --lx-pb-ref-gray-25:  #fafbfc;
+    --lx-pb-ref-gray-50:  #f8fafc;
+    --lx-pb-ref-gray-100: #f1f5f9;
+    --lx-pb-ref-gray-150: #edf1f6;
+    --lx-pb-ref-gray-200: #e2e8f0;
+    --lx-pb-ref-gray-300: #cbd5e1;
+    --lx-pb-ref-gray-400: #94a3b8;
+    --lx-pb-ref-gray-500: #64748b;
+    --lx-pb-ref-gray-600: #475569;
+    --lx-pb-ref-gray-700: #334155;
+    --lx-pb-ref-gray-800: #1e293b;
+    --lx-pb-ref-gray-900: #0f172a;
+
+    /* LX Admin Navy Scale (--lx-jp-navy) */
+    --lx-pb-ref-navy-50:  #e8f1fb;
+    --lx-pb-ref-navy-100: #d5e4f5;
+    --lx-pb-ref-navy-200: #b3cce9;
+    --lx-pb-ref-navy-500: #19427c;
+    --lx-pb-ref-navy-600: #0f2d59;
+    --lx-pb-ref-navy-900: #0c2244;
+
+    /* LX Woo Frontend Primary Scale (--primary) */
+    --lx-pb-ref-woo-navy:      #1d3f78;
+    --lx-pb-ref-woo-navy-dark: #152f5b;
+    --lx-pb-ref-woo-navy-soft: #eef3fa;
+    --lx-pb-ref-woo-navy-bdr:  #c6d6ec;
+
+    /* Info Blue / Cyan Scale (--lx-jp-blue / Woo --info) */
+    --lx-pb-ref-blue-50:  #eff6ff;
+    --lx-pb-ref-blue-200: #9ec5ed;
+    --lx-pb-ref-blue-600: #0066cc;
+    --lx-pb-ref-cyan-600: #0284c7;
+
+    /* Success Green Scale (--lx-jp-green) */
+    --lx-pb-ref-green-50:  #e6f6ec;
+    --lx-pb-ref-green-200: #9bd7b2;
+    --lx-pb-ref-green-300: #6ee7b7;
+    --lx-pb-ref-green-600: #008a36;
+    --lx-pb-ref-green-700: #006f2b;
+
+    /* Warning Amber Scale (--lx-jp-orange / Woo Star #ffb600) */
+    --lx-pb-ref-amber-50:  #fffbeb;
+    --lx-pb-ref-amber-200: #fcd34d;
+    --lx-pb-ref-amber-500: #ffb600;
+    --lx-pb-ref-amber-700: #b45309;
+    --lx-pb-ref-amber-800: #92400e;
+
+    /* Danger Red Scale (--lx-jp-red) */
+    --lx-pb-ref-red-50:  #fef2f2;
+    --lx-pb-ref-red-100: #fee2e2;
+    --lx-pb-ref-red-200: #fca5a5;
+    --lx-pb-ref-red-600: #d9001b;
+    --lx-pb-ref-red-700: #b80016;
+    --lx-pb-ref-red-800: #991b1b;
+
+    /* Gold Highlight (--lx-jp-gold) */
+    --lx-pb-ref-gold: #ffcf33;
+
+    /* Alpha Overlays */
+    --lx-pb-ref-white-10: rgba(255, 255, 255, 0.1);
+    --lx-pb-ref-white-14: rgba(255, 255, 255, 0.14);
+    --lx-pb-ref-white-22: rgba(255, 255, 255, 0.22);
+    --lx-pb-ref-white-28: rgba(255, 255, 255, 0.28);
+    --lx-pb-ref-white-38: rgba(255, 255, 255, 0.38);
+    --lx-pb-ref-white-74: rgba(255, 255, 255, 0.74);
+    --lx-pb-ref-white-80: rgba(255, 255, 255, 0.8);
+    --lx-pb-ref-white-88: rgba(255, 255, 255, 0.88);
+    --lx-pb-ref-white-96: rgba(248, 250, 252, 0.96);
+
+    /* ── Tier 2: Semantic Tokens (Kế thừa trực tiếp từ Woo Admin) ──────── */
+
+    /* Brand & Accent */
+    --lx-pb-primary:        var(--lx-jp-navy, var(--lx-pb-ref-navy-600));
+    --lx-pb-primary-hover:  var(--lx-jp-navy-hover, var(--lx-pb-ref-navy-500));
+    --lx-pb-primary-dark:   var(--lx-pb-ref-navy-900);
+    --lx-pb-primary-soft:   var(--lx-jp-navy-soft, var(--lx-pb-ref-navy-50));
+    --lx-pb-primary-tint:   var(--lx-pb-ref-navy-100);
+    --lx-pb-primary-border: var(--lx-pb-ref-navy-200);
+    --lx-pb-on-primary:     var(--lx-pb-ref-white);
+
+    --lx-pb-accent:         var(--lx-jp-blue, var(--lx-pb-ref-blue-600));
+    --lx-pb-accent-hover:   var(--lx-pb-ref-navy-500);
+    --lx-pb-on-accent:      var(--lx-pb-ref-white);
+
+    /* Derived Dynamic Tints (Tự đồng bộ khi đổi --lx-pb-primary) */
+    --lx-pb-primary-soft-dyn:   var(--lx-pb-primary-soft);
+    --lx-pb-primary-border-dyn: var(--lx-pb-primary-border);
+    --lx-pb-primary-hover-dyn:  var(--lx-pb-primary-hover);
+    --lx-pb-focus-ring:         rgba(15, 45, 89, 0.14);
+
+    /* Surfaces */
+    --lx-pb-bg:              var(--lx-jp-surface, var(--lx-pb-ref-white));
+    --lx-pb-surface:         var(--lx-jp-surface-sub, var(--lx-pb-ref-gray-50));
+    --lx-pb-surface-alt:     var(--lx-pb-ref-gray-25);
+    --lx-pb-surface-muted:   var(--lx-pb-ref-gray-100);
+    --lx-pb-surface-canvas:  var(--lx-jp-bg, var(--lx-pb-ref-gray-150));
+    --lx-pb-surface-dark:    var(--lx-pb-ref-gray-900);
+    --lx-pb-surface-code:    var(--lx-pb-ref-gray-900);
+    --lx-pb-surface-overlay: var(--lx-pb-ref-white-96);
+    --lx-pb-backdrop:        rgba(15, 23, 42, 0.36);
+
+    /* Ink / Text */
+    --lx-pb-text:              var(--lx-jp-text, var(--lx-pb-ref-gray-900));
+    --lx-pb-text-secondary:    var(--lx-jp-text-sub, var(--lx-pb-ref-gray-700));
+    --lx-pb-text-muted:        var(--lx-jp-text-muted, var(--lx-pb-ref-gray-600));
+    --lx-pb-text-subtle:       var(--lx-pb-ref-gray-500);
+    --lx-pb-text-inverse:      var(--lx-pb-ref-white);
+    --lx-pb-text-inverse-soft: var(--lx-pb-ref-gray-300);
+    --lx-pb-text-inverse-mute: var(--lx-pb-ref-white-80);
+
+    /* Borders & Dividers */
+    --lx-pb-border:            var(--lx-jp-grid, var(--lx-pb-ref-gray-200));
+    --lx-pb-border-subtle:     var(--lx-pb-ref-gray-100);
+    --lx-pb-border-strong:     var(--lx-jp-border, var(--lx-pb-ref-gray-300));
+    --lx-pb-border-hover:      var(--lx-jp-border-strong, var(--lx-pb-ref-gray-400));
+    --lx-pb-border-dashed:     var(--lx-pb-ref-gray-300);
+    --lx-pb-border-inverse:    var(--lx-pb-ref-white-22);
+    --lx-pb-border-inverse-hi: var(--lx-pb-ref-white-38);
+
+    /* Semantic Status Colors (Aligned with --lx-jp-green / orange / red / blue) */
+    --lx-pb-success:         var(--lx-jp-green, var(--lx-pb-ref-green-600));
+    --lx-pb-success-hover:   var(--lx-pb-ref-green-700);
+    --lx-pb-success-bg:      var(--lx-jp-green-bg, var(--lx-pb-ref-green-50));
+    --lx-pb-success-border:  var(--lx-jp-green-border, var(--lx-pb-ref-green-200));
+    --lx-pb-success-on-dark: var(--lx-pb-ref-green-300);
+
+    --lx-pb-warning:        var(--lx-jp-orange, var(--lx-pb-ref-amber-700));
+    --lx-pb-warning-fg:     var(--lx-pb-ref-amber-800);
+    --lx-pb-warning-bg:     var(--lx-jp-orange-bg, var(--lx-pb-ref-amber-50));
+    --lx-pb-warning-border: var(--lx-jp-orange-border, var(--lx-pb-ref-amber-200));
+    --lx-pb-rating:         var(--lx-pb-ref-amber-500);
+
+    --lx-pb-danger:          var(--lx-jp-red, var(--lx-pb-ref-red-600));
+    --lx-pb-danger-fg:       var(--lx-pb-ref-red-700);
+    --lx-pb-danger-dark:     var(--lx-pb-ref-red-800);
+    --lx-pb-danger-bg:       var(--lx-jp-red-bg, var(--lx-pb-ref-red-50));
+    --lx-pb-danger-bg-hover: var(--lx-pb-ref-red-100);
+    --lx-pb-danger-border:   var(--lx-jp-red-border, var(--lx-pb-ref-red-200));
+
+    --lx-pb-info:        var(--lx-jp-blue, var(--lx-pb-ref-blue-600));
+    --lx-pb-info-bg:     var(--lx-jp-blue-bg, var(--lx-pb-ref-blue-50));
+    --lx-pb-info-border: var(--lx-jp-blue-border, var(--lx-pb-ref-blue-200));
+
+    /* Typography (Matches LX Kit Pro unified admin font stack) */
+    --lx-pb-font-sans:    "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", "Hiragino Sans", sans-serif;
+    --lx-pb-font-heading: var(--lx-pb-font-sans);
+    --lx-pb-font-mono:    ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+    --lx-pb-heading-fw:   700;
+    --lx-pb-base-fs:      16px;
+
+    --lx-pb-fs-2xs:  10px;
+    --lx-pb-fs-xs:   11px;
+    --lx-pb-fs-sm:   12px;
+    --lx-pb-fs-md:   13px;
+    --lx-pb-fs-base: 14.5px;
+    --lx-pb-fs-lg:   15.5px;
+    --lx-pb-fs-xl:   18px;
+    --lx-pb-fs-2xl:  20px;
+    --lx-pb-fs-3xl:  28px;
+
+    --lx-pb-fw-regular:  400;
+    --lx-pb-fw-medium:   500;
+    --lx-pb-fw-semibold: 600;
+    --lx-pb-fw-bold:     700;
+
+    --lx-pb-lh-none:    1;
+    --lx-pb-lh-tight:   1.2;
+    --lx-pb-lh-snug:    1.35;
+    --lx-pb-lh-normal:  1.55;
+    --lx-pb-lh-relaxed: 1.7;
+
+    /* Spacing Scale (4px grid) */
+    --lx-pb-space-1:  4px;
+    --lx-pb-space-2:  8px;
+    --lx-pb-space-3:  12px;
+    --lx-pb-space-4:  16px;
+    --lx-pb-space-5:  20px;
+    --lx-pb-space-6:  24px;
+    --lx-pb-space-8:  32px;
+    --lx-pb-space-10: 40px;
+    --lx-pb-space-12: 48px;
+    --lx-pb-space-14: 56px;
+
+    /* Section Vertical Padding Scale */
+    --lx-pb-sec-none: 0px;
+    --lx-pb-sec-sm:   32px;
+    --lx-pb-sec-md:   56px;
+    --lx-pb-sec-lg:   80px;
+    --lx-pb-sec-xl:   104px;
+
+    /* Layout Tokens */
+    --lx-pb-max-w:        1200px;
+    --lx-pb-max-w-narrow: 800px;
+    --lx-pb-max-w-head:   680px;
+    --lx-pb-max-w-cta:    620px;
+    --lx-pb-topbar-h:     50px;
+    --lx-pb-meta-h:       32px;
+    --lx-pb-sidebar-w:    380px;
+
+    /* Radii (Matches Woo Admin 6px panels / 5px controls & Woo Frontend 8px btn / 12px card) */
+    --lx-pb-radius:      8px;
+    --lx-pb-radius-btn:  8px;
+    --lx-pb-radius-card: 12px;
+    --lx-pb-radius-xs:   4px;
+    --lx-pb-radius-sm:   5px;
+    --lx-pb-radius-md:   6px;
+    --lx-pb-radius-lg:   8px;
+    --lx-pb-radius-full: 999px;
+
+    /* Elevation */
+    --lx-pb-shadow-none:       none;
+    --lx-pb-shadow-card:       0 2px 8px rgba(15, 23, 42, 0.04);
+    --lx-pb-shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.06);
+    --lx-pb-shadow-sm:         0 2px 8px rgba(15, 45, 89, 0.08);
+    --lx-pb-shadow-md:         0 12px 28px rgba(15, 23, 42, 0.12);
+    --lx-pb-shadow-lg:         0 20px 50px rgba(15, 23, 42, 0.16);
+
+    /* Motion */
+    --lx-pb-ease:     ease;
+    --lx-pb-dur-fast: 0.14s;
+    --lx-pb-dur-base: 0.2s;
+
+    /* Z-Index Layers */
+    --lx-pb-z-selected:   5;
+    --lx-pb-z-loader:     10;
+    --lx-pb-z-chrome:     20;
+    --lx-pb-z-topbar:     20;
+    --lx-pb-z-dropdown:   50;
+    --lx-pb-z-studio:     99990;
+    --lx-pb-z-modal-dash: 100100;
+    --lx-pb-z-modal:      100200;
+    --lx-pb-z-toast:      100300;
+}
+
+/* ── Frontend Override: Tự ăn khớp 100% với WooCommerce Frontend (`lx-woo-ui.css`) ── */
+.lx-pb-root {
+    --lx-pb-primary:        var(--primary, var(--lx-pb-ref-woo-navy));
+    --lx-pb-primary-hover:  var(--lx-pb-ref-woo-navy-dark);
+    --lx-pb-primary-soft:   var(--lx-pb-ref-woo-navy-soft);
+    --lx-pb-primary-border: var(--lx-pb-ref-woo-navy-bdr);
+    --lx-pb-accent:         var(--info, var(--lx-pb-ref-cyan-600));
+    --lx-pb-surface:        var(--lx-pb-ref-gray-50);
+    --lx-pb-border:         var(--lx-pb-ref-gray-200);
+    --lx-pb-border-strong:  var(--lx-pb-ref-gray-300);
+    --lx-pb-text:           var(--heading-color, var(--lx-pb-ref-gray-900));
+    --lx-pb-text-body:      var(--content, var(--lx-pb-ref-gray-800));
+    --lx-pb-text-muted:     var(--lx-pb-ref-gray-500);
+    --lx-pb-font-sans:      var(--lx-primary-font, "Be Vietnam Pro", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    --lx-pb-font-heading:   var(--lx-pb-font-sans);
+    --lx-pb-radius-btn:     var(--radius-btn, 8px);
+    --lx-pb-radius-card:    var(--radius-card, 12px);
+    --lx-pb-radius:         var(--radius-btn, 8px);
+}
+
+/* Tự động tính sắc độ phụ từ --lx-pb-primary trên trình duyệt hiện đại */
+@supports (color: color-mix(in srgb, red 10%, white)) {
+    .lx-pb-root,
+    .lx-pb-dash-wrap,
+    .lx-pb-dash-modal,
+    .lx-pb-studio,
+    .lx-pb-wp-ui {
+        --lx-pb-primary-soft-dyn:   color-mix(in srgb, var(--lx-pb-primary) 7%, var(--lx-pb-ref-white));
+        --lx-pb-primary-border-dyn: color-mix(in srgb, var(--lx-pb-primary) 22%, var(--lx-pb-ref-white));
+        --lx-pb-primary-hover-dyn:  color-mix(in srgb, var(--lx-pb-primary) 88%, var(--lx-pb-ref-black));
+        --lx-pb-focus-ring:         color-mix(in srgb, var(--lx-pb-primary) 14%, transparent);
+    }
+}
+
+/* ── Shared WordPress List & Metabox Utilities (zero inline hex in PHP) ── */
+.lx-pb-wp-action-link {
+    color: var(--lx-pb-primary) !important;
+    font-weight: 600 !important;
+}
+
+.lx-pb-wp-muted {
+    color: var(--lx-pb-text-subtle);
+}
+
+.lx-pb-wp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: var(--lx-pb-radius-xs);
+    font-size: var(--lx-pb-fs-xs);
+    font-weight: 600;
+    border: 1px solid var(--lx-pb-info-border);
+    background: var(--lx-pb-info-bg);
+    color: var(--lx-pb-primary);
+}
+
+.lx-pb-wp-badge--draft {
+    background: var(--lx-pb-warning-bg);
+    color: var(--lx-pb-warning-fg);
+    border-color: var(--lx-pb-warning-border);
+}
+
+.lx-pb-wp-metabox {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lx-pb-wp-metabox-btn {
+    text-align: center !important;
+    background: var(--lx-pb-primary) !important;
+    border-color: var(--lx-pb-primary) !important;
+    color: var(--lx-pb-on-primary) !important;
+}
+
+.lx-pb-wp-metabox-btn:hover {
+    background: var(--lx-pb-primary-hover) !important;
+    border-color: var(--lx-pb-primary-hover) !important;
+}
+
+.lx-pb-wp-note {
+    padding: 7px 9px;
+    border-radius: var(--lx-pb-radius-xs);
+    font-size: 12px;
+    line-height: 1.45;
+    background: var(--lx-pb-surface);
+    color: var(--lx-pb-text-secondary);
+    border: 1px solid var(--lx-pb-border);
+}
+
+.lx-pb-wp-note--warning {
+    background: var(--lx-pb-warning-bg);
+    color: var(--lx-pb-warning-fg);
+    border-color: var(--lx-pb-warning-border);
+}
+
+.lx-pb-wp-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--lx-pb-text);
+}
+
+.lx-pb-wp-select-label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--lx-pb-text-secondary);
+}

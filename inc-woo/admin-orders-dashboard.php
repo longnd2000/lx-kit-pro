@@ -102,23 +102,23 @@ class LX_Admin_Orders_Dashboard
     }
 
     /**
-     * Check whether Smart Order statistics & report bar is enabled.
+     * Check whether Smart Order statistics & report bar is enabled (follows master Smart Order toggle).
      *
      * @return bool
      */
     private function is_stats_enabled()
     {
-        return filter_var(get_option('options_lx_woo_smart_order_stats_enable', 1), FILTER_VALIDATE_BOOLEAN);
+        return filter_var(get_option('options_lx_woo_smart_order_enable', 1), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
-     * Check whether Smart Order live polling is enabled.
+     * Check whether Smart Order live polling is enabled (follows master Smart Order toggle).
      *
      * @return bool
      */
     private function is_live_enabled()
     {
-        return filter_var(get_option('options_lx_woo_smart_order_live_enable', 1), FILTER_VALIDATE_BOOLEAN);
+        return filter_var(get_option('options_lx_woo_smart_order_enable', 1), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**

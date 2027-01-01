@@ -584,11 +584,11 @@ function lx_render_affiliate_dashboard() {
         <div class="lx_aff_hero_card">
             <div class="lx_aff_hero_info">
                 <div class="lx_aff_hero_label"><?php _e('Số dư hoa hồng khả dụng', 'lx-landing'); ?></div>
-                <div class="lx_aff_hero_amount"><?php echo number_format($balance, 0, ',', '.'); ?> ₫</div>
+                <div class="lx_aff_hero_amount"><?php echo number_format($balance, 0, ',', '.'); ?> VNĐ</div>
                 <div class="lx_aff_hero_meta">
                     <span><?php echo __('Hoa hồng:', 'lx-landing') . ' <strong>' . htmlspecialchars((string) $commission_rate, ENT_QUOTES, 'UTF-8') . '%</strong>'; ?></span>
                     <span class="lx_aff_meta_sep">&middot;</span>
-                    <span><?php echo __('Đã rút về ví:', 'lx-landing') . ' <strong>' . number_format($withdrawn, 0, ',', '.') . ' ₫</strong>'; ?></span>
+                    <span><?php echo __('Đã rút về ví:', 'lx-landing') . ' <strong>' . number_format($withdrawn, 0, ',', '.') . ' VNĐ</strong>'; ?></span>
                 </div>
             </div>
             <div class="lx_aff_hero_action">
@@ -613,60 +613,60 @@ function lx_render_affiliate_dashboard() {
         <div class="lx_aff_stats_grid">
             <div class="lx_aff_stat_card">
                 <div class="lx_aff_stat_info">
-                    <span class="lx_aff_stat_label"><?php _e('Doanh Số Giới Thiệu', 'lx-landing'); ?></span>
-                    <span class="lx_aff_stat_value"><?php echo number_format($total_sales, 0, ',', '.'); ?> ₫</span>
+                    <span class="lx_aff_stat_label"><?php _e('Doanh số giới thiệu', 'lx-landing'); ?></span>
+                    <span class="lx_aff_stat_value"><?php echo number_format($total_sales, 0, ',', '.'); ?> VNĐ</span>
                 </div>
-                <div class="lx_aff_stat_icon bg-teal">
+                <div class="lx_aff_stat_icon">
                     <i class="fa-solid fa-chart-line"></i>
                 </div>
             </div>
 
             <div class="lx_aff_stat_card">
                 <div class="lx_aff_stat_info">
-                    <span class="lx_aff_stat_label"><?php _e('Đơn Thành Công', 'lx-landing'); ?></span>
+                    <span class="lx_aff_stat_label"><?php _e('Đơn thành công', 'lx-landing'); ?></span>
                     <span class="lx_aff_stat_value"><?php echo intval($successful_orders); ?></span>
                 </div>
-                <div class="lx_aff_stat_icon bg-orange">
+                <div class="lx_aff_stat_icon">
                     <i class="fa-solid fa-circle-check"></i>
                 </div>
             </div>
 
             <div class="lx_aff_stat_card">
                 <div class="lx_aff_stat_info">
-                    <span class="lx_aff_stat_label"><?php _e('Đã Giới Thiệu', 'lx-landing'); ?></span>
+                    <span class="lx_aff_stat_label"><?php _e('Đã giới thiệu', 'lx-landing'); ?></span>
                     <span class="lx_aff_stat_value"><?php echo intval($referred); ?></span>
                 </div>
-                <div class="lx_aff_stat_icon bg-emerald">
+                <div class="lx_aff_stat_icon">
                     <i class="fa-solid fa-users"></i>
                 </div>
             </div>
 
             <div class="lx_aff_stat_card">
                 <div class="lx_aff_stat_info">
-                    <span class="lx_aff_stat_label"><?php _e('Lượt Clicks', 'lx-landing'); ?></span>
+                    <span class="lx_aff_stat_label"><?php _e('Lượt nhấp', 'lx-landing'); ?></span>
                     <span class="lx_aff_stat_value"><?php echo intval($clicks); ?></span>
                 </div>
-                <div class="lx_aff_stat_icon bg-cyan">
+                <div class="lx_aff_stat_icon">
                     <i class="fa-solid fa-hand-pointer"></i>
                 </div>
             </div>
 
             <div class="lx_aff_stat_card">
                 <div class="lx_aff_stat_info">
-                    <span class="lx_aff_stat_label"><?php _e('Sản Phẩm Đã Mua', 'lx-landing'); ?></span>
+                    <span class="lx_aff_stat_label"><?php _e('Sản phẩm đã mua', 'lx-landing'); ?></span>
                     <span class="lx_aff_stat_value"><?php echo intval($items); ?></span>
                 </div>
-                <div class="lx_aff_stat_icon bg-violet">
+                <div class="lx_aff_stat_icon">
                     <i class="fa-solid fa-box-open"></i>
                 </div>
             </div>
 
             <div class="lx_aff_stat_card">
                 <div class="lx_aff_stat_info">
-                    <span class="lx_aff_stat_label"><?php _e('Đã Rút Về Ví', 'lx-landing'); ?></span>
-                    <span class="lx_aff_stat_value"><?php echo number_format($withdrawn, 0, ',', '.'); ?> ₫</span>
+                    <span class="lx_aff_stat_label"><?php _e('Đã rút về ví', 'lx-landing'); ?></span>
+                    <span class="lx_aff_stat_value"><?php echo number_format($withdrawn, 0, ',', '.'); ?> VNĐ</span>
                 </div>
-                <div class="lx_aff_stat_icon bg-blue">
+                <div class="lx_aff_stat_icon">
                     <i class="fa-solid fa-wallet"></i>
                 </div>
             </div>
@@ -679,8 +679,8 @@ function lx_render_affiliate_dashboard() {
                     <i class="fa-solid fa-share-nodes"></i>
                 </div>
                 <div class="lx_aff_share_title_box">
-                    <h3><?php _e('Liên Kết Giới Thiệu', 'lx-landing'); ?></h3>
-                    <p><?php _e('Chia sẻ liên kết để nhận hoa hồng tự động từ đơn hàng thành công', 'lx-landing'); ?></p>
+                    <h3><?php _e('Liên kết giới thiệu', 'lx-landing'); ?></h3>
+                    <p><?php _e('Chia sẻ để nhận hoa hồng khi đơn hàng hoàn thành.', 'lx-landing'); ?></p>
                 </div>
             </div>
 
@@ -701,7 +701,7 @@ function lx_render_affiliate_dashboard() {
                     <input type="text" id="lx_ref_link_input" value="<?php echo htmlspecialchars($ref_link, ENT_QUOTES, 'UTF-8'); ?>" readonly />
                     <button type="button" class="button button-copy js-lx-copy-aff" id="lx_copy_ref_btn" data-copy-target="#lx_ref_link_input">
                         <i class="fa-solid fa-copy"></i>
-                        <span><?php _e('Sao Chép', 'lx-landing'); ?></span>
+                        <span><?php _e('Sao chép', 'lx-landing'); ?></span>
                     </button>
                 </div>
             </div>
@@ -712,7 +712,7 @@ function lx_render_affiliate_dashboard() {
                     <input type="text" id="lx_ref_code_input" value="<?php echo htmlspecialchars($ref_code, ENT_QUOTES, 'UTF-8'); ?>" readonly />
                     <button type="button" class="button button-copy js-lx-copy-aff" id="lx_copy_ref_code_btn" data-copy-target="#lx_ref_code_input">
                         <i class="fa-solid fa-copy"></i>
-                        <span><?php _e('Sao Chép', 'lx-landing'); ?></span>
+                        <span><?php _e('Sao chép', 'lx-landing'); ?></span>
                     </button>
                 </div>
             </div>
@@ -725,8 +725,8 @@ function lx_render_affiliate_dashboard() {
                     <i class="fa-solid fa-clock-rotate-left"></i>
                 </div>
                 <div>
-                    <h3><?php _e('Lịch Sử Affiliate', 'lx-landing'); ?></h3>
-                    <p><?php _e('Theo dõi hoa hồng phát sinh và lịch sử rút về ví thanh toán', 'lx-landing'); ?></p>
+                    <h3><?php _e('Lịch sử giới thiệu', 'lx-landing'); ?></h3>
+                    <p><?php _e('Hoa hồng phát sinh và lịch sử rút về ví.', 'lx-landing'); ?></p>
                 </div>
             </div>
 
@@ -769,7 +769,7 @@ function lx_render_affiliate_dashboard() {
                                         <td>
                                             <div class="lx_aff_tx_detail">
                                                 <strong><?php echo ($order_id > 0 ? '#' . $order_id : __('Đơn hàng', 'lx-landing')) . ' &middot; ' . htmlspecialchars($ref_label, ENT_QUOTES, 'UTF-8'); ?></strong>
-                                                <span class="lx_aff_tx_sub"><?php echo __('Giá trị đơn:', 'lx-landing') . ' ' . number_format($amt_val, 0, ',', '.') . ' ₫'; ?></span>
+                                                <span class="lx_aff_tx_sub"><?php echo __('Giá trị đơn:', 'lx-landing') . ' ' . number_format($amt_val, 0, ',', '.') . ' VNĐ'; ?></span>
                                             </div>
                                         </td>
                                         <td class="text-nowrap">
@@ -781,7 +781,7 @@ function lx_render_affiliate_dashboard() {
                                         </td>
                                         <td class="lx_aff_col_right text-nowrap">
                                             <span class="<?php echo $is_claw ? 'lx_aff_amount_neg' : 'lx_aff_amount_pos'; ?>">
-                                                <?php echo ($is_claw ? '-' : '+') . number_format(abs($comm_val), 0, ',', '.') . ' ₫'; ?>
+                                                <?php echo ($is_claw ? '-' : '+') . number_format(abs($comm_val), 0, ',', '.') . ' VNĐ'; ?>
                                             </span>
                                         </td>
                                     </tr>
@@ -817,7 +817,7 @@ function lx_render_affiliate_dashboard() {
                                         <td><?php _e('Rút hoa hồng về ví thanh toán', 'lx-landing'); ?></td>
                                         <td class="text-nowrap"><mark class="order-status completed"><?php _e('Hoàn thành', 'lx-landing'); ?></mark></td>
                                         <td class="lx_aff_col_right text-nowrap">
-                                            <span class="lx_aff_amount_pos">+<?php echo number_format($comm_val, 0, ',', '.'); ?> ₫</span>
+                                            <span class="lx_aff_amount_neutral"><?php echo number_format($comm_val, 0, ',', '.') . ' VNĐ'; ?></span>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -854,7 +854,7 @@ function lx_render_affiliate_dashboard() {
                 if ($btn.hasClass('copied')) return;
                 var originalText = $btn.find('span').text();
                 $btn.addClass('copied');
-                $btn.find('span').text('<?php _e('Đã Sao Chép!', 'lx-landing'); ?>');
+                $btn.find('span').text('<?php _e('Đã chép', 'lx-landing'); ?>');
                 $btn.find('i').attr('class', 'fa-solid fa-check');
 
                 setTimeout(function() {

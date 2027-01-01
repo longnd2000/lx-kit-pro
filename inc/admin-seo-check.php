@@ -1080,34 +1080,67 @@ class LX_Admin_SEO_Check {
         $nonce = wp_create_nonce('lx_seo_check_nonce');
         ?>
         <style>
+            /* ── LX SEO Quick Check — Japanese Minimalist Design System (--lx-jp-*) ── */
+            #lx-seo-check-btn,
+            #lx-seo-check-modal {
+                --lx-seo-bg:            var(--lx-jp-bg, #edf1f6);
+                --lx-seo-surface:       var(--lx-jp-surface, #ffffff);
+                --lx-seo-surface-sub:   var(--lx-jp-surface-sub, #f8fafc);
+                --lx-seo-navy:          var(--lx-jp-navy, #0f2d59);
+                --lx-seo-navy-hover:    var(--lx-jp-navy-hover, #19427c);
+                --lx-seo-navy-soft:     var(--lx-jp-navy-soft, #e8f1fb);
+                --lx-seo-gold:          var(--lx-jp-gold, #ffcf33);
+                --lx-seo-blue:          var(--lx-jp-blue, #0066cc);
+                --lx-seo-blue-bg:       var(--lx-jp-blue-bg, #eff6ff);
+                --lx-seo-blue-border:   var(--lx-jp-blue-border, #9ec5ed);
+                --lx-seo-green:         var(--lx-jp-green, #008a36);
+                --lx-seo-green-hover:   #006f2b;
+                --lx-seo-green-bg:      var(--lx-jp-green-bg, #e6f6ec);
+                --lx-seo-green-border:  var(--lx-jp-green-border, #9bd7b2);
+                --lx-seo-orange:        var(--lx-jp-orange, #b45309);
+                --lx-seo-orange-bg:     var(--lx-jp-orange-bg, #fffbeb);
+                --lx-seo-orange-border: var(--lx-jp-orange-border, #fcd34d);
+                --lx-seo-red:           var(--lx-jp-red, #d9001b);
+                --lx-seo-red-bg:        var(--lx-jp-red-bg, #fef2f2);
+                --lx-seo-red-border:    var(--lx-jp-red-border, #fca5a5);
+                --lx-seo-border:        var(--lx-jp-border, #cbd5e1);
+                --lx-seo-border-strong: var(--lx-jp-border-strong, #94a3b8);
+                --lx-seo-grid:          var(--lx-jp-grid, #e2e8f0);
+                --lx-seo-text:          var(--lx-jp-text, #0f172a);
+                --lx-seo-text-sub:      var(--lx-jp-text-sub, #334155);
+                --lx-seo-text-muted:    var(--lx-jp-text-muted, #475569);
+                --lx-seo-font:          "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", "Hiragino Sans", sans-serif;
+            }
+
             #lx-seo-check-btn {
                 margin-left: 12px;
-                background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
-                border: 1px solid #0f766e;
+                background: var(--lx-seo-navy);
+                border: 1px solid var(--lx-seo-navy);
                 color: #ffffff;
+                font-family: var(--lx-seo-font);
                 font-weight: 600;
-                font-size: 13px;
-                padding: 4px 14px;
-                border-radius: 6px;
+                font-size: 12.5px;
+                padding: 5px 13px;
+                border-radius: 5px;
                 display: inline-flex;
                 align-items: center;
                 gap: 6px;
-                box-shadow: 0 2px 6px rgba(15, 118, 110, 0.24);
+                box-shadow: none;
                 cursor: pointer;
-                transition: background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+                transition: background-color 0.14s ease, border-color 0.14s ease;
                 vertical-align: middle;
             }
             #lx-seo-check-btn:hover {
-                background: linear-gradient(135deg, #115e59 0%, #0f766e 100%);
+                background: var(--lx-seo-navy-hover);
+                border-color: var(--lx-seo-navy-hover);
                 color: #ffffff;
-                border-color: #115e59;
-                box-shadow: 0 4px 12px rgba(15, 118, 110, 0.36);
             }
             #lx-seo-check-btn .dashicons {
                 font-size: 16px;
                 width: 16px;
                 height: 16px;
                 line-height: 16px;
+                color: var(--lx-seo-gold);
             }
 
             #lx-seo-check-modal {
@@ -1115,130 +1148,141 @@ class LX_Admin_SEO_Check {
                 position: fixed;
                 z-index: 99990;
                 inset: 0;
-                background: rgba(15, 23, 42, 0.64);
-                backdrop-filter: blur(4px);
-                -webkit-backdrop-filter: blur(4px);
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+                background: rgba(15, 23, 42, 0.48);
+                backdrop-filter: blur(2px);
+                -webkit-backdrop-filter: blur(2px);
+                font-family: var(--lx-seo-font);
+                -webkit-font-smoothing: antialiased;
+            }
+            #lx-seo-check-modal *,
+            #lx-seo-check-modal *::before,
+            #lx-seo-check-modal *::after {
+                box-sizing: border-box;
+                font-style: normal;
             }
             .lx-seo-modal-panel {
                 position: absolute;
-                inset: 24px;
-                max-width: 1200px;
+                inset: 22px;
+                max-width: 1220px;
                 max-height: 860px;
                 margin: auto;
-                background: #ffffff;
-                border-radius: 16px;
-                box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.32), 0 0 0 1px rgba(15, 23, 42, 0.08);
+                background: var(--lx-seo-surface);
+                border: 2px solid var(--lx-seo-navy);
+                border-radius: 6px;
+                box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
-                color: #1e293b;
+                color: var(--lx-seo-text);
             }
 
-            /* Header */
+            /* Header — Crisp White Command Strip with Navy Accent */
             .lx-seo-modal-head {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
                 gap: 16px;
-                padding: 16px 24px;
-                border-bottom: 1px solid #e2e8f0;
-                background: #ffffff;
+                padding: 14px 20px;
+                border-bottom: 1px solid var(--lx-seo-border);
+                background: var(--lx-seo-surface);
             }
             .lx-seo-title-group {
                 display: flex;
                 align-items: center;
-                gap: 16px;
+                gap: 12px;
+                min-width: 0;
             }
             .lx-seo-head-icon {
-                width: 44px;
-                height: 44px;
-                border-radius: 12px;
-                background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
-                color: #ffffff;
+                width: 38px;
+                height: 38px;
+                border-radius: 6px;
+                background: var(--lx-seo-navy);
+                color: var(--lx-seo-gold);
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 flex-shrink: 0;
-                box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
+                border: 1px solid var(--lx-seo-navy);
             }
             .lx-seo-head-icon svg {
-                width: 22px;
-                height: 22px;
+                width: 20px;
+                height: 20px;
                 fill: currentColor;
             }
             .lx-seo-title-group h2 {
                 margin: 0 0 2px;
-                font-size: 20px;
-                line-height: 1.4;
+                font-size: 17px;
+                line-height: 1.3;
                 font-weight: 700;
-                color: #0f172a;
+                color: var(--lx-seo-navy);
             }
             .lx-seo-title-group p {
                 margin: 0;
-                color: #64748b;
-                font-size: 13px;
-                line-height: 1.5;
+                color: var(--lx-seo-text-muted);
+                font-size: 12.5px;
+                line-height: 1.45;
             }
             .lx-seo-head-actions {
                 display: flex;
                 align-items: center;
-                gap: 12px;
+                gap: 8px;
+                flex-shrink: 0;
             }
             .lx-seo-view-site {
                 display: inline-flex;
                 align-items: center;
                 gap: 6px;
-                padding: 8px 12px;
+                height: 34px;
+                padding: 0 12px;
                 font-size: 12px;
                 font-weight: 600;
-                color: #475569;
-                background: #f8fafc;
-                border: 1px solid #e2e8f0;
-                border-radius: 8px;
+                color: var(--lx-seo-navy);
+                background: var(--lx-seo-surface);
+                border: 1px solid var(--lx-seo-border);
+                border-radius: 5px;
                 text-decoration: none;
-                transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+                transition: background-color 0.14s ease, border-color 0.14s ease;
             }
             .lx-seo-view-site:hover {
-                background: #f1f5f9;
-                border-color: #cbd5e1;
-                color: #0f172a;
+                background: var(--lx-seo-navy-soft);
+                border-color: var(--lx-seo-navy);
+                color: var(--lx-seo-navy);
             }
             #lx-seo-close {
-                border: 1px solid #e2e8f0;
-                background: #f8fafc;
-                color: #64748b;
-                width: 36px;
-                height: 36px;
-                border-radius: 8px;
+                border: 1px solid var(--lx-seo-border);
+                background: var(--lx-seo-surface);
+                color: var(--lx-seo-text-muted);
+                width: 34px;
+                height: 34px;
+                border-radius: 5px;
                 cursor: pointer;
-                font-size: 22px;
+                font-size: 20px;
                 line-height: 1;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+                transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
             }
             #lx-seo-close:hover {
-                background: #fee2e2;
-                border-color: #fecaca;
-                color: #b91c1c;
+                background: var(--lx-seo-red-bg);
+                border-color: var(--lx-seo-red-border);
+                color: var(--lx-seo-red);
             }
 
-            /* Body */
+            /* Body — Calm Washi Slate Backdrop */
             .lx-seo-modal-body {
-                padding: 24px;
+                padding: 18px 20px;
                 overflow: hidden;
                 display: grid;
-                grid-template-columns: 360px minmax(0, 1fr);
-                gap: 24px;
-                background: #f8fafc;
+                grid-template-columns: 348px minmax(0, 1fr);
+                gap: 18px;
+                background: var(--lx-seo-bg);
                 flex: 1;
                 min-height: 0;
             }
             .lx-seo-col-left, .lx-seo-col-right {
                 overflow-y: auto;
-                padding-right: 6px;
+                padding-right: 4px;
             }
             .lx-seo-col-left::-webkit-scrollbar,
             .lx-seo-col-right::-webkit-scrollbar {
@@ -1246,112 +1290,110 @@ class LX_Admin_SEO_Check {
             }
             .lx-seo-col-left::-webkit-scrollbar-thumb,
             .lx-seo-col-right::-webkit-scrollbar-thumb {
-                background: #cbd5e1;
-                border-radius: 4px;
-            }
-            .lx-seo-col-left::-webkit-scrollbar-thumb:hover,
-            .lx-seo-col-right::-webkit-scrollbar-thumb:hover {
-                background: #94a3b8;
+                background: var(--lx-seo-border-strong);
+                border-radius: 3px;
             }
 
-            /* Score Card */
+            /* Score Card — Flat Framed Aiiro Navy */
             .lx-seo-score-box {
-                background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-                border-radius: 12px;
-                padding: 20px;
+                background: var(--lx-seo-navy);
+                border: 1px solid var(--lx-seo-navy);
+                border-radius: 6px;
+                padding: 18px;
                 color: #ffffff;
-                box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
-                margin-bottom: 20px;
+                margin-bottom: 16px;
             }
             .lx-seo-score-top {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
                 margin-bottom: 12px;
+                gap: 8px;
             }
             .lx-seo-score-tag {
-                font-size: 11px;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 1px;
-                color: #94a3b8;
+                font-size: 12px;
+                font-weight: 600;
+                color: #dbeafe;
                 display: flex;
                 align-items: center;
                 gap: 6px;
             }
             #lx-seo-refresh-btn {
                 background: rgba(255, 255, 255, 0.12);
-                border: 1px solid rgba(255, 255, 255, 0.16);
-                color: #e2e8f0;
-                font-size: 11px;
+                border: 1px solid rgba(255, 255, 255, 0.24);
+                color: #ffffff;
+                font-size: 11.5px;
                 font-weight: 600;
                 padding: 4px 10px;
-                border-radius: 6px;
+                border-radius: 4px;
                 cursor: pointer;
                 display: inline-flex;
                 align-items: center;
                 gap: 4px;
-                transition: background 0.2s ease;
+                transition: background-color 0.14s ease;
             }
             #lx-seo-refresh-btn:hover {
-                background: rgba(255, 255, 255, 0.24);
+                background: rgba(255, 255, 255, 0.22);
                 color: #ffffff;
             }
             .lx-seo-score-main {
                 display: flex;
                 align-items: baseline;
-                gap: 8px;
+                gap: 6px;
                 margin-bottom: 12px;
             }
             .lx-seo-score-number {
                 font-size: 36px;
-                font-weight: 800;
+                font-weight: 700;
                 line-height: 1;
-                color: #38bdf8;
+                color: var(--lx-seo-gold);
+                font-variant-numeric: tabular-nums;
             }
             .lx-seo-score-total {
-                font-size: 16px;
-                color: #94a3b8;
+                font-size: 15px;
+                color: #bfdbfe;
                 font-weight: 600;
+                font-variant-numeric: tabular-nums;
             }
             .lx-seo-score-badge {
                 margin-left: auto;
-                font-size: 12px;
-                font-weight: 700;
-                padding: 4px 10px;
-                border-radius: 999px;
-                background: rgba(56, 189, 248, 0.18);
-                color: #7dd3fc;
+                font-size: 11px;
+                font-weight: 600;
+                padding: 3px 9px;
+                border-radius: 4px;
+                background: rgba(255, 255, 255, 0.14);
+                border: 1px solid rgba(255, 255, 255, 0.24);
+                color: #ffffff;
             }
             .lx-seo-bar-wrap {
-                background: rgba(255, 255, 255, 0.12);
-                height: 8px;
-                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.16);
+                height: 6px;
+                border-radius: 3px;
                 overflow: hidden;
                 margin-bottom: 10px;
             }
             .lx-seo-bar-fill {
                 height: 100%;
                 width: 0%;
-                background: linear-gradient(90deg, #10b981, #38bdf8);
-                border-radius: 999px;
-                transition: width 0.5s ease;
+                background: var(--lx-seo-gold);
+                border-radius: 3px;
+                transition: width 0.45s ease;
             }
             .lx-seo-score-advice {
                 margin: 0;
                 font-size: 12px;
                 line-height: 1.5;
-                color: #cbd5e1;
+                color: #e2e8f0;
             }
 
             /* Checklist */
             .lx-seo-section-sub {
                 font-size: 12px;
                 font-weight: 700;
-                color: #64748b;
-                text-transform: uppercase;
-                letter-spacing: 0.5px;
+                color: var(--lx-seo-text-sub);
                 margin: 0 0 10px;
+                padding-bottom: 6px;
+                border-bottom: 1px solid var(--lx-seo-border);
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -1362,119 +1404,120 @@ class LX_Admin_SEO_Check {
                 list-style: none;
                 display: flex;
                 flex-direction: column;
-                gap: 10px;
+                gap: 8px;
             }
             .lx-seo-check-list li {
-                padding: 14px 16px;
-                border: 1px solid #e2e8f0;
-                border-radius: 10px;
-                background: #ffffff;
-                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-                transition: border-color 0.2s ease, box-shadow 0.2s ease;
+                padding: 12px 14px;
+                border: 1px solid var(--lx-seo-border);
+                border-radius: 6px;
+                background: var(--lx-seo-surface);
+                transition: border-color 0.14s ease;
             }
             .lx-seo-check-list li:hover {
-                border-color: #cbd5e1;
-                box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+                border-color: var(--lx-seo-border-strong);
             }
             .lx-seo-check-head {
                 display: flex;
                 align-items: center;
-                gap: 10px;
-                margin-bottom: 6px;
+                gap: 9px;
+                margin-bottom: 5px;
             }
             .lx-seo-check-icon {
                 width: 20px;
                 height: 20px;
-                border-radius: 50%;
+                border-radius: 4px;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
                 font-size: 11px;
-                font-weight: 800;
+                font-weight: 700;
                 flex-shrink: 0;
+                border: 1px solid transparent;
             }
-            .lx-seo-check-icon.ok { background: #dcfce7; color: #15803d; }
-            .lx-seo-check-icon.warn { background: #fef3c7; color: #b45309; }
-            .lx-seo-check-icon.bad { background: #fee2e2; color: #b91c1c; }
+            .lx-seo-check-icon.ok   { background: var(--lx-seo-green-bg); color: var(--lx-seo-green); border-color: var(--lx-seo-green-border); }
+            .lx-seo-check-icon.warn { background: var(--lx-seo-orange-bg); color: var(--lx-seo-orange); border-color: var(--lx-seo-orange-border); }
+            .lx-seo-check-icon.bad  { background: var(--lx-seo-red-bg); color: var(--lx-seo-red); border-color: var(--lx-seo-red-border); }
             .lx-seo-check-list strong {
-                font-size: 13px;
-                color: #0f172a;
+                font-size: 12.5px;
+                color: var(--lx-seo-text);
                 flex: 1;
             }
             .lx-seo-pill {
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                border-radius: 999px;
-                padding: 3px 8px;
+                border-radius: 4px;
+                padding: 2px 7px;
                 font-size: 11px;
-                font-weight: 700;
-                line-height: 1.2;
+                font-weight: 600;
+                line-height: 1.25;
+                border: 1px solid transparent;
             }
-            .lx-seo-pill.ok { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
-            .lx-seo-pill.warn { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-            .lx-seo-pill.bad { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+            .lx-seo-pill.ok   { background: var(--lx-seo-green-bg); color: var(--lx-seo-green); border-color: var(--lx-seo-green-border); }
+            .lx-seo-pill.warn { background: var(--lx-seo-orange-bg); color: var(--lx-seo-orange); border-color: var(--lx-seo-orange-border); }
+            .lx-seo-pill.bad  { background: var(--lx-seo-red-bg); color: var(--lx-seo-red); border-color: var(--lx-seo-red-border); }
             .lx-seo-check-list p {
                 margin: 0;
-                color: #64748b;
+                color: var(--lx-seo-text-muted);
                 font-size: 12px;
                 line-height: 1.5;
-                padding-left: 30px;
+                padding-left: 29px;
             }
             .lx-seo-check-list p a {
-                color: #0f766e;
+                color: var(--lx-seo-blue);
                 text-decoration: underline;
                 font-weight: 600;
                 margin-left: 4px;
             }
             .lx-seo-check-list p a:hover {
-                color: #0d9488;
+                color: var(--lx-seo-navy);
                 text-decoration: none;
             }
             .lx-seo-check-actions {
-                margin-top: 10px;
-                padding-left: 30px;
+                margin-top: 9px;
+                padding-left: 29px;
                 display: flex;
                 flex-wrap: wrap;
-                gap: 8px;
+                gap: 6px;
                 align-items: center;
             }
             .lx-seo-action-btn {
                 display: inline-flex;
                 align-items: center;
                 gap: 5px;
-                font-size: 11px;
+                font-size: 11.5px;
                 font-weight: 600;
-                padding: 5px 11px;
-                border-radius: 6px;
+                padding: 5px 10px;
+                border-radius: 4px;
                 cursor: pointer;
                 text-decoration: none !important;
                 line-height: 1.3;
-                transition: all 0.2s ease;
+                transition: background-color 0.14s ease, border-color 0.14s ease;
                 border: 1px solid transparent;
             }
             .lx-seo-action-btn.primary {
-                background: #0f766e;
+                background: var(--lx-seo-navy);
                 color: #ffffff !important;
-                border-color: #0d9488;
+                border-color: var(--lx-seo-navy);
             }
             .lx-seo-action-btn.primary:hover {
-                background: #115e59;
+                background: var(--lx-seo-navy-hover);
                 color: #ffffff !important;
             }
             .lx-seo-action-btn.secondary {
-                background: #f1f5f9;
-                color: #334155 !important;
-                border-color: #cbd5e1;
+                background: var(--lx-seo-surface);
+                color: var(--lx-seo-text-sub) !important;
+                border-color: var(--lx-seo-border);
             }
             .lx-seo-action-btn.secondary:hover {
-                background: #e2e8f0;
-                color: #0f172a !important;
+                background: var(--lx-seo-surface-sub);
+                border-color: var(--lx-seo-border-strong);
+                color: var(--lx-seo-text) !important;
             }
             .lx-seo-action-btn.danger {
-                background: #fef2f2;
-                color: #b91c1c !important;
-                border-color: #fecaca;
+                background: var(--lx-seo-red-bg);
+                color: var(--lx-seo-red) !important;
+                border-color: var(--lx-seo-red-border);
             }
             .lx-seo-action-btn.danger:hover {
                 background: #fee2e2;
@@ -1482,43 +1525,35 @@ class LX_Admin_SEO_Check {
             }
             .lx-seo-action-btn:disabled,
             .lx-seo-action-btn.is-loading {
-                opacity: 0.7 !important;
+                opacity: 0.65 !important;
                 cursor: wait !important;
                 pointer-events: none;
             }
-            .lx-seo-cache-table-scroll::-webkit-scrollbar {
-                width: 5px;
-            }
-            .lx-seo-cache-table-scroll::-webkit-scrollbar-thumb {
-                background: #cbd5e1;
-                border-radius: 4px;
-            }
-            .lx-seo-cache-table tbody tr:hover {
-                background: #f8fafc;
-            }
+            .lx-seo-cache-table-scroll::-webkit-scrollbar { width: 5px; }
+            .lx-seo-cache-table-scroll::-webkit-scrollbar-thumb { background: var(--lx-seo-border-strong); border-radius: 3px; }
+            .lx-seo-cache-table tbody tr:hover { background: var(--lx-seo-surface-sub); }
 
-            /* Google SERP Preview */
+            /* Google SERP Preview — Framed Japanese Card */
             .lx-seo-preview-card {
-                background: #ffffff;
-                border: 1px solid #e2e8f0;
-                border-radius: 12px;
-                padding: 18px 20px;
-                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-                margin-bottom: 20px;
+                background: var(--lx-seo-surface);
+                border: 1px solid var(--lx-seo-border);
+                border-radius: 6px;
+                padding: 16px 18px;
+                margin-bottom: 14px;
             }
             .lx-seo-preview-header {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
                 margin-bottom: 12px;
-                padding-bottom: 10px;
-                border-bottom: 1px dashed #e2e8f0;
+                padding-bottom: 9px;
+                border-bottom: 1px solid var(--lx-seo-grid);
             }
             .lx-seo-preview-title {
                 margin: 0;
                 font-size: 13px;
                 font-weight: 700;
-                color: #334155;
+                color: var(--lx-seo-navy);
                 display: flex;
                 align-items: center;
                 gap: 6px;
@@ -1526,15 +1561,16 @@ class LX_Admin_SEO_Check {
             .lx-seo-sim-badge {
                 font-size: 11px;
                 font-weight: 600;
-                color: #0f766e;
-                background: #ccfbf1;
-                padding: 3px 8px;
-                border-radius: 6px;
+                color: var(--lx-seo-navy);
+                background: var(--lx-seo-navy-soft);
+                border: 1px solid var(--lx-seo-blue-border);
+                padding: 2px 8px;
+                border-radius: 4px;
             }
             .lx-seo-google-box {
-                background: #ffffff;
-                border: 1px solid #f1f5f9;
-                border-radius: 8px;
+                background: var(--lx-seo-surface-sub);
+                border: 1px solid var(--lx-seo-grid);
+                border-radius: 5px;
                 padding: 12px 14px;
             }
             .lx-seo-google-meta {
@@ -1546,15 +1582,15 @@ class LX_Admin_SEO_Check {
             .lx-seo-google-fav {
                 width: 18px;
                 height: 18px;
-                border-radius: 50%;
-                background: #e2e8f0;
+                border-radius: 4px;
+                background: var(--lx-seo-grid);
                 object-fit: cover;
                 flex-shrink: 0;
             }
             .lx-seo-google-site {
                 font-size: 12px;
                 color: #202124;
-                font-weight: 500;
+                font-weight: 600;
             }
             .lx-seo-google-url {
                 font-size: 11px;
@@ -1564,17 +1600,15 @@ class LX_Admin_SEO_Check {
                 text-overflow: ellipsis;
             }
             .lx-seo-google-title {
-                font-size: 17px;
+                font-size: 16.5px;
                 line-height: 1.35;
                 color: #1a0dab;
-                font-weight: 500;
+                font-weight: 600;
                 margin-bottom: 4px;
                 word-break: break-word;
                 cursor: pointer;
             }
-            .lx-seo-google-title:hover {
-                text-decoration: underline;
-            }
+            .lx-seo-google-title:hover { text-decoration: underline; }
             .lx-seo-google-desc {
                 font-size: 13px;
                 line-height: 1.5;
@@ -1583,36 +1617,35 @@ class LX_Admin_SEO_Check {
                 word-break: break-word;
             }
 
-            /* Form Cards */
+            /* Form Cards — Framed Grids (明確な区切り) */
             .lx-seo-card {
-                background: #ffffff;
-                border: 1px solid #e2e8f0;
-                border-radius: 12px;
-                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-                padding: 20px;
-                margin-bottom: 20px;
+                background: var(--lx-seo-surface);
+                border: 1px solid var(--lx-seo-border);
+                border-radius: 6px;
+                padding: 18px;
+                margin-bottom: 14px;
             }
             .lx-seo-card-header {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                margin-bottom: 16px;
-                padding-bottom: 10px;
-                border-bottom: 1px solid #f1f5f9;
+                margin-bottom: 14px;
+                padding-bottom: 9px;
+                border-bottom: 1px solid var(--lx-seo-grid);
             }
             .lx-seo-card-title {
                 margin: 0;
-                font-size: 15px;
+                font-size: 14px;
                 font-weight: 700;
-                color: #0f172a;
+                color: var(--lx-seo-navy);
                 display: flex;
                 align-items: center;
-                gap: 8px;
+                gap: 7px;
             }
             .lx-seo-form-grid {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 16px;
+                gap: 14px;
             }
             .lx-seo-field {
                 display: flex;
@@ -1620,9 +1653,7 @@ class LX_Admin_SEO_Check {
                 gap: 6px;
                 min-width: 0;
             }
-            .lx-seo-field.full {
-                grid-column: 1 / -1;
-            }
+            .lx-seo-field.full { grid-column: 1 / -1; }
             .lx-seo-field-label-row {
                 display: flex;
                 align-items: center;
@@ -1634,34 +1665,32 @@ class LX_Admin_SEO_Check {
                 display: inline-flex;
                 align-items: center;
                 gap: 4px;
-                background: #f0fdfa;
-                border: 1px solid #99f6e4;
-                color: #0f766e;
+                background: var(--lx-seo-blue-bg);
+                border: 1px solid var(--lx-seo-blue-border);
+                color: var(--lx-seo-navy);
                 font-size: 11px;
                 font-weight: 600;
                 padding: 1px 8px;
                 height: 22px;
                 line-height: 20px;
-                border-radius: 6px;
+                border-radius: 4px;
                 cursor: pointer;
-                transition: all 0.2s ease;
+                transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
                 box-shadow: none;
                 flex-shrink: 0;
             }
             .lx-seo-field-ai-btn:hover {
-                background: #0f766e;
+                background: var(--lx-seo-navy);
                 color: #ffffff;
-                border-color: #0f766e;
+                border-color: var(--lx-seo-navy);
             }
-            .lx-seo-field-ai-btn:hover .dashicons {
-                color: #ffffff;
-            }
+            .lx-seo-field-ai-btn:hover .dashicons { color: #ffffff; }
             .lx-seo-field-ai-btn.is-loading,
             .lx-seo-field-ai-btn:disabled {
-                background: #f0fdfa !important;
-                border-color: #99f6e4 !important;
-                color: #0f766e !important;
-                opacity: 0.95 !important;
+                background: var(--lx-seo-blue-bg) !important;
+                border-color: var(--lx-seo-blue-border) !important;
+                color: var(--lx-seo-navy) !important;
+                opacity: 0.85 !important;
                 cursor: wait !important;
                 pointer-events: none;
                 box-shadow: none !important;
@@ -1677,8 +1706,8 @@ class LX_Admin_SEO_Check {
                 display: inline-block;
                 width: 11px;
                 height: 11px;
-                border: 2px solid rgba(15, 118, 110, 0.25);
-                border-top-color: #0f766e;
+                border: 2px solid rgba(15, 45, 89, 0.22);
+                border-top-color: var(--lx-seo-navy);
                 border-radius: 50%;
                 animation: lxSeoSpin 0.75s linear infinite;
                 box-sizing: border-box;
@@ -1691,19 +1720,20 @@ class LX_Admin_SEO_Check {
             }
             .lx-seo-field label {
                 font-weight: 600;
-                color: #334155;
-                font-size: 13px;
+                color: var(--lx-seo-text-sub);
+                font-size: 12.5px;
             }
             .lx-seo-char-counter {
                 font-size: 11px;
                 font-weight: 600;
-                color: #64748b;
+                color: var(--lx-seo-text-muted);
+                font-variant-numeric: tabular-nums;
             }
-            .lx-seo-char-counter.good { color: #16a34a; }
-            .lx-seo-char-counter.warning { color: #d97706; }
+            .lx-seo-char-counter.good { color: var(--lx-seo-green); }
+            .lx-seo-char-counter.warning { color: var(--lx-seo-orange); }
             .lx-seo-help {
-                color: #64748b;
-                font-size: 12px;
+                color: var(--lx-seo-text-muted);
+                font-size: 11.5px;
                 line-height: 1.45;
                 display: flex;
                 align-items: center;
@@ -1716,20 +1746,18 @@ class LX_Admin_SEO_Check {
                 height: 22px !important;
                 line-height: 20px !important;
                 border-radius: 4px !important;
-                color: #b91c1c !important;
-                border-color: #fca5a5 !important;
-                background: #fef2f2 !important;
+                color: var(--lx-seo-red) !important;
+                border-color: var(--lx-seo-red-border) !important;
+                background: var(--lx-seo-red-bg) !important;
                 font-weight: 600 !important;
                 cursor: pointer !important;
                 display: inline-flex !important;
                 align-items: center !important;
                 gap: 3px !important;
                 box-shadow: none !important;
-                transition: all 0.2s ease !important;
             }
             .lx-seo-trim-btn:hover {
                 background: #fee2e2 !important;
-                border-color: #f87171 !important;
                 color: #991b1b !important;
             }
             .lx-seo-field input[type=text],
@@ -1737,15 +1765,16 @@ class LX_Admin_SEO_Check {
             .lx-seo-field textarea {
                 width: 100%;
                 max-width: 100% !important;
-                border: 1px solid #cbd5e1;
-                border-radius: 8px;
-                min-height: 38px;
-                padding: 8px 12px;
+                border: 1px solid var(--lx-seo-border);
+                border-radius: 5px;
+                min-height: 36px;
+                padding: 7px 11px;
                 box-shadow: none;
-                background-color: #ffffff;
+                background-color: var(--lx-seo-surface);
                 font-size: 13px;
-                color: #0f172a;
-                transition: border-color 0.2s ease, box-shadow 0.2s ease;
+                color: var(--lx-seo-text);
+                font-family: inherit;
+                transition: border-color 0.14s ease, box-shadow 0.14s ease;
             }
             .lx-seo-field select {
                 appearance: none;
@@ -1758,33 +1787,23 @@ class LX_Admin_SEO_Check {
                 cursor: pointer;
             }
             .lx-seo-field select:disabled {
-                background-color: #f1f5f9 !important;
-                color: #64748b !important;
-                border-color: #e2e8f0 !important;
-                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%2394a3b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
-                background-repeat: no-repeat !important;
-                background-position: right 10px center !important;
-                background-size: 16px 16px !important;
+                background-color: var(--lx-seo-surface-sub) !important;
+                color: var(--lx-seo-text-muted) !important;
+                border-color: var(--lx-seo-grid) !important;
                 cursor: not-allowed;
             }
-            .lx-seo-field select optgroup {
-                font-weight: 600;
-                color: #334155;
-            }
-            .lx-seo-field select option {
-                font-weight: 400;
-                color: #0f172a;
-            }
+            .lx-seo-field select optgroup { font-weight: 600; color: var(--lx-seo-text-sub); }
+            .lx-seo-field select option { font-weight: 400; color: var(--lx-seo-text); }
             .lx-seo-field textarea {
-                min-height: 84px;
+                min-height: 82px;
                 resize: vertical;
-                line-height: 1.5;
+                line-height: 1.55;
             }
             .lx-seo-field input[type=text]:focus,
             .lx-seo-field select:focus,
             .lx-seo-field textarea:focus {
-                border-color: #0f766e;
-                box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+                border-color: var(--lx-seo-navy);
+                box-shadow: 0 0 0 2px rgba(15, 45, 89, 0.14);
                 outline: 0;
             }
 
@@ -1792,18 +1811,18 @@ class LX_Admin_SEO_Check {
             .lx-seo-media-row {
                 display: grid;
                 grid-template-columns: 88px minmax(0, 1fr) auto;
-                gap: 16px;
+                gap: 14px;
                 align-items: center;
-                background: #f8fafc;
-                border: 1px solid #e2e8f0;
-                border-radius: 10px;
-                padding: 12px 16px;
+                background: var(--lx-seo-surface-sub);
+                border: 1px solid var(--lx-seo-grid);
+                border-radius: 5px;
+                padding: 12px 14px;
             }
             .lx-seo-media-preview-box {
                 width: 88px;
                 height: 60px;
-                border: 1px solid #cbd5e1;
-                border-radius: 8px;
+                border: 1px solid var(--lx-seo-border);
+                border-radius: 5px;
                 background: #f1f5f9;
                 display: flex;
                 align-items: center;
@@ -1813,9 +1832,9 @@ class LX_Admin_SEO_Check {
                 flex-shrink: 0;
             }
             .lx-seo-media-preview-box.icon-style {
-                width: 56px;
-                height: 56px;
-                border-radius: 12px;
+                width: 54px;
+                height: 54px;
+                border-radius: 6px;
             }
             .lx-seo-preview {
                 width: 100%;
@@ -1829,56 +1848,53 @@ class LX_Admin_SEO_Check {
                 align-items: center;
                 justify-content: center;
                 gap: 2px;
-                color: #94a3b8;
+                color: var(--lx-seo-border-strong);
                 font-size: 11px;
                 line-height: 1.2;
                 text-align: center;
                 width: 100%;
                 height: 100%;
                 padding: 4px;
-                box-sizing: border-box;
-                background: #f8fafc;
+                background: var(--lx-seo-surface-sub);
             }
             .lx-seo-preview-empty .dashicons {
                 font-size: 20px;
                 width: 20px;
                 height: 20px;
-                color: #94a3b8;
+                color: var(--lx-seo-border-strong);
             }
             .lx-seo-preview-empty span:last-child {
                 font-size: 10px;
-                color: #64748b;
+                color: var(--lx-seo-text-muted);
                 white-space: nowrap;
             }
             .lx-seo-media-meta {
                 min-width: 0;
-                color: #475569;
+                color: var(--lx-seo-text-muted);
                 font-size: 12px;
                 line-height: 1.5;
             }
             .lx-seo-media-meta strong {
                 display: block;
-                color: #0f172a;
-                font-size: 13px;
+                color: var(--lx-seo-text);
+                font-size: 12.5px;
                 margin-bottom: 2px;
             }
             .lx-seo-media-meta a {
-                color: #0f766e;
+                color: var(--lx-seo-blue);
                 text-decoration: none;
                 font-weight: 600;
                 display: inline-block;
-                margin-top: 4px;
+                margin-top: 3px;
             }
-            .lx-seo-media-meta a:hover {
-                text-decoration: underline;
-            }
+            .lx-seo-media-meta a:hover { text-decoration: underline; }
             .lx-seo-media-actions {
                 display: flex;
                 align-items: center;
-                gap: 8px;
+                gap: 6px;
             }
             .lx-seo-media-actions .button {
-                border-radius: 6px;
+                border-radius: 5px;
                 font-size: 12px;
                 font-weight: 600;
                 display: inline-flex;
@@ -1889,23 +1905,23 @@ class LX_Admin_SEO_Check {
                 padding: 0 12px;
             }
             .lx-seo-media-actions .button-primary {
-                background: #0f766e;
-                border-color: #0f766e;
+                background: var(--lx-seo-navy);
+                border-color: var(--lx-seo-navy);
                 color: #ffffff;
             }
             .lx-seo-media-actions .button-primary:hover {
-                background: #115e59;
-                border-color: #115e59;
+                background: var(--lx-seo-navy-hover);
+                border-color: var(--lx-seo-navy-hover);
                 color: #ffffff;
             }
             .lx-seo-media-actions .button-link-delete {
-                color: #dc2626;
+                color: var(--lx-seo-red);
                 text-decoration: none;
                 cursor: pointer;
-                border: 1px solid #fecaca;
-                background: #fef2f2;
+                border: 1px solid var(--lx-seo-red-border);
+                background: var(--lx-seo-red-bg);
                 padding: 0 10px;
-                border-radius: 6px;
+                border-radius: 5px;
                 height: 32px;
                 line-height: 30px;
                 font-size: 12px;
@@ -1916,103 +1932,87 @@ class LX_Admin_SEO_Check {
             }
             .lx-seo-media-actions .button-link-delete:hover {
                 background: #fee2e2;
-                color: #b91c1c;
-                border-color: #fca5a5;
+                color: #991b1b;
             }
-            .lx-seo-hidden-id {
-                display: none !important;
-            }
-            .media-modal-backdrop {
-                z-index: 159900 !important;
-            }
-            .media-modal {
-                z-index: 160000 !important;
-            }
+            .lx-seo-hidden-id { display: none !important; }
+            .media-modal-backdrop { z-index: 159900 !important; }
+            .media-modal { z-index: 160000 !important; }
 
             /* Index Toggle Box */
             .lx-seo-toggle-card {
-                padding: 16px;
-                border-radius: 10px;
-                border: 1px solid #bbf7d0;
-                background: #f0fdf4;
-                transition: background 0.3s ease, border-color 0.3s ease;
+                padding: 14px 16px;
+                border-radius: 6px;
+                border: 1px solid var(--lx-seo-green-border);
+                background: var(--lx-seo-green-bg);
+                transition: background-color 0.2s ease, border-color 0.2s ease;
                 display: flex;
                 align-items: flex-start;
-                gap: 14px;
+                gap: 12px;
                 cursor: pointer;
             }
             .lx-seo-toggle-card.blocked {
-                border-color: #fca5a5;
-                background: #fef2f2;
+                border-color: var(--lx-seo-red-border);
+                background: var(--lx-seo-red-bg);
             }
             .lx-seo-switch {
                 position: relative;
                 display: inline-block;
-                width: 44px;
-                height: 24px;
+                width: 42px;
+                height: 22px;
                 flex-shrink: 0;
                 margin-top: 2px;
             }
-            .lx-seo-switch input {
-                opacity: 0;
-                width: 0;
-                height: 0;
-            }
+            .lx-seo-switch input { opacity: 0; width: 0; height: 0; }
             .lx-seo-slider {
                 position: absolute;
                 cursor: pointer;
-                top: 0; left: 0; right: 0; bottom: 0;
-                background-color: #cbd5e1;
-                transition: .3s;
-                border-radius: 24px;
+                inset: 0;
+                background-color: var(--lx-seo-border-strong);
+                transition: 0.2s ease;
+                border-radius: 22px;
             }
             .lx-seo-slider:before {
                 position: absolute;
                 content: "";
-                height: 18px;
-                width: 18px;
+                height: 16px;
+                width: 16px;
                 left: 3px;
                 bottom: 3px;
-                background-color: white;
-                transition: .3s;
+                background-color: #ffffff;
+                transition: 0.2s ease;
                 border-radius: 50%;
-                box-shadow: 0 1px 3px rgba(0,0,0,0.2);
             }
             .lx-seo-switch input:checked + .lx-seo-slider {
-                background-color: #0f766e;
+                background-color: var(--lx-seo-green);
             }
             .lx-seo-switch input:checked + .lx-seo-slider:before {
                 transform: translateX(20px);
             }
-            .lx-seo-toggle-content {
-                flex: 1;
-            }
+            .lx-seo-toggle-content { flex: 1; }
             .lx-seo-toggle-title {
                 display: block;
-                font-size: 14px;
+                font-size: 13.5px;
                 font-weight: 700;
-                color: #166534;
+                color: var(--lx-seo-green);
                 margin-bottom: 2px;
             }
-            .lx-seo-toggle-card.blocked .lx-seo-toggle-title {
-                color: #991b1b;
-            }
+            .lx-seo-toggle-card.blocked .lx-seo-toggle-title { color: var(--lx-seo-red); }
             .lx-seo-toggle-desc {
                 display: block;
                 font-size: 12px;
-                line-height: 1.5;
-                color: #4b5563;
+                line-height: 1.45;
+                color: var(--lx-seo-text-muted);
             }
 
-            /* Footer Actions */
+            /* Footer Actions — Calm & Clear */
             .lx-seo-actions {
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
-                padding: 16px 24px;
-                border-top: 1px solid #e2e8f0;
-                background: #ffffff;
-                gap: 16px;
+                padding: 12px 20px;
+                border-top: 1px solid var(--lx-seo-border);
+                background: var(--lx-seo-surface);
+                gap: 14px;
             }
             .lx-seo-status-wrap {
                 display: flex;
@@ -2022,8 +2022,8 @@ class LX_Admin_SEO_Check {
             }
             .lx-seo-status {
                 font-weight: 600;
-                font-size: 13px;
-                color: #0f172a;
+                font-size: 12.5px;
+                color: var(--lx-seo-text-sub);
                 display: inline-flex;
                 align-items: center;
                 gap: 6px;
@@ -2031,59 +2031,61 @@ class LX_Admin_SEO_Check {
             .lx-seo-btns-group {
                 display: flex;
                 align-items: center;
-                gap: 12px;
+                gap: 8px;
             }
             #lx-seo-ai {
-                background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-                border: 1px solid #4f46e5;
+                background: var(--lx-seo-navy);
+                border: 1px solid var(--lx-seo-navy);
                 color: #ffffff;
                 font-weight: 600;
-                font-size: 13px;
-                padding: 8px 16px;
-                border-radius: 8px;
+                font-size: 12.5px;
+                height: 36px;
+                padding: 0 15px;
+                border-radius: 5px;
                 cursor: pointer;
                 display: inline-flex;
                 align-items: center;
                 gap: 6px;
-                box-shadow: 0 2px 6px rgba(79, 70, 229, 0.24);
-                transition: background 0.2s ease, box-shadow 0.2s ease;
+                box-shadow: none;
+                transition: background-color 0.14s ease, border-color 0.14s ease;
             }
             #lx-seo-ai:hover {
-                background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+                background: var(--lx-seo-navy-hover);
+                border-color: var(--lx-seo-navy-hover);
                 color: #ffffff;
-                box-shadow: 0 4px 12px rgba(79, 70, 229, 0.36);
             }
             #lx-seo-save {
-                background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
-                border: 1px solid #0f766e;
+                background: var(--lx-seo-green);
+                border: 1px solid var(--lx-seo-green);
                 color: #ffffff;
                 font-weight: 700;
-                font-size: 13px;
-                padding: 8px 20px;
-                border-radius: 8px;
+                font-size: 12.5px;
+                height: 36px;
+                padding: 0 18px;
+                border-radius: 5px;
                 cursor: pointer;
                 display: inline-flex;
                 align-items: center;
                 gap: 6px;
-                box-shadow: 0 2px 6px rgba(15, 118, 110, 0.28);
-                transition: background 0.2s ease, box-shadow 0.2s ease;
+                box-shadow: none;
+                transition: background-color 0.14s ease, border-color 0.14s ease;
             }
             #lx-seo-save:hover {
-                background: linear-gradient(135deg, #115e59 0%, #0f766e 100%);
+                background: var(--lx-seo-green-hover);
+                border-color: var(--lx-seo-green-hover);
                 color: #ffffff;
-                box-shadow: 0 4px 12px rgba(15, 118, 110, 0.4);
             }
             #lx-seo-save:disabled,
             #lx-seo-save.is-loading {
-                opacity: 0.85 !important;
+                opacity: 0.78 !important;
                 cursor: wait !important;
                 pointer-events: none;
             }
 
             @media (max-width: 1024px) {
                 .lx-seo-modal-panel {
-                    inset: 12px;
-                    max-height: calc(100vh - 24px);
+                    inset: 10px;
+                    max-height: calc(100vh - 20px);
                 }
                 .lx-seo-modal-body {
                     grid-template-columns: 1fr;
@@ -2093,15 +2095,9 @@ class LX_Admin_SEO_Check {
                     overflow-y: visible;
                     padding-right: 0;
                 }
-                .lx-seo-form-grid {
-                    grid-template-columns: 1fr;
-                }
-                .lx-seo-media-row {
-                    grid-template-columns: 60px minmax(0, 1fr);
-                }
-                .lx-seo-media-row .button {
-                    grid-column: 1 / -1;
-                }
+                .lx-seo-form-grid { grid-template-columns: 1fr; }
+                .lx-seo-media-row { grid-template-columns: 60px minmax(0, 1fr); }
+                .lx-seo-media-row .button { grid-column: 1 / -1; }
             }
             @keyframes lxSeoSpin {
                 0% { transform: rotate(0deg); }

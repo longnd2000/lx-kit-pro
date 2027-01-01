@@ -141,7 +141,7 @@ function lx_woo_shipping_package_name($package_name, $i, $package)
     if (lx_woo_is_shipping_enabled()) {
         return __('Phí vận chuyển', 'lx-landing');
     }
-    return $package_name;
+    return __('Vận chuyển', 'lx-landing');
 }
 
 /**

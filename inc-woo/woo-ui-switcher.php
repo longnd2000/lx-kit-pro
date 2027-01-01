@@ -53,9 +53,8 @@ function lx_woo_ui_ensure_theme_support()
     if (!current_theme_supports('wc-product-gallery-lightbox')) {
         add_theme_support('wc-product-gallery-lightbox');
     }
-    if (!current_theme_supports('wc-product-gallery-slider')) {
-        add_theme_support('wc-product-gallery-slider');
-    }
+    // Single product gallery uses Slick (.lx_main_slider); disable FlexSlider to prevent flexAnimate errors
+    add_filter('woocommerce_single_product_flexslider_enabled', '__return_false', 99);
 }
 
 /**
@@ -169,6 +168,34 @@ function lx_woo_ui_enqueue_frontend_assets()
         return;
     }
 
+    // Đọc hệ thống màu/font/bo góc từ cài đặt chung LX Page Builder (nếu bật use_custom_colors),
+    // fallback về đúng bộ token chuẩn WooCommerce/LX (#1d3f78, #0284c7, #f8fafc, #0f172a).
+    $pb_global = (class_exists('LX_PB_Storage') && method_exists('LX_PB_Storage', 'get_global_settings'))
+        ? LX_PB_Storage::get_global_settings()
+        : [];
+    $use_custom = !empty($pb_global['use_custom_colors']);
+
+    // Tải Google Font theo cấu hình hệ thống (mặc định Be Vietnam Pro đầy đủ dấu tiếng Việt)
+    $font_url = '';
+    $body_font_stack = '"Be Vietnam Pro", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic Medium", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    if (class_exists('LX_PB_Storage') && !empty($pb_global)) {
+        $custom_font_url = LX_PB_Storage::build_google_fonts_url($pb_global);
+        if ($custom_font_url !== '') {
+            $font_url = $custom_font_url;
+        }
+        $catalog   = LX_PB_Storage::get_google_fonts();
+        $body_name = isset($pb_global['body_font']) ? (string) $pb_global['body_font'] : '';
+        if ($body_name !== '' && isset($catalog[$body_name]) && !empty($catalog[$body_name]['family'])) {
+            $body_font_stack = "'" . $catalog[$body_name]['family'] . "', " . $catalog[$body_name]['fallback'];
+        }
+    }
+    if ($font_url === '') {
+        $font_url = 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap';
+    }
+    if (!wp_style_is('lx-kit-woo-system-font', 'enqueued')) {
+        wp_enqueue_style('lx-kit-woo-system-font', $font_url, [], null);
+    }
+
     // Đảm bảo có FontAwesome 6 cho các icon trong template Woo (giỏ hàng, đăng nhập, video gallery, mũi tên...)
     if (!wp_style_is('font-awesome-free', 'enqueued')
         && !wp_style_is('font-awesome', 'enqueued')
@@ -206,6 +233,81 @@ function lx_woo_ui_enqueue_frontend_assets()
             $css_deps,
             (string) filemtime($css_path)
         );
+    }
+
+    $jp_css_path = LX_KIT_PRO_PATH . 'assets/css/lx-woo-jp-minimal.css';
+    if (file_exists($jp_css_path)) {
+        wp_enqueue_style(
+            'lx-kit-woo-jp-minimal',
+            LX_KIT_PRO_URL . 'assets/css/lx-woo-jp-minimal.css',
+            wp_style_is('lx-kit-woo-ui', 'enqueued') ? ['lx-kit-woo-ui'] : $css_deps,
+            (string) filemtime($jp_css_path)
+        );
+
+        // Đồng bộ biến màu/font/bo góc từ cài đặt chung toàn site xuống CSS Woo & Header/Footer
+        $def_primary = '#1d3f78';
+        $def_accent  = '#0284c7';
+        $def_surface = '#f8fafc';
+        $def_text    = '#0f172a';
+        $def_radius  = 8;
+        $def_max_w   = 1280;
+
+        $sanitize_c = static function ($val, $fallback) {
+            if (class_exists('LX_PB_Registry') && method_exists('LX_PB_Registry', 'sanitize_color')) {
+                $clean = LX_PB_Registry::sanitize_color((string) $val);
+                if ($clean !== '') {
+                    return $clean;
+                }
+            }
+            return preg_match('/^#[0-9a-fA-F]{3,6}$/', (string) $val) ? (string) $val : $fallback;
+        };
+
+        $t_primary = $use_custom ? $sanitize_c($pb_global['primary_color'] ?? '', $def_primary) : $def_primary;
+        $t_accent  = $use_custom ? $sanitize_c($pb_global['accent_color'] ?? '', $def_accent) : $def_accent;
+        $t_surface = $use_custom ? $sanitize_c($pb_global['surface_color'] ?? '', $def_surface) : $def_surface;
+        $t_text    = $use_custom ? $sanitize_c($pb_global['text_color'] ?? '', $def_text) : $def_text;
+        $t_radius  = $use_custom ? max(0, min(20, (int) ($pb_global['border_radius'] ?? $def_radius))) : $def_radius;
+        $t_max_w   = !empty($pb_global['max_width']) ? max(960, min(1600, (int) $pb_global['max_width'])) : $def_max_w;
+        $t_rad_crd = min(24, $t_radius + 4);
+
+        $token_css = sprintf(
+            ':root, html body.lx_landing_woo.lx-woo-ui-active {'
+            . '--primary:%1$s;'
+            . '--secondary:%2$s;'
+            . '--info:%2$s;'
+            . '--surface-soft:%3$s;'
+            . '--heading-color:%4$s;'
+            . '--content:color-mix(in srgb, %4$s 82%%, #475569);'
+            . '--lx-primary-font:%5$s;'
+            . '--font-main:%5$s;'
+            . '--radius-btn:%6$dpx;'
+            . '--radius-input:%6$dpx;'
+            . '--radius-card:%7$dpx;'
+            . '--lx-pb-primary:%1$s;'
+            . '--lx-pb-accent:%2$s;'
+            . '--lx-pb-surface:%3$s;'
+            . '--lx-pb-text:%4$s;'
+            . '--lx-pb-max-w:%8$dpx;'
+            . '--lx-hf-primary:%1$s;'
+            . '--lx-hf-primary-dark:color-mix(in srgb, %1$s 86%%, #000000);'
+            . '--lx-hf-primary-soft:color-mix(in srgb, %1$s 8%%, #ffffff);'
+            . '--lx-hf-heading:%4$s;'
+            . '--lx-hf-font:%5$s;'
+            . '--lx-hf-radius-btn:%6$dpx;'
+            . '--lx-hf-radius-card:%7$dpx;'
+            . '--lx-hf-max-w:%8$dpx;'
+            . '--jp-max-w:%8$dpx;'
+            . '}',
+            $t_primary,
+            $t_accent,
+            $t_surface,
+            $t_text,
+            $body_font_stack,
+            $t_radius,
+            $t_rad_crd,
+            $t_max_w
+        );
+        wp_add_inline_style('lx-kit-woo-jp-minimal', $token_css);
     }
 
     $slick_css_path = LX_KIT_PRO_PATH . 'assets/vendor/slick/slick.css';

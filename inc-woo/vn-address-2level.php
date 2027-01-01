@@ -339,6 +339,10 @@ function lx_kit_vn_address_cascade_script()
                 $parent.css('position', 'relative');
                 opts.dropdownParent = $parent;
             }
+            if ($el.closest('#customer_details, .woocommerce-EditAccountForm, .woocommerce-address-fields').length) {
+                // Prevent Select2 document-relative top offset bug inside nested relative wrappers
+                delete opts.dropdownParent;
+            }
             if ($.fn.selectWoo) {
                 $el.selectWoo(opts);
             } else if ($.fn.select2) {

@@ -63,7 +63,7 @@ if ( $can_review && is_user_logged_in() && ! current_user_can( 'manage_woocommer
     </svg>
     
     <div class="lx_reviews_header">
-        <h2 class="lx_reviews_header_title"><?php esc_html_e('ĐÁNH GIÁ', 'lx-landing'); ?></h2>
+        <h2 class="lx_reviews_header_title"><?php esc_html_e('Đánh giá', 'lx-landing'); ?></h2>
         
         <div class="lx_reviews_overview_row">
             <!-- Left: Average Rating -->
@@ -113,14 +113,14 @@ if ( $can_review && is_user_logged_in() && ! current_user_can( 'manage_woocommer
             <!-- Right: Gallery Placeholder & Button -->
             <div class="lx_reviews_actions">
                 <?php if ( $can_review ) : ?>
-                    <button type="button" class="lx_btn_write_review">VIẾT ĐÁNH GIÁ <svg class="lx_btn_icon" viewBox="0 0 24 24" width="16" height="16"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+                    <button type="button" class="lx_btn_write_review"><?php esc_html_e('Viết đánh giá', 'lx-landing'); ?> <svg class="lx_btn_icon" viewBox="0 0 24 24" width="16" height="16"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
                 <?php endif; ?>
             </div>
         </div>
 
         <!-- Filter -->
         <div class="lx_reviews_filter">
-            <span class="lx_reviews_filter_label">Lọc đánh giá:</span>
+            <span class="lx_reviews_filter_label"><?php esc_html_e('Lọc:', 'lx-landing'); ?></span>
             <button class="lx_reviews_filter_btn lx_reviews_filter_btn_active" data-rating="0">Tất cả</button>
             <button class="lx_reviews_filter_btn" data-rating="5">5 <?php echo $small_star_filled; ?></button>
             <button class="lx_reviews_filter_btn" data-rating="4">4 <?php echo $small_star_filled; ?></button>

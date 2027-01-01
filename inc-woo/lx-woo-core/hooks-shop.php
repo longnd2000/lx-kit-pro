@@ -284,7 +284,7 @@ function lx_woo_filter_drawer() {
         $header_class = ($layout_style === 'sidebar') ? 'lx_filter_drawer_header d-flex d-lg-none' : 'lx_filter_drawer_header';
         ?>
         <div class="lx_filter_drawer_header">
-            <?php $filter_title = __('Bộ lọc sản phẩm', 'lx-landing'); ?>
+            <?php $filter_title = __('Bộ lọc', 'lx-landing'); ?>
             <h3><i class="fa-solid fa-sliders" style="margin-right: 8px; color: var(--primary, #0d6efd);"></i><?php echo esc_html($filter_title); ?></h3>
             <button type="button" class="lx_filter_drawer_close" aria-label="Đóng bộ lọc"><i class="fa-solid fa-xmark"></i></button>
         </div>
@@ -741,7 +741,7 @@ add_filter('woocommerce_loop_add_to_cart_link', function($link, $product, $args)
     $add_to_cart_url = $product->add_to_cart_url();
     $attributes = isset($args['attributes']) ? wc_implode_html_attributes($args['attributes']) : '';
     $icon_class = $is_in_cart ? 'fa-solid fa-check' : 'fa-solid fa-cart-shopping';
-    $btn_text   = $is_in_cart ? __('Đã thêm giỏ hàng', 'lx-landing') : __('Thêm giỏ hàng', 'lx-landing');
+    $btn_text   = $is_in_cart ? __('Đã thêm', 'lx-landing') : __('Thêm vào giỏ', 'lx-landing');
 
     return sprintf(
         '<a href="%s" data-quantity="%s" data-product_id="%d" class="%s" %s><i class="%s" aria-hidden="true"></i> <span>%s</span></a>',
@@ -997,7 +997,7 @@ function lx_display_archive_seo_description() {
     
     ?>
     <div class="lx_seo_description_section">
-        <h2 class="lx_seo_title">MÔ TẢ CHI TIẾT</h2>
+        <h2 class="lx_seo_title"><?php esc_html_e('Chi tiết', 'lx-landing'); ?></h2>
         <div class="lx_seo_description_content lx_text_editor" id="lx_seo_content">
             <?php echo $description; ?>
             <div class="lx_seo_description_overlay" id="lx_seo_overlay"></div>

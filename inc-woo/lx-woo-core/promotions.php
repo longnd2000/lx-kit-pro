@@ -21,7 +21,7 @@ function lx_product_promotions_shortcode($atts) {
     $product_id = $product->get_id();
     
     // Check if promotions are enabled for this product
-    if (get_field('lx_enable_product_promotions', $product_id) === false) {
+    if (!function_exists('get_field') || get_field('lx_enable_product_promotions', $product_id) === false) {
         return '';
     }
 
@@ -39,20 +39,20 @@ function lx_product_promotions_shortcode($atts) {
             $icon = $promo['promo_icon'] ? $promo['promo_icon'] : 'fa-solid fa-gift';
             $items = $promo['promo_items'];
             ?>
-            <div class="lx-promo-box" style="border: 1px solid #eeeeee; border-radius: 6px; margin-bottom: 12px; overflow: hidden; background: #fff;">
-                <div class="lx-promo-header" style="padding: 10px 15px; border-bottom: 1px solid #eeeeee; font-weight: 600; font-size: 14px; color: #e91e63; display: flex; align-items: center; gap: 8px;">
-                    <i class="<?php echo esc_attr($icon); ?>" style="font-size: 16px;"></i>
+            <div class="lx-promo-box" style="border: 1px solid var(--jp-line, #e2e8f0); border-radius: var(--jp-radius, 6px); margin-bottom: 12px; overflow: hidden; background: var(--jp-well, #f8fafc);">
+                <div class="lx-promo-header" style="padding: 10px 14px; border-bottom: 1px solid var(--jp-line, #e2e8f0); font-weight: 600; font-size: 13px; color: var(--jp-ink, #0f172a); display: flex; align-items: center; gap: 8px;">
+                    <i class="<?php echo esc_attr($icon); ?>" style="font-size: 14px; color: var(--jp-primary, #1d3f78);"></i>
                     <?php echo esc_html($title); ?>
                 </div>
                 <?php if (!empty($items)) : ?>
-                    <div class="lx-promo-content" style="padding: 12px 15px;">
-                        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;">
+                    <div class="lx-promo-content" style="padding: 12px 14px;">
+                        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;">
                             <?php 
                             $count = 1;
                             foreach ($items as $item) : 
                                 ?>
-                                <li style="display: flex; gap: 10px; font-size: 13.5px; color: #333; line-height: 1.4; align-items: flex-start;">
-                                    <span style="background: #f48fb1; color: #fff; border-radius: 50%; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px;"><?php echo $count; ?></span>
+                                <li style="display: flex; gap: 10px; font-size: 13px; color: var(--jp-ink-2, #334155); line-height: 1.5; align-items: flex-start;">
+                                    <span style="background: var(--jp-primary, #1d3f78); color: #fff; border-radius: 4px; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; margin-top: 2px;"><?php echo $count; ?></span>
                                     <span><?php echo esc_html($item['item_content']); ?></span>
                                 </li>
                                 <?php 

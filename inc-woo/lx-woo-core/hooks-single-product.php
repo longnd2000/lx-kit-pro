@@ -304,7 +304,7 @@ function lx_custom_related_products() {
 add_action( 'woocommerce_after_single_product_summary', 'lx_custom_related_products', 20 );
 
 add_filter( 'woocommerce_product_related_products_heading', function() {
-    return esc_html__('Sản Phẩm Liên Quan', 'lx-landing');
+    return esc_html__('Sản phẩm liên quan', 'lx-landing');
 });
 
 /**
@@ -682,7 +682,7 @@ function lx_woo_output_single_commitments() {
 
     $title = function_exists('lx_get_field') ? lx_get_field('lx_woo_single_commitments_title', 'option') : (function_exists('get_field') ? get_field('lx_woo_single_commitments_title', 'option') : '');
     if (empty($title) && $title !== '0') {
-        $title = __('THÔNG TIN CHUNG', 'lx-landing');
+        $title = __('Thông tin chung', 'lx-landing');
     }
 
     $content = function_exists('lx_get_field') ? lx_get_field('lx_woo_single_commitments_content', 'option') : (function_exists('get_field') ? get_field('lx_woo_single_commitments_content', 'option') : '');
@@ -1168,7 +1168,7 @@ function lx_woo_output_upsells_deal_soc() {
 
     ?>
     <div class="lx_upsells_deal_soc_wrapper">
-        <h4 class="lx_upsells_deal_soc_title">Mua kèm Deal Sốc</h4>
+        <h4 class="lx_upsells_deal_soc_title"><?php esc_html_e('Mua kèm ưu đãi', 'lx-landing'); ?></h4>
         <div class="lx_upsells_deal_soc_list">
             <?php foreach ( $upsell_ids as $upsell_id ) : 
                 $upsell_product = wc_get_product( $upsell_id );
@@ -1312,7 +1312,7 @@ function lx_woo_sticky_purchase_bar_script() {
                 <div class="lx_mobile_sticky_price"><?php echo $product_price_html; ?></div>
             </div>
         </div>
-        <button type="button" class="lx_mobile_sticky_buy_btn">MUA NGAY</button>
+        <button type="button" class="lx_mobile_sticky_buy_btn"><?php esc_html_e('Mua ngay', 'lx-landing'); ?></button>
     </div>
 
     <script type="text/javascript">
@@ -1807,7 +1807,7 @@ function lx_woo_output_product_faqs() {
     global $product;
     if (!$product) return;
     
-    $faqs = get_field('lx_product_faqs', $product->get_id());
+    $faqs = function_exists('get_field') ? get_field('lx_product_faqs', $product->get_id()) : null;
     if (empty($faqs) || !is_array($faqs)) return;
     ?>
     <div class="lx_single_product_section lx-product-faqs-wrapper">

@@ -567,31 +567,7 @@ function lx_kit_woo_register_submenus_and_fields()
             'ui_on_text'    => __('Bật', 'lx-landing'),
             'ui_off_text'   => __('Tắt', 'lx-landing'),
             'default_value' => 1,
-            'instructions'  => __('Kích hoạt giao diện quản lý đơn hàng nâng cao (bảng đơn hàng hiện đại, đổi trạng thái 1 chạm, xem chi tiết nhanh, xuất CSV). Khi tắt sẽ dùng giao diện mặc định của WooCommerce.', 'lx-landing'),
-        ];
-        $woo_pro_fields[] = [
-            'key'               => 'field_lx_woo_smart_order_stats_enable',
-            'label'             => __('Smart Order: Thống kê & Báo cáo', 'lx-landing'),
-            'name'              => 'lx_woo_smart_order_stats_enable',
-            'type'              => 'true_false',
-            'ui'                => 1,
-            'ui_on_text'        => __('Bật', 'lx-landing'),
-            'ui_off_text'       => __('Tắt', 'lx-landing'),
-            'default_value'     => 1,
-            'instructions'      => __('Hiển thị thanh KPI doanh thu, bộ lọc theo khoảng thời gian và biểu đồ phân tích trực quan trên trang Đơn hàng.', 'lx-landing'),
-            'conditional_logic' => [[['field' => 'field_lx_woo_smart_order_enable', 'operator' => '==', 'value' => '1']]],
-        ];
-        $woo_pro_fields[] = [
-            'key'               => 'field_lx_woo_smart_order_live_enable',
-            'label'             => __('Smart Order: Live Order (Cập nhật đơn mới)', 'lx-landing'),
-            'name'              => 'lx_woo_smart_order_live_enable',
-            'type'              => 'true_false',
-            'ui'                => 1,
-            'ui_on_text'        => __('Bật', 'lx-landing'),
-            'ui_off_text'       => __('Tắt', 'lx-landing'),
-            'default_value'     => 1,
-            'instructions'      => __('Tự động kiểm tra và cập nhật đơn hàng mới mỗi 10 giây (không cần F5) kèm chuông thông báo.', 'lx-landing'),
-            'conditional_logic' => [[['field' => 'field_lx_woo_smart_order_enable', 'operator' => '==', 'value' => '1']]],
+            'instructions'  => __('Bao gồm bảng đơn hàng hiện đại, đổi trạng thái 1 chạm, xuất CSV, thống kê KPI & báo cáo, và Live Order (tự cập nhật đơn mới kèm chuông báo). Khi tắt sẽ dùng giao diện mặc định của WooCommerce.', 'lx-landing'),
         ];
     }
 

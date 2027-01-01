@@ -721,6 +721,9 @@ function lx_group_core_menus_at_top($menu_order) {
         if (class_exists('LX_Kit_Lead_Inbox')) {
             $highlighted_slugs[] = 'lx-kit-lead-inbox';
         }
+        if (class_exists('LX_PB_Admin')) {
+            $highlighted_slugs[] = 'lx-page-builder';
+        }
 
         $top_items = array();
         foreach ($highlighted_slugs as $slug) {
@@ -767,6 +770,7 @@ function lx_group_core_menus_at_top($menu_order) {
     }
 
     $candidates[] = 'lx-kit-lead-inbox';
+    $candidates[] = 'lx-page-builder';
     $candidates[] = 'edit.php';
     $candidates[] = 'edit.php?post_type=page';
     $candidates[] = 'upload.php';
@@ -1473,5 +1477,168 @@ function lx_disable_legacy_link_manager_menu()
 {
     remove_menu_page('link-manager.php');
 }
+
+/**
+ * CSS highlight nổi bật cho 2 menu cốt lõi "Bài viết" (#menu-posts) và "Thư viện" (#menu-media),
+ * đồng bộ kích thước, bo góc & độ nổi bật với các nút Hộp thư / Page Builder phía trên.
+ */
+function lx_highlight_posts_media_menus_css()
+{
+    if (!current_user_can('edit_posts') && !current_user_can('upload_files')) {
+        return;
+    }
+    ?>
+    <style id="lx-posts-media-menu-highlight">
+        #adminmenu li#menu-posts,
+        #adminmenu li#menu-media {
+            margin: 4px 8px !important;
+            border-radius: 9px !important;
+            border-left: 4px solid transparent !important;
+            transition: box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        #adminmenu li#menu-posts > a.menu-top,
+        #adminmenu li#menu-posts > a.menu-top:hover,
+        #adminmenu li#menu-posts > a.menu-top:focus,
+        #adminmenu li#menu-media > a.menu-top,
+        #adminmenu li#menu-media > a.menu-top:hover,
+        #adminmenu li#menu-media > a.menu-top:focus {
+            display: flex !important;
+            align-items: center !important;
+            gap: 6px;
+            border-radius: 7px !important;
+            padding: 7px 9px !important;
+            min-height: 36px;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: #ffffff !important;
+            box-sizing: border-box;
+        }
+        ul#adminmenu li#menu-posts > a.wp-has-current-submenu::after,
+        ul#adminmenu li#menu-posts > a.current::after,
+        ul#adminmenu li#menu-media > a.wp-has-current-submenu::after,
+        ul#adminmenu li#menu-media > a.current::after {
+            display: none !important;
+        }
+        #adminmenu li#menu-posts .wp-menu-image,
+        #adminmenu li#menu-media .wp-menu-image {
+            float: none !important;
+            width: 22px !important;
+            height: 22px !important;
+            margin: 0 !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        #adminmenu li#menu-posts .wp-menu-image::before,
+        #adminmenu li#menu-media .wp-menu-image::before {
+            padding: 0 !important;
+            width: 18px !important;
+            height: 18px !important;
+            font-size: 18px !important;
+            line-height: 18px !important;
+        }
+        #adminmenu li#menu-posts .wp-menu-name,
+        #adminmenu li#menu-media .wp-menu-name {
+            flex: 1 1 auto !important;
+            min-width: 0;
+            padding: 0 !important;
+            margin: 0 !important;
+            font-weight: 700 !important;
+            font-size: 12px !important;
+            line-height: 1.3 !important;
+            color: #ffffff !important;
+            white-space: nowrap !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Bài viết — Cam Hổ phách nổi bật */
+        #adminmenu li#menu-posts {
+            border-left-color: #fde68a !important;
+            background: linear-gradient(135deg, #c2410c 0%, #ea580c 55%, #f59e0b 100%) !important;
+            box-shadow: 0 3px 12px rgba(234, 88, 12, 0.34), inset 0 0 0 1px rgba(254, 215, 170, 0.42) !important;
+        }
+        #adminmenu li#menu-posts .wp-menu-image::before {
+            color: #fef08a !important;
+        }
+        #adminmenu li#menu-posts:hover,
+        #adminmenu li#menu-posts.opensub,
+        #adminmenu li#menu-posts.wp-has-current-submenu,
+        #adminmenu li#menu-posts.current {
+            background: linear-gradient(135deg, #ea580c 0%, #f59e0b 60%, #fbbf24 100%) !important;
+            border-left-color: #ffffff !important;
+            box-shadow: 0 5px 16px rgba(245, 158, 11, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.55) !important;
+        }
+        #adminmenu li#menu-posts:hover .wp-menu-image::before,
+        #adminmenu li#menu-posts.wp-has-current-submenu .wp-menu-image::before,
+        #adminmenu li#menu-posts.current .wp-menu-image::before {
+            color: #ffffff !important;
+        }
+
+        /* Thư viện — Hồng Rose nổi bật */
+        #adminmenu li#menu-media {
+            border-left-color: #fbcfe8 !important;
+            background: linear-gradient(135deg, #9d174d 0%, #db2777 55%, #ec4899 100%) !important;
+            box-shadow: 0 3px 12px rgba(219, 39, 119, 0.34), inset 0 0 0 1px rgba(251, 207, 232, 0.42) !important;
+        }
+        #adminmenu li#menu-media .wp-menu-image::before {
+            color: #fce7f3 !important;
+        }
+        #adminmenu li#menu-media:hover,
+        #adminmenu li#menu-media.opensub,
+        #adminmenu li#menu-media.wp-has-current-submenu,
+        #adminmenu li#menu-media.current {
+            background: linear-gradient(135deg, #be185d 0%, #ec4899 60%, #f472b6 100%) !important;
+            border-left-color: #ffffff !important;
+            box-shadow: 0 5px 16px rgba(236, 72, 153, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.55) !important;
+        }
+        #adminmenu li#menu-media:hover .wp-menu-image::before,
+        #adminmenu li#menu-media.wp-has-current-submenu .wp-menu-image::before,
+        #adminmenu li#menu-media.current .wp-menu-image::before {
+            color: #ffffff !important;
+        }
+
+        @media screen and (min-width: 961px) {
+            body:not(.folded) #adminmenu li#menu-posts.wp-has-current-submenu .wp-submenu,
+            body:not(.folded) #adminmenu li#menu-posts.wp-menu-open .wp-submenu,
+            body:not(.folded) #adminmenu li#menu-media.wp-has-current-submenu .wp-submenu,
+            body:not(.folded) #adminmenu li#menu-media.wp-menu-open .wp-submenu {
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                left: 0 !important;
+                margin: 0 !important;
+                padding: 6px 0 !important;
+                box-sizing: border-box !important;
+                border-radius: 0 0 7px 7px !important;
+                background-color: rgba(15, 23, 42, 0.94) !important;
+            }
+            body:not(.folded) #adminmenu li#menu-posts.wp-has-current-submenu .wp-submenu a,
+            body:not(.folded) #adminmenu li#menu-posts.wp-menu-open .wp-submenu a,
+            body:not(.folded) #adminmenu li#menu-media.wp-has-current-submenu .wp-submenu a,
+            body:not(.folded) #adminmenu li#menu-media.wp-menu-open .wp-submenu a {
+                padding: 5px 10px !important;
+            }
+        }
+        body.folded #adminmenu li#menu-posts,
+        body.folded #adminmenu li#menu-media {
+            margin: 4px 0 !important;
+            border-radius: 0 !important;
+        }
+        body.folded #adminmenu li#menu-posts > a.menu-top,
+        body.folded #adminmenu li#menu-media > a.menu-top {
+            justify-content: center;
+            padding: 8px 0 !important;
+        }
+        body.folded #adminmenu li#menu-posts .wp-menu-name,
+        body.folded #adminmenu li#menu-media .wp-menu-name {
+            display: none !important;
+        }
+    </style>
+    <?php
+}
+add_action('admin_head', 'lx_highlight_posts_media_menus_css', 110);
 
 
