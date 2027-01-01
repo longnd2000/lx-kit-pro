@@ -579,6 +579,7 @@ function lx_woo_is_guest_autofill_enabled() {
  */
 function lx_checkout_location_script() {
     if (!is_checkout()) return;
+    if (function_exists('lx_kit_is_3level_address_active') && lx_kit_is_3level_address_active()) return;
 
     // Output custom styles for Invoice Fields inline to ensure compatibility
     if (function_exists('get_field') && get_field('lx_woo_enable_invoice', 'option')) {
@@ -1073,6 +1074,9 @@ if (!get_option('options_lx_woo_vn_address_2level_enable', 1)) {
  * Giúp vượt qua bước xác thực (validation) Tỉnh/Thành phố khi đặt hàng
  */
 function lx_override_woocommerce_states($states) {
+    if (function_exists('lx_kit_is_3level_address_active') && lx_kit_is_3level_address_active()) {
+        return $states;
+    }
     $province_file = LX_KIT_PRO_PATH . 'inc-woo/json/province.json';
     $custom_states = array();
     

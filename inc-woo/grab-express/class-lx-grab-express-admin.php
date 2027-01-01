@@ -14,11 +14,11 @@ if (!defined('ABSPATH')) {
 
 class LX_Grab_Express_Admin
 {
-    const PAGE_SLUG = 'lx-kit-woo-grab-express';
+    const PAGE_SLUG = 'lx-kit-woo-shipping';
+    const LEGACY_SLUG = 'lx-kit-woo-grab-express';
 
     public static function init()
     {
-        add_action('lx_kit/init', [__CLASS__, 'register_settings_page'], 33);
         add_action('admin_footer', [__CLASS__, 'render_admin_footer_js']);
         add_action('wp_ajax_lx_grab_test_oauth', [__CLASS__, 'ajax_test_oauth']);
         add_action('wp_ajax_lx_grab_parse_gmaps_link', [__CLASS__, 'ajax_parse_gmaps_link']);
@@ -28,7 +28,7 @@ class LX_Grab_Express_Admin
     /**
      * Đọc danh sách 5 thành phố lớn hỗ trợ GrabExpress và map tên -> code từ province.json.
      */
-    private static function get_provinces_data()
+    public static function get_provinces_data()
     {
         static $cache = null;
         if ($cache !== null) {
@@ -79,23 +79,12 @@ class LX_Grab_Express_Admin
     }
 
     /**
-     * Đăng ký trang cài đặt GrabExpress (tối giản, mặc định hệ thống các thông số kỹ thuật).
+     * Trả về toàn bộ mảng fields của GrabExpress để nhúng vào tab trong trang Vận chuyển (Shipping Hub).
+     *
+     * @return array
      */
-    public static function register_settings_page()
+    public static function get_tab_fields()
     {
-        if (!function_exists('lx_kit_register_options_sub_page') || !function_exists('lx_kit_register_field_group')) {
-            return;
-        }
-
-        lx_kit_register_options_sub_page([
-            'page_title'  => __('Cấu hình GrabExpress Shipping', 'lx-landing'),
-            'menu_title'  => __('GrabExpress', 'lx-landing'),
-            'parent_slug' => 'lx-kit-pro',
-            'menu_slug'   => self::PAGE_SLUG,
-            'capability'  => 'manage_woocommerce',
-            'position'    => 13,
-        ]);
-
         $store_country_state = (string) get_option('woocommerce_default_country', 'VN:Hà Nội');
         $default_province    = '';
         if (strpos($store_country_state, ':') !== false) {
@@ -110,6 +99,7 @@ class LX_Grab_Express_Admin
 
         $saved_env = (string) lx_grab_get_opt('lx_woo_grab_env', 'sandbox');
         $is_prod   = ($saved_env === 'production');
+        $is_mock   = ($saved_env === 'mock');
 
         $api_fields = [
             [
@@ -121,7 +111,7 @@ class LX_Grab_Express_Admin
                 'ui_on_text'    => __('Bật', 'lx-landing'),
                 'ui_off_text'   => __('Tắt', 'lx-landing'),
                 'default_value' => 0,
-                'message'       => __('Tự động tính phí ship GrabExpress (Giao nhanh INSTANT, Xe máy BIKE) tại HN, TP.HCM, Hải Phòng, Đà Nẵng, Cần Thơ; ngoại tỉnh không bán.', 'lx-landing'),
+                'message'       => __('Tự động tính phí ship GrabExpress (Giao nhanh INSTANT, Xe máy BIKE) cho đơn giao nội thành tại HN, TP.HCM, Hải Phòng, Đà Nẵng, Cần Thơ.', 'lx-landing'),
             ],
             [
                 'key'           => 'field_lx_woo_grab_env',
@@ -130,6 +120,7 @@ class LX_Grab_Express_Admin
                 'type'          => 'select',
                 'default_value' => 'sandbox',
                 'choices'       => [
+                    'mock'       => __('Giả lập / Demo (Test ngay không cần API key)', 'lx-landing'),
                     'sandbox'    => __('Sandbox (Thử nghiệm)', 'lx-landing'),
                     'production' => __('Production (Chạy thật)', 'lx-landing'),
                 ],
@@ -153,14 +144,18 @@ class LX_Grab_Express_Admin
                 'name'    => '',
                 'type'    => 'message',
                 'message' => '<div id="lx-grab-env-guide" style="display:flex;flex-direction:column;gap:10px;line-height:1.65;color:#334155;">'
-                    . '<div id="lx-grab-guide-sandbox" style="padding:12px 14px;background:#eff6ff;border:1.5px solid #2563eb;border-radius:8px;' . ($is_prod ? 'display:none;' : '') . '">'
+                    . '<div id="lx-grab-guide-mock" style="padding:12px 14px;background:#fefce8;border:1.5px solid #ca8a04;border-radius:8px;' . ($is_mock ? '' : 'display:none;') . '">'
+                    . '<strong>' . esc_html__('Chế độ Giả lập / Demo (Không cần tài khoản Sandbox):', 'lx-landing') . '</strong>'
+                    . '<p style="margin:6px 0 0;">Dùng để test toàn bộ luồng Checkout, hiển thị song song Grab + GHTK, chọn khung giờ giao hàng, tạo vận đơn <code>MOCK-GRAB-...</code>, kiểm tra trạng thái & hủy đơn mà chưa cần đăng ký Grab Developer. Phí giả lập tính theo khoảng cách (16.000đ cho 2km đầu + 5.000đ/km). Khi có API key thật, chỉ cần đổi sang <strong>Sandbox</strong> hoặc <strong>Production</strong>.</p>'
+                    . '</div>'
+                    . '<div id="lx-grab-guide-sandbox" style="padding:12px 14px;background:#eff6ff;border:1.5px solid #2563eb;border-radius:8px;' . (($is_prod || $is_mock) ? 'display:none;' : '') . '">'
                     . '<strong>' . esc_html__('1. Môi trường Sandbox (Thử nghiệm miễn phí):', 'lx-landing') . '</strong>'
                     . '<ol style="margin:6px 0 4px;padding-left:18px;">'
                     . '<li>Đăng ký tài khoản / yêu cầu mở Sandbox tại <a href="https://developer.grab.com/contact-us" target="_blank" rel="noopener noreferrer">https://developer.grab.com/contact-us</a>, sau đó đăng nhập vào <a href="https://developer.grab.com/" target="_blank" rel="noopener noreferrer">Grab Developer Portal</a>.</li>'
                     . '<li>Tạo <strong>Project</strong> mới → ở mục chọn sản phẩm (Product/API), chọn đúng <strong>GrabExpress</strong>.</li>'
                     . '<li>Vào tab <strong>Configurations</strong> trên Sandbox, chọn quốc gia <strong>Vietnam (+84 / VND)</strong> <em>(bắt buộc trước khi gọi API)</em>.</li>'
                     . '<li>Vào <strong>Project → Add OAuth 2.0 Clients</strong>, tạo client để lấy <strong>Client ID</strong> & <strong>Client Secret</strong> Sandbox (scope: <code>grab_express.partner_deliveries</code>).</li>'
-                    . '<li>Dán 2 khóa vào trên → <strong>Lưu thay đổi</strong> → bấm <strong>Test lấy OAuth2 Token Grab</strong> ở mục 3 bên dưới.</li>'
+                    . '<li>Dán 2 khóa vào trên → <strong>Lưu thay đổi</strong> → bấm <strong>Test lấy OAuth2 Token Grab</strong> bên dưới.</li>'
                     . '</ol>'
                     . '</div>'
                     . '<div id="lx-grab-guide-production" style="padding:12px 14px;background:#f0fdf4;border:1.5px solid #00b14f;border-radius:8px;' . ($is_prod ? '' : 'display:none;') . '">'
@@ -168,8 +163,8 @@ class LX_Grab_Express_Admin
                     . '<ol style="margin:6px 0 4px;padding-left:18px;">'
                     . '<li>Hoàn tất kiểm thử các kịch bản đặt đơn / hủy đơn trên <strong>Sandbox</strong>.</li>'
                     . '<li>Liên hệ <strong>GrabExpress Business PIC</strong> để ký hợp đồng thương mại và yêu cầu mở quyền Production cho các thành phố: <strong>Hà Nội, TP.HCM, Hải Phòng, Đà Nẵng, Cần Thơ</strong>.</li>'
-                    . '<li>Gửi <strong>Tracking Webhook URL</strong> và <strong>Webhook Authorization Token</strong> (lấy sẵn ở mục 3 bên dưới) cho <strong>GrabExpress Tech Support</strong> để cấu hình nhận callback trạng thái.</li>'
-                    . '<li>Nhận <strong>Client ID</strong> & <strong>Client Secret Production</strong> (khác với khóa Sandbox), điền vào 2 ô trên và chuyển Môi trường API sang <strong>Production</strong>.</li>'
+                    . '<li>Gửi <strong>Tracking Webhook URL</strong> và <strong>Webhook Authorization Token</strong> (bên dưới) cho <strong>GrabExpress Tech Support</strong> để cấu hình nhận callback trạng thái.</li>'
+                    . '<li>Nhận <strong>Client ID</strong> & <strong>Client Secret Production</strong>, điền vào 2 ô trên và chuyển Môi trường API sang <strong>Production</strong>.</li>'
                     . '</ol>'
                     . '</div>'
                     . '</div>',
@@ -181,8 +176,8 @@ class LX_Grab_Express_Admin
                 'type'    => 'message',
                 'message' => '<div style="line-height:1.65;color:#334155;">'
                     . '• <strong>Dịch vụ & Phương tiện:</strong> Giao nhanh (<code>INSTANT</code>) — Xe máy (<code>BIKE</code>).<br>'
-                    . '• <strong>Phạm vi phục vụ:</strong> Hà Nội, TP. Hồ Chí Minh, Hải Phòng, Đà Nẵng, Cần Thơ (ngoại tỉnh không hỗ trợ đặt hàng).<br>'
-                    . '• <strong>Khung giờ giao hàng:</strong> Sáng (<code>08:00 - 11:00</code>) & Chiều (<code>14:00 - 17:00</code>). Quá giờ sáng tự ẩn Sáng; quá giờ chiều chỉ chọn từ ngày tiếp theo.<br>'
+                    . '• <strong>Phạm vi phục vụ:</strong> Chỉ hiển thị khi địa chỉ nhận <strong>cùng thành phố</strong> với cửa hàng (trong 5 TP: Hà Nội, TP.HCM, Hải Phòng, Đà Nẵng, Cần Thơ).<br>'
+                    . '• <strong>Khung giờ giao hàng:</strong> Sáng (<code>08:00 - 11:00</code>) & Chiều (<code>14:00 - 17:00</code>). Chỉ hiển thị & bắt buộc khi khách chọn phương thức GrabExpress.<br>'
                     . '• <strong>Đẩy đơn & Trạng thái:</strong> Chuyển đơn sang <code>Chuyển giao hàng</code> để gọi GrabExpress API; Webhook tự cập nhật sang <code>Giao hàng thành công</code> hoặc <code>Giao hàng thất bại</code>.'
                     . '</div>',
             ],
@@ -273,22 +268,6 @@ class LX_Grab_Express_Admin
             ],
         ];
 
-        lx_kit_register_field_group([
-            'key'        => 'group_lx_kit_woo_grab_express_api',
-            'title'      => __('1. Kết nối GrabExpress API', 'lx-landing'),
-            'menu_order' => 0,
-            'location'   => [[['param' => 'options_page', 'operator' => '==', 'value' => self::PAGE_SLUG]]],
-            'fields'     => $api_fields,
-        ]);
-
-        lx_kit_register_field_group([
-            'key'        => 'group_lx_kit_woo_grab_express_origin',
-            'title'      => __('2. Địa chỉ cửa hàng', 'lx-landing'),
-            'menu_order' => 1,
-            'location'   => [[['param' => 'options_page', 'operator' => '==', 'value' => self::PAGE_SLUG]]],
-            'fields'     => $origin_fields,
-        ]);
-
         $webhook_url   = rest_url('lx-kit/v1/grab-express/webhook');
         $webhook_token = LX_Grab_Express_API::get_webhook_token();
         $logs          = get_option(LX_Grab_Express_API::OPTION_LOGS, []);
@@ -316,21 +295,23 @@ class LX_Grab_Express_Admin
             . '</pre>'
             . '</div>';
 
-        lx_kit_register_field_group([
-            'key'        => 'group_lx_kit_woo_grab_express_tools',
-            'title'      => __('3. Webhook & Nhật ký API', 'lx-landing'),
-            'menu_order' => 2,
-            'location'   => [[['param' => 'options_page', 'operator' => '==', 'value' => self::PAGE_SLUG]]],
-            'fields'     => [
-                [
-                    'key'     => 'field_lx_woo_grab_tools_panel',
-                    'label'   => __('Kiểm tra & Webhook', 'lx-landing'),
-                    'name'    => '',
-                    'type'    => 'message',
-                    'message' => $tools_html,
-                ],
+        return array_merge($api_fields, $origin_fields, [
+            [
+                'key'     => 'field_lx_woo_grab_tools_panel',
+                'label'   => __('Kiểm tra & Webhook GrabExpress', 'lx-landing'),
+                'name'    => '',
+                'type'    => 'message',
+                'message' => $tools_html,
             ],
         ]);
+    }
+
+    /**
+     * Giữ method rỗng để tương thích nếu có code cũ gọi trực tiếp.
+     */
+    public static function register_settings_page()
+    {
+        // Đã gộp vào LX_Shipping_Hub (inc-woo/shipping-hub.php)
     }
 
     /**
@@ -402,14 +383,18 @@ class LX_Grab_Express_Admin
 
             function toggleEnvGuide() {
                 var env = $('[name="lx_kit_fields[field_lx_woo_grab_env]"]').val() || 'sandbox';
+                var $mk = $('#lx-grab-guide-mock');
                 var $sb = $('#lx-grab-guide-sandbox');
                 var $pd = $('#lx-grab-guide-production');
                 if (!$sb.length || !$pd.length) return;
-                if (env === 'production') {
-                    $sb.hide();
+                $mk.hide();
+                $sb.hide();
+                $pd.hide();
+                if (env === 'mock') {
+                    $mk.show();
+                } else if (env === 'production') {
                     $pd.show();
                 } else {
-                    $pd.hide();
                     $sb.show();
                 }
             }

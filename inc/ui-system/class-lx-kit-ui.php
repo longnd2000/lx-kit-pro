@@ -700,7 +700,8 @@ class LX_Kit_UI
             'lx-kit-woo-global-services' => 'Add-on',
             'lx-kit-woo-ai-cart'         => 'Giỏ hàng AI',
             'lx-kit-woo-extended'        => 'Woo Mở rộng',
-            'lx-kit-woo-grab-express'    => 'GrabExpress',
+            'lx-kit-woo-shipping'        => 'Vận chuyển',
+            'lx-kit-woo-grab-express'    => 'Vận chuyển',
             'lx-woo-lang-tool'           => 'Ngôn ngữ Woo',
             'lx-kit-chatbot'             => 'Chatbot AI',
             'lx-kit-floating-contacts'   => 'Liên hệ nổi',
@@ -718,7 +719,7 @@ class LX_Kit_UI
 
         $groups_def = [
             'system'   => ['label' => 'Hệ thống', 'slugs' => ['lx-kit-pro', 'lx-kit-pro-license', 'lx-media-cleaner', 'lx-activity-log', 'lx-kit-pro-updater']],
-            'woo'      => ['label' => 'WooCommerce', 'slugs' => ['lx-kit-woo-checkout-fields', 'lx-kit-woo-flash-sale', 'lx-kit-woo-telegram', 'lx-kit-woo-global-services', 'lx-kit-woo-ai-cart', 'lx-kit-woo-extended', 'lx-kit-woo-grab-express', 'lx-woo-lang-tool', 'lx-support-tickets', 'lx-customers', 'lx-staff']],
+            'woo'      => ['label' => 'WooCommerce', 'slugs' => ['lx-kit-woo-checkout-fields', 'lx-kit-woo-flash-sale', 'lx-kit-woo-telegram', 'lx-kit-woo-global-services', 'lx-kit-woo-ai-cart', 'lx-kit-woo-extended', 'lx-kit-woo-shipping', 'lx-kit-woo-grab-express', 'lx-woo-lang-tool', 'lx-support-tickets', 'lx-customers', 'lx-staff']],
             'growth'   => ['label' => 'Chuyển đổi & AI', 'slugs' => ['lx-kit-chatbot', 'lx-kit-floating-contacts', 'lx-kit-cookie-consent', 'lx-kit-woo-google-login', 'lx-kit-zalo-login', 'smart-translate', 'lx-kit-lead-inbox']],
             'security' => ['label' => 'Bảo mật & Code', 'slugs' => ['wp-headers-and-footers', 'lx-cerber']],
         ];

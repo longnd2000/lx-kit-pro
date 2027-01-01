@@ -160,14 +160,14 @@
             return $('#ship-to-different-address-checkbox').is(':checked');
         };
 
-        // Khi chọn Tỉnh hoặc Xã/Phường -> tính lại phí ship ngay
-        $(document.body).on('change', '#billing_state, #billing_city', function () {
+        // Khi chọn Tỉnh, Quận/Huyện hoặc Xã/Phường -> tính lại phí ship ngay
+        $(document.body).on('change', '#billing_state, #billing_city, #billing_lx_ward', function () {
             if (!isShippingDiff()) {
                 triggerCheckoutUpdate(120);
             }
         });
 
-        $(document.body).on('change', '#shipping_state, #shipping_city', function () {
+        $(document.body).on('change', '#shipping_state, #shipping_city, #shipping_lx_ward', function () {
             if (isShippingDiff()) {
                 triggerCheckoutUpdate(120);
             }
@@ -215,12 +215,53 @@
         });
     }
 
+    function isGrabShippingSelected() {
+        var data = window.lxGrabCheckoutData || {};
+        if (!data.grabEnabled) {
+            return false;
+        }
+        var $inputs = $('input[name^="shipping_method"]');
+        if (!$inputs.length) {
+            return !data.ghtkEnabled;
+        }
+        var $checked = $inputs.filter(':checked');
+        var val = '';
+        if ($checked.length) {
+            val = String($checked.first().val() || '');
+        } else {
+            val = String($inputs.first().val() || '');
+        }
+        return val.indexOf('lx_grab_express') === 0;
+    }
+
+    function toggleGrabScheduleBox() {
+        var $box = $('#lx-grab-schedule-box');
+        if (!$box.length) return;
+        if (isGrabShippingSelected()) {
+            $box.stop(true, true).slideDown(150);
+            renderSlotsForSelectedDate();
+        } else {
+            $box.stop(true, true).slideUp(150);
+        }
+    }
+
     $(document).ready(function () {
         bindAddressShippingTriggers();
         bindScheduleEvents();
-        renderSlotsForSelectedDate();
+        toggleGrabScheduleBox();
+
+        $(document.body).on('change', 'input[name^="shipping_method"]', function () {
+            toggleGrabScheduleBox();
+        });
+        $(document.body).on('updated_checkout', function () {
+            toggleGrabScheduleBox();
+        });
 
         // Cập nhật lại mỗi 30 giây phòng trường hợp khách mở trang qua mốc 11:00 hoặc 17:00
-        setInterval(renderSlotsForSelectedDate, 30000);
+        setInterval(function () {
+            if (isGrabShippingSelected()) {
+                renderSlotsForSelectedDate();
+            }
+        }, 30000);
     });
 })(jQuery);

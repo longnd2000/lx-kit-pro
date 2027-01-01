@@ -609,6 +609,7 @@ add_action( 'woocommerce_save_account_details_errors', function( $args, $user ) 
 add_action( 'wp_footer', function() {
     global $wp;
     if ( !is_account_page() || !isset( $wp->query_vars['edit-account'] ) ) return;
+    if ( function_exists('lx_kit_is_3level_address_active') && lx_kit_is_3level_address_active() ) return;
 
     $province_file = LX_KIT_PRO_PATH . 'inc-woo/json/province.json';
     $province_map = array();

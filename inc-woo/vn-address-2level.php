@@ -13,6 +13,11 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Khi bật GHTK -> hệ thống chuyển sang địa chỉ 3 cấp (vn-address-3level.php) để khớp API GHTK 100%
+if (!empty(get_option('options_lx_woo_ghtk_enable', 0))) {
+    return;
+}
+
 /**
  * Đọc danh sách Tỉnh/Thành phố từ province.json (cached theo request).
  *

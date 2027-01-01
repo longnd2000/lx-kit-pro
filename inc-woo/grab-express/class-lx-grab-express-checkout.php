@@ -73,11 +73,39 @@ class LX_Grab_Express_Checkout
     }
 
     /**
+     * Kiểm tra GHTK có đang bật song song không.
+     */
+    public static function is_ghtk_enabled()
+    {
+        return !empty(get_option('options_lx_woo_ghtk_enable', 0));
+    }
+
+    /**
+     * Kiểm tra phương thức vận chuyển khách đang chọn có phải GrabExpress không.
+     */
+    public static function is_grab_method_selected($use_post = false)
+    {
+        if ($use_post && isset($_POST['shipping_method']) && is_array($_POST['shipping_method'])) {
+            $chosen = sanitize_text_field(wp_unslash($_POST['shipping_method'][0] ?? ''));
+            return strpos($chosen, 'lx_grab_express') === 0;
+        }
+        if (function_exists('WC') && WC()->session) {
+            $methods = (array) WC()->session->get('chosen_shipping_methods', []);
+            if (!empty($methods[0])) {
+                return strpos((string) $methods[0], 'lx_grab_express') === 0;
+            }
+        }
+        // Nếu chỉ bật GrabExpress (không bật GHTK) thì mặc định coi là đang chọn Grab
+        return !self::is_ghtk_enabled();
+    }
+
+    /**
      * Giới hạn danh sách Tỉnh/TP trên Checkout đúng theo thành phố của cửa hàng.
+     * Chỉ khóa khi CHỈ bật GrabExpress (tắt GHTK). Khi bật GHTK -> mở toàn quốc 63 tỉnh/thành.
      */
     public static function sync_checkout_states_to_origin($states)
     {
-        if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0))) {
+        if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0)) || self::is_ghtk_enabled()) {
             return $states;
         }
         if (is_admin() && !wp_doing_ajax()) {
@@ -98,7 +126,7 @@ class LX_Grab_Express_Checkout
      */
     public static function sync_checkout_state_fields_to_origin($fields)
     {
-        if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0))) {
+        if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0)) || self::is_ghtk_enabled()) {
             return $fields;
         }
         $origin = self::get_origin_province_for_checkout('');
@@ -118,14 +146,14 @@ class LX_Grab_Express_Checkout
     }
 
     /**
-     * Ghi đè giá trị state đã lưu cũ của tài khoản (VD: Hưng Yên) thành đúng thành phố cửa hàng trên Checkout.
+     * Ghi đè giá trị state đã lưu cũ của tài khoản thành đúng thành phố cửa hàng trên Checkout (khi chỉ bật Grab).
      */
     public static function override_checkout_state_value($value, $input)
     {
         if ($input !== 'billing_state' && $input !== 'shipping_state') {
             return $value;
         }
-        if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0))) {
+        if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0)) || self::is_ghtk_enabled()) {
             return $value;
         }
         $origin = self::get_origin_province_for_checkout('');
@@ -133,11 +161,11 @@ class LX_Grab_Express_Checkout
     }
 
     /**
-     * Ép dữ liệu POST state khi đặt hàng đúng theo thành phố cửa hàng.
+     * Ép dữ liệu POST state khi đặt hàng đúng theo thành phố cửa hàng (chỉ khi chỉ bật Grab).
      */
     public static function force_posted_state_to_origin($data)
     {
-        if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0)) || !is_array($data)) {
+        if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0)) || self::is_ghtk_enabled() || !is_array($data)) {
             return $data;
         }
         $origin = self::get_origin_province_for_checkout('');
@@ -155,7 +183,9 @@ class LX_Grab_Express_Checkout
      */
     public static function enqueue_checkout_assets()
     {
-        if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0))) {
+        $grab_on = !empty(lx_grab_get_opt('lx_woo_grab_enable', 0));
+        $ghtk_on = self::is_ghtk_enabled();
+        if (!$grab_on && !$ghtk_on) {
             return;
         }
         if (!function_exists('is_checkout') || !is_checkout() || (function_exists('is_order_received_page') && is_order_received_page())) {
@@ -183,8 +213,11 @@ class LX_Grab_Express_Checkout
                 true
             );
             wp_localize_script('lx-grab-express-checkout', 'lxGrabCheckoutData', [
-                'schedule' => LX_Grab_Express_Schedule::get_frontend_config(),
-                'i18n'     => [
+                'grabEnabled'    => $grab_on,
+                'ghtkEnabled'    => $ghtk_on,
+                'originProvince' => self::get_origin_province_for_checkout(''),
+                'schedule'       => $grab_on ? LX_Grab_Express_Schedule::get_frontend_config() : null,
+                'i18n'           => [
                     'morningLabel'   => LX_Grab_Express_Schedule::get_slot_definitions()[LX_Grab_Express_Schedule::SLOT_MORNING]['label'],
                     'afternoonLabel' => LX_Grab_Express_Schedule::get_slot_definitions()[LX_Grab_Express_Schedule::SLOT_AFTERNOON]['label'],
                     'pastMorningTip' => __('Đã qua khung giờ sáng hôm nay, hệ thống chỉ hiển thị khung giờ chiều.', 'lx-landing'),
@@ -224,8 +257,9 @@ class LX_Grab_Express_Checkout
 
         $past_morning   = LX_Grab_Express_Schedule::is_past_morning_today();
         $past_afternoon = LX_Grab_Express_Schedule::is_past_afternoon_today();
+        $show_box       = self::is_grab_method_selected(false);
         ?>
-        <div id="lx-grab-schedule-box" class="lx-grab-schedule-box">
+        <div id="lx-grab-schedule-box" class="lx-grab-schedule-box"<?php echo $show_box ? '' : ' style="display:none;"'; ?>>
             <div class="lx-grab-schedule-header">
                 <span class="lx-grab-badge">GrabExpress</span>
                 <h3><?php echo esc_html__('Thời gian giao hàng dự kiến', 'lx-landing'); ?></h3>
@@ -289,7 +323,7 @@ class LX_Grab_Express_Checkout
             parse_str($post_data_raw, $parsed);
         }
         $origin = self::get_origin_province_for_checkout('');
-        if ($origin !== '' && function_exists('WC') && WC()->customer) {
+        if (!self::is_ghtk_enabled() && $origin !== '' && function_exists('WC') && WC()->customer) {
             WC()->customer->set_billing_state($origin);
             WC()->customer->set_shipping_state($origin);
         }
@@ -318,11 +352,17 @@ class LX_Grab_Express_Checkout
             ? (isset($_POST['shipping_state']) ? sanitize_text_field(wp_unslash($_POST['shipping_state'])) : '')
             : (isset($_POST['billing_state']) ? sanitize_text_field(wp_unslash($_POST['billing_state'])) : '');
 
-        if ($dest_state !== '' && !LX_Grab_Express_API::is_supported_province($dest_state)) {
+        // Chỉ chặn ngoại tỉnh khi CHỈ bật GrabExpress (không bật GHTK)
+        if (!self::is_ghtk_enabled() && $dest_state !== '' && !LX_Grab_Express_API::is_supported_province($dest_state)) {
             wc_add_notice(
                 __('Hiện tại cửa hàng chỉ hỗ trợ giao hàng tại Hà Nội, TP. Hồ Chí Minh, Hải Phòng, Đà Nẵng và Cần Thơ (không hỗ trợ ngoại tỉnh).', 'lx-landing'),
                 'error'
             );
+            return;
+        }
+
+        // Chỉ bắt buộc chọn ngày & khung giờ khi khách chọn phương thức GrabExpress
+        if (!self::is_grab_method_selected(true)) {
             return;
         }
 
@@ -345,6 +385,9 @@ class LX_Grab_Express_Checkout
     public static function save_order_meta(WC_Order $order, $data)
     {
         if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0))) {
+            return;
+        }
+        if (!self::is_grab_method_selected(true)) {
             return;
         }
 
@@ -495,6 +538,10 @@ class LX_Grab_Express_Checkout
             $order = wc_get_order($order_id);
         }
         if (!$order || $order->get_meta('_lx_grab_delivery_id') !== '') {
+            return;
+        }
+        // Không đẩy sang GrabExpress nếu đơn này được đặt bằng GHTK
+        if ($order->has_shipping_method('lx_ghtk') && !$order->has_shipping_method('lx_grab_express')) {
             return;
         }
 

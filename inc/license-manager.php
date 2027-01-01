@@ -427,12 +427,12 @@ class LX_Kit_Pro_License
                 'admin_url'            => 'admin.php?page=lx-kit-pro',
             ],
             'woo_grab_express' => [
-                'label'                => 'Woo: Giao hàng GrabExpress & Khung giờ',
+                'label'                => 'Woo: Vận chuyển (GrabExpress & GHTK)',
                 'group'                => 'WooCommerce Mở rộng',
                 'tier'                 => 'pro',
-                'desc'                 => 'Tự động tính phí ship GrabExpress theo Tỉnh -> Xã/Phường -> Địa chỉ và chọn khung giờ giao hàng (Sáng 8h-11h / Chiều 14h-17h).',
+                'desc'                 => 'Tích hợp 2 nhà vận chuyển: GrabExpress (giao nội thành gần cửa hàng kèm khung giờ) và GHTK (toàn quốc & nội thành, địa chỉ 3 cấp).',
                 'has_settings_on_main' => false,
-                'admin_url'            => 'admin.php?page=lx-kit-woo-grab-express',
+                'admin_url'            => 'admin.php?page=lx-kit-woo-shipping',
             ],
         ];
     }

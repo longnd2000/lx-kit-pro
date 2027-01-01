@@ -88,6 +88,18 @@ class LX_Grab_Express_Shipping_Bootstrap
             return $rates;
         }
 
+        // Khi bật song song GHTK, chỉ hiển thị GrabExpress cho đơn giao CÙNG thành phố với cửa hàng
+        if (!empty(get_option('options_lx_woo_ghtk_enable', 0))) {
+            $dest_prov   = trim((string) ($package['destination']['state'] ?? ''));
+            $origin_prov = LX_Grab_Express_Checkout::get_origin_province_for_checkout('');
+            if ($dest_prov === '' || $origin_prov === ''
+                || !LX_Grab_Express_API::is_supported_province($dest_prov)
+                || LX_Grab_Express_API::normalize_province_key($dest_prov) !== LX_Grab_Express_API::normalize_province_key($origin_prov)
+            ) {
+                return $rates;
+            }
+        }
+
         foreach ((array) $rates as $rate) {
             if (is_object($rate) && method_exists($rate, 'get_method_id') && $rate->get_method_id() === 'lx_grab_express') {
                 return $rates;
@@ -129,6 +141,10 @@ class LX_Grab_Express_Shipping_Bootstrap
     public static function custom_no_shipping_message($html)
     {
         if (empty(lx_grab_get_opt('lx_woo_grab_enable', 0))) {
+            return $html;
+        }
+        // Nếu GHTK đang bật, để thông báo thiếu/lỗi GHTK ưu tiên hiển thị khi ngoại tỉnh
+        if (!empty(get_option('options_lx_woo_ghtk_enable', 0))) {
             return $html;
         }
         if (!function_exists('WC') || !WC()->session) {

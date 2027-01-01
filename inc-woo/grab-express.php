@@ -42,9 +42,10 @@ LX_Grab_Express_API::init();
 LX_Grab_Express_Shipping_Bootstrap::init();
 LX_Grab_Express_Checkout::init();
 
-// Nếu bật GrabExpress và bật tự động Địa chỉ VN 2 cấp -> đảm bảo vn-address-2level.php được nạp
+// Nếu bật GrabExpress (và KHÔNG bật GHTK 3 cấp) và bật tự động Địa chỉ VN 2 cấp -> đảm bảo vn-address-2level.php được nạp
 if (
     !empty(lx_grab_get_opt('lx_woo_grab_enable', 0))
+    && empty(get_option('options_lx_woo_ghtk_enable', 0))
     && !empty(lx_grab_get_opt('lx_woo_grab_vn_2level', 1))
     && !function_exists('lx_kit_vn_get_provinces_data')
 ) {

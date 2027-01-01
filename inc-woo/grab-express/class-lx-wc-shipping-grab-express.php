@@ -42,13 +42,13 @@ class LX_WC_Shipping_Grab_Express extends WC_Shipping_Method
 
     public function init_form_fields()
     {
-        $settings_url = admin_url('admin.php?page=lx-kit-woo-grab-express');
+        $settings_url = admin_url('admin.php?page=lx-kit-woo-shipping');
         $this->form_fields = [
             'info' => [
                 'title'       => __('Cấu hình tập trung', 'lx-landing'),
                 'type'        => 'title',
                 'description' => sprintf(
-                    __('Toàn bộ cấu hình API GrabExpress, điểm lấy hàng, khung giờ và phí dự phòng được quản lý tại <a href="%s">LX Kit Pro → GrabExpress</a>.', 'lx-landing'),
+                    __('Toàn bộ cấu hình API GrabExpress, điểm lấy hàng, khung giờ và phí dự phòng được quản lý tại <a href="%s">LX Kit Pro → Vận chuyển</a>.', 'lx-landing'),
                     esc_url($settings_url)
                 ),
             ],
@@ -66,10 +66,25 @@ class LX_WC_Shipping_Grab_Express extends WC_Shipping_Method
 
         $dest     = $package['destination'] ?? [];
         $province = trim((string) ($dest['state'] ?? ''));
-        $ward     = trim((string) ($dest['city'] ?? ''));
+        $is_3l    = function_exists('lx_kit_is_3level_address_active') && lx_kit_is_3level_address_active();
+        $district = $is_3l ? trim((string) ($dest['city'] ?? '')) : '';
+        $ward     = $is_3l
+            ? (function_exists('lx_kit_vn3_get_package_ward') ? lx_kit_vn3_get_package_ward($package) : '')
+            : trim((string) ($dest['city'] ?? ''));
         $street   = trim((string) ($dest['address'] ?? ($dest['address_1'] ?? '')));
 
-        if ($province === '' || $ward === '' || $street === '') {
+        // Nếu bật song song GHTK và đơn hàng ngoài thành phố cửa hàng -> ẩn im lặng GrabExpress
+        if (!empty(get_option('options_lx_woo_ghtk_enable', 0))) {
+            $origin_prov = LX_Grab_Express_Checkout::get_origin_province_for_checkout('');
+            if ($province === '' || $origin_prov === ''
+                || !LX_Grab_Express_API::is_supported_province($province)
+                || LX_Grab_Express_API::normalize_province_key($province) !== LX_Grab_Express_API::normalize_province_key($origin_prov)
+            ) {
+                return;
+            }
+        }
+
+        if ($province === '' || $street === '' || ($ward === '' && $district === '')) {
             self::store_session_quote([
                 'status'  => 'incomplete',
                 'message' => __('Vui lòng chọn Tỉnh/TP, Xã/Phường và nhập Địa chỉ cụ thể để tính phí GrabExpress.', 'lx-landing'),
@@ -95,8 +110,9 @@ class LX_WC_Shipping_Grab_Express extends WC_Shipping_Method
         $km_text = isset($quote['distance_m']) && $quote['distance_m'] > 0
             ? sprintf(' (%s km)', number_format($quote['distance_m'] / 1000, 1))
             : '';
+        $demo_text = (($quote['source'] ?? '') === 'grab_mock' || !empty($quote['is_mock'])) ? ' [Demo]' : '';
 
-        $label = $this->title . $km_text;
+        $label = $this->title . $km_text . $demo_text;
 
         $this->add_rate([
             'id'        => $this->get_rate_id(),

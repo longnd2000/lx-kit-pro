@@ -45,12 +45,25 @@ class LX_Grab_Express_API
     }
 
     /**
-     * Kiểm tra đã cấu hình đủ Client ID & Client Secret chưa.
+     * Kiểm tra chế độ Giả lập / Demo (không cần tài khoản Sandbox / API key).
+     *
+     * @return bool
+     */
+    public static function is_mock_mode()
+    {
+        return (string) lx_grab_get_opt('lx_woo_grab_env', 'sandbox') === 'mock';
+    }
+
+    /**
+     * Kiểm tra đã cấu hình đủ Client ID & Client Secret chưa (hoặc đang chạy Mock/Demo).
      *
      * @return bool
      */
     public static function has_credentials()
     {
+        if (self::is_mock_mode()) {
+            return true;
+        }
         $cid = trim((string) lx_grab_get_opt('lx_woo_grab_client_id', ''));
         $sec = trim((string) lx_grab_get_opt('lx_woo_grab_client_secret', ''));
         return $cid !== '' && $sec !== '';
@@ -64,6 +77,16 @@ class LX_Grab_Express_API
      */
     public static function get_access_token($force_refresh = false)
     {
+        if (self::is_mock_mode()) {
+            self::log('[MOCK] Cấp OAuth2 token giả lập để test nội bộ.', true);
+            return [
+                'access_token' => 'mock_grab_token_' . md5(home_url('/')),
+                'expires_in'   => 604799,
+                'cached'       => false,
+                'is_mock'      => true,
+            ];
+        }
+
         $client_id     = trim((string) lx_grab_get_opt('lx_woo_grab_client_id', ''));
         $client_secret = trim((string) lx_grab_get_opt('lx_woo_grab_client_secret', ''));
         $env           = (string) lx_grab_get_opt('lx_woo_grab_env', 'sandbox');
@@ -530,10 +553,14 @@ class LX_Grab_Express_API
     {
         $dest     = $package['destination'] ?? [];
         $province = trim((string) ($dest['state'] ?? ''));
-        $ward     = trim((string) ($dest['city'] ?? ''));
+        $is_3l    = function_exists('lx_kit_is_3level_address_active') && lx_kit_is_3level_address_active();
+        $district = $is_3l ? trim((string) ($dest['city'] ?? '')) : '';
+        $ward     = $is_3l
+            ? (function_exists('lx_kit_vn3_get_package_ward') ? lx_kit_vn3_get_package_ward($package) : '')
+            : trim((string) ($dest['city'] ?? ''));
         $street   = trim((string) ($dest['address'] ?? ($dest['address_1'] ?? '')));
 
-        if ($province === '' || $ward === '' || $street === '') {
+        if ($province === '' || $street === '' || ($ward === '' && $district === '')) {
             return new WP_Error('grab_incomplete_address', __('Vui lòng chọn Tỉnh/TP, Xã/Phường và nhập Địa chỉ cụ thể.', 'lx-landing'));
         }
 
@@ -564,12 +591,13 @@ class LX_Grab_Express_API
             );
         }
 
-        $dest_geo = self::geocode_address($province, $ward, $street);
+        $ward_for_geo = trim(implode(', ', array_filter([$ward, $district])));
+        $dest_geo = self::geocode_address($province, $ward_for_geo, $street);
         if (is_wp_error($dest_geo)) {
             return $dest_geo;
         }
 
-        $full_dest_address = implode(', ', array_filter([$street, $ward, $province, 'Vietnam']));
+        $full_dest_address = implode(', ', array_filter([$street, $ward, $district, $province, 'Vietnam']));
         $dest_city_code    = self::infer_city_code($province);
 
         $destination = [
@@ -579,8 +607,11 @@ class LX_Grab_Express_API
                 'longitude' => $dest_geo['longitude'],
             ],
             'address_L1'  => $province,
-            'address_L3'  => $ward,
+            'address_L3'  => $ward !== '' ? $ward : $district,
         ];
+        if ($district !== '') {
+            $destination['address_L2'] = $district;
+        }
         if ($dest_city_code !== '') {
             $destination['cityCode'] = $dest_city_code;
         }
@@ -590,6 +621,41 @@ class LX_Grab_Express_API
         $vehicle_type = (string) lx_grab_get_opt('lx_woo_grab_vehicle_type', 'BIKE');
         $chosen_pm    = (function_exists('WC') && WC()->session) ? (string) WC()->session->get('chosen_payment_method') : '';
         $is_cod       = ($chosen_pm === 'cod');
+
+        // Chế độ Giả lập / Demo: tính phí thực tế theo khoảng cách (không gọi Grab API)
+        if (self::is_mock_mode()) {
+            $dist_m = 0;
+            $olat   = (float) ($origin['coordinates']['latitude'] ?? 0);
+            $olng   = (float) ($origin['coordinates']['longitude'] ?? 0);
+            $dlat   = (float) ($destination['coordinates']['latitude'] ?? 0);
+            $dlng   = (float) ($destination['coordinates']['longitude'] ?? 0);
+            if ($olat != 0.0 && $olng != 0.0 && $dlat != 0.0 && $dlng != 0.0) {
+                $dist_m = (int) round(self::calculate_haversine_distance_meters($olat, $olng, $dlat, $dlng) * 1.25);
+            }
+            if ($dist_m < 800) {
+                // Deterministic pseudo-distance 3.2 - 10.8 km dựa theo chuỗi địa chỉ nếu chưa có tọa độ
+                $hash   = abs(crc32(mb_strtolower($full_dest_address, 'UTF-8')));
+                $dist_m = 3200 + ($hash % 7600);
+            }
+            $km     = $dist_m / 1000;
+            $amount = $km <= 2 ? 16000 : (16000 + ceil($km - 2) * 5000);
+            $amount = (float) (round($amount / 1000) * 1000);
+
+            self::log(sprintf('[MOCK] Quote GrabExpress %.1f km -> %s VND (%s)', $km, number_format($amount, 0, ',', '.'), $full_dest_address), true);
+
+            return [
+                'amount'      => $amount,
+                'currency'    => 'VND',
+                'distance_m'  => $dist_m,
+                'service'     => ['type' => $service_type, 'name' => 'GrabExpress (Demo)'],
+                'eta'         => ['pickup' => wp_date(DATE_RFC3339, time() + 900), 'dropoff' => wp_date(DATE_RFC3339, time() + 2700)],
+                'origin'      => $origin,
+                'destination' => $destination,
+                'precision'   => $dest_geo['precision'] ?? 'mock',
+                'source'      => 'grab_mock',
+                'is_mock'     => true,
+            ];
+        }
 
         $payload = [
             'serviceType'   => $service_type,
@@ -601,7 +667,7 @@ class LX_Grab_Express_API
         ];
         if ($is_cod && !empty($package['contents_cost'])) {
             $payload['codType'] = 'REGULAR';
-            $payload['cashOnDelivery'] = ['amount' => (float) $package['contents_cost']];
+            $payload['cashOnDelivery'] = ['amount' => (int) round((float) $package['contents_cost'])];
         }
 
         $quote_cache_key = 'lx_grab_quote_' . md5(wp_json_encode($payload));
@@ -725,15 +791,20 @@ class LX_Grab_Express_API
         }
 
         $province = $order->get_shipping_state() ?: $order->get_billing_state();
-        $ward     = $order->get_shipping_city() ?: $order->get_billing_city();
+        $is_3l    = function_exists('lx_kit_is_3level_address_active') && lx_kit_is_3level_address_active();
+        $district = $is_3l ? ($order->get_shipping_city() ?: $order->get_billing_city()) : '';
+        $ward     = ($is_3l && function_exists('lx_kit_vn3_get_order_ward'))
+            ? lx_kit_vn3_get_order_ward($order, 'shipping')
+            : ($order->get_shipping_city() ?: $order->get_billing_city());
         $street   = $order->get_shipping_address_1() ?: $order->get_billing_address_1();
 
-        $dest_geo = self::geocode_address($province, $ward, $street);
+        $ward_for_geo = trim(implode(', ', array_filter([$ward, $district])));
+        $dest_geo = self::geocode_address($province, $ward_for_geo, $street);
         if (is_wp_error($dest_geo)) {
             return $dest_geo;
         }
 
-        $full_dest = implode(', ', array_filter([$street, $ward, $province, 'Vietnam']));
+        $full_dest = implode(', ', array_filter([$street, $ward, $district, $province, 'Vietnam']));
         $destination = [
             'address'     => $full_dest,
             'coordinates' => [
@@ -741,8 +812,11 @@ class LX_Grab_Express_API
                 'longitude' => $dest_geo['longitude'],
             ],
             'address_L1'  => (string) $province,
-            'address_L3'  => (string) $ward,
+            'address_L3'  => (string) ($ward !== '' ? $ward : $district),
         ];
+        if ($district !== '') {
+            $destination['address_L2'] = (string) $district;
+        }
         $dest_code = self::infer_city_code($province);
         if ($dest_code !== '') {
             $destination['cityCode'] = $dest_code;
@@ -829,7 +903,7 @@ class LX_Grab_Express_API
 
         if ($is_cod) {
             $body['codType'] = 'REGULAR';
-            $body['cashOnDelivery'] = ['amount' => (float) $order->get_total()];
+            $body['cashOnDelivery'] = ['amount' => (int) round((float) $order->get_total())];
         }
 
         // Gắn lịch giao hàng nếu đơn hàng có chọn ngày + khung giờ
@@ -840,6 +914,27 @@ class LX_Grab_Express_API
             if ($sched) {
                 $body['schedule'] = $sched;
             }
+        }
+
+        if (self::is_mock_mode()) {
+            $mock_id  = 'MOCK-GRAB-' . $order->get_id() . '-' . wp_rand(100, 999);
+            $mock_url = 'https://express.grab.com/tracking/' . rawurlencode($mock_id);
+            $res = [
+                'deliveryID'  => $mock_id,
+                'status'      => 'ALLOCATING',
+                'trackingURL' => $mock_url,
+                'pickupPin'   => (string) wp_rand(1000, 9999),
+                'is_mock'     => true,
+            ];
+            $order->update_meta_data('_lx_grab_delivery_id', $mock_id);
+            $order->update_meta_data('_lx_grab_merchant_order_id', $merchant_oid);
+            $order->update_meta_data('_lx_grab_status', 'ALLOCATING');
+            $order->update_meta_data('_lx_grab_tracking_url', $mock_url);
+            $order->update_meta_data('_lx_grab_is_mock', '1');
+            $order->save();
+            $order->add_order_note(sprintf(__('[GIẢ LẬP] Đã tạo vận đơn GrabExpress Demo: %s (Trạng thái: ALLOCATING)', 'lx-landing'), $mock_id));
+            self::log('[MOCK] Create delivery ' . $mock_id . ' for WC Order #' . $order->get_id(), true);
+            return $res;
         }
 
         $res = self::request('POST', '/v1/deliveries', $body);
@@ -873,6 +968,15 @@ class LX_Grab_Express_API
      */
     public static function get_delivery($delivery_id)
     {
+        if (self::is_mock_mode() || strpos((string) $delivery_id, 'MOCK-GRAB-') === 0) {
+            self::log('[MOCK] Get delivery ' . $delivery_id . ' -> IN_DELIVERY', true);
+            return [
+                'deliveryID'  => (string) $delivery_id,
+                'status'      => 'IN_DELIVERY',
+                'trackingURL' => 'https://express.grab.com/tracking/' . rawurlencode((string) $delivery_id),
+                'is_mock'     => true,
+            ];
+        }
         return self::request('GET', '/v1/deliveries/' . rawurlencode($delivery_id));
     }
 
@@ -881,6 +985,10 @@ class LX_Grab_Express_API
      */
     public static function cancel_delivery($delivery_id)
     {
+        if (self::is_mock_mode() || strpos((string) $delivery_id, 'MOCK-GRAB-') === 0) {
+            self::log('[MOCK] Cancel delivery ' . $delivery_id . ' -> CANCELED', true);
+            return ['deliveryID' => (string) $delivery_id, 'status' => 'CANCELED', 'is_mock' => true];
+        }
         return self::request('DELETE', '/v1/deliveries/' . rawurlencode($delivery_id));
     }
 
