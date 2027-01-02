@@ -26,7 +26,26 @@ function lx_checkout_wrapper_start() {
         echo '<div class="lx_checkout_inner">';
         do_action('lx_before_main_content_done');
     }
+    $home_url = home_url('/');
+    $shop_id  = function_exists('wc_get_page_id') ? (int) wc_get_page_id('shop') : 0;
+    $shop_url = $shop_id > 0 ? apply_filters('woocommerce_return_to_shop_redirect', wc_get_page_permalink('shop')) : '';
+
+    echo '<nav class="lx_checkout_breadcrumb" aria-label="' . esc_attr__('Đường dẫn', 'lx-landing') . '">';
+    echo '<a href="' . esc_url($home_url) . '">' . esc_html__('Trang chủ', 'lx-landing') . '</a>';
+    if ($shop_url !== '') {
+        echo '<span class="lx_bc_sep" aria-hidden="true">/</span>';
+        echo '<a href="' . esc_url($shop_url) . '">' . esc_html__('Cửa hàng', 'lx-landing') . '</a>';
+    }
+    echo '<span class="lx_bc_sep" aria-hidden="true">/</span>';
+    echo '<span aria-current="page">' . esc_html__('Thanh toán', 'lx-landing') . '</span>';
+    echo '</nav>';
+
+    echo '<div class="lx_checkout_heading_row">';
     echo '<h1 class="lx_cart_title">' . esc_html__('Thanh toán', 'lx-landing') . '</h1>';
+    if ($shop_url !== '') {
+        echo '<a class="lx_checkout_back_link" href="' . esc_url($shop_url) . '"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>' . esc_html__('Tiếp tục mua sắm', 'lx-landing') . '</span></a>';
+    }
+    echo '</div>';
 }
 add_action('woocommerce_before_checkout_form', 'lx_checkout_wrapper_start', 5);
 

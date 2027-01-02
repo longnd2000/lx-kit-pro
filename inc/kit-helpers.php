@@ -325,6 +325,11 @@ add_action('wp_head', function () {
         body.lx-woo-social-only-login form.woocommerce-form-login button[name="login"],
         body.lx-woo-social-only-login form.woocommerce-form-login .lx_google_separator,
         body.lx-woo-social-only-login form.woocommerce-form-login .lx_zalo_separator,
+        body.lx-woo-social-only-login form.woocommerce-form-login .lx_form_group,
+        body.lx-woo-social-only-login form.woocommerce-form-login .lx_login_meta,
+        body.lx-woo-social-only-login form.woocommerce-form-login .lx_submit_row,
+        body.lx-woo-social-only-login form.woocommerce-form-login .lx_form_switch,
+        body.lx-woo-social-only-login #lx_register_form,
         body.lx-woo-social-only-login #customer_login .u-column2,
         body.lx-woo-social-only-login #customer_login .col-2,
         body.lx-woo-social-only-login form.woocommerce-form-register {

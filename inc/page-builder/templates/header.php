@@ -40,6 +40,12 @@ if ($cta_text === '' && $hotline !== '') {
     $cta_link = '#contact';
 }
 
+// Prefix bare #section anchors with home_url('/') on inner pages so header links still navigate back to homepage sections.
+$is_front_ctx = function_exists('is_front_page') && is_front_page();
+if (!$is_front_ctx && function_exists('home_url') && strpos($cta_link, '#') === 0 && strlen($cta_link) > 1) {
+    $cta_link = home_url('/') . $cta_link;
+}
+
 $has_woo   = !empty($s['header_show_woo']) && class_exists('WooCommerce');
 $site_mode = '';
 if ($has_woo) {
@@ -67,9 +73,20 @@ if ($resolved_menu_id === 0 && function_exists('get_nav_menu_locations')) {
     }
 }
 
-$render_menu_list = function () use ($resolved_menu_id) {
+$render_menu_list = function () use ($resolved_menu_id, $is_front_ctx) {
     if (!function_exists('wp_nav_menu')) {
         return;
+    }
+    $prefix_anchor_filter = null;
+    if (!$is_front_ctx && function_exists('home_url')) {
+        $home_base = home_url('/');
+        $prefix_anchor_filter = static function ($atts) use ($home_base) {
+            if (!empty($atts['href']) && is_string($atts['href']) && strpos($atts['href'], '#') === 0 && strlen($atts['href']) > 1) {
+                $atts['href'] = $home_base . $atts['href'];
+            }
+            return $atts;
+        };
+        add_filter('nav_menu_link_attributes', $prefix_anchor_filter, 20);
     }
     if ($resolved_menu_id > 0) {
         wp_nav_menu([
@@ -79,15 +96,16 @@ $render_menu_list = function () use ($resolved_menu_id) {
             'menu_class'     => 'lx_menu_list',
             'fallback_cb'    => false,
         ]);
-        return;
-    }
-    if (function_exists('has_nav_menu') && has_nav_menu('primary')) {
+    } elseif (function_exists('has_nav_menu') && has_nav_menu('primary')) {
         wp_nav_menu([
             'theme_location' => 'primary',
             'container'      => false,
             'menu_class'     => 'lx_menu_list',
             'fallback_cb'    => false,
         ]);
+    }
+    if ($prefix_anchor_filter !== null) {
+        remove_filter('nav_menu_link_attributes', $prefix_anchor_filter, 20);
     }
 };
 

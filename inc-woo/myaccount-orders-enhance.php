@@ -63,6 +63,31 @@ function lx_kit_woo_myaccount_enqueue_assets()
 }
 
 /**
+ * Guard My Account orders query against missing/zero posts_per_page option
+ * (otherwise WooCommerce HPOS executes LIMIT 0, 0 and hides all customer orders).
+ *
+ * @param array $args WooCommerce orders query args.
+ * @return array
+ */
+add_filter('woocommerce_my_account_my_orders_query', 'lx_kit_woo_ensure_orders_query_limit', 20);
+function lx_kit_woo_ensure_orders_query_limit($args)
+{
+    if (!is_array($args)) {
+        return $args;
+    }
+
+    if (array_key_exists('limit', $args)) {
+        if ((int) $args['limit'] === 0) {
+            $args['limit'] = 10;
+        }
+    } elseif ((int) get_option('posts_per_page', 10) <= 0) {
+        $args['limit'] = 10;
+    }
+
+    return $args;
+}
+
+/**
  * Remove duplicate payment/reviews columns if added by other plugins or snippets.
  *
  * @param array $columns Existing My Account orders table columns.
