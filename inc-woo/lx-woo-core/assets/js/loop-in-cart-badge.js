@@ -64,7 +64,7 @@
             if (isInCart) {
                 $btn.addClass('is-in-cart');
                 $btn.find('i').attr('class', 'fa-solid fa-check');
-                $btn.find('span').text('Đã thêm giỏ hàng');
+                $btn.find('span').text('Đã thêm');
             } else {
                 $btn.removeClass('is-in-cart');
                 $btn.find('i').attr('class', 'fa-solid fa-cart-shopping');
@@ -131,7 +131,7 @@
         if ($button && $button.length && $button.hasClass('lx-loop-atc-btn')) {
             $button.removeClass('is-loading loading').addClass('is-in-cart added');
             $button.find('i').attr('class', 'fa-solid fa-check');
-            $button.find('span').text('Đã thêm giỏ hàng');
+            $button.find('span').text('Đã thêm');
         }
         showAddedToCartToast();
     });

@@ -334,18 +334,116 @@
     }
 
     // 3. Custom WooCommerce Shop Product Filter Drawer
+    function lxOpenFilterDrawer() {
+      const $drawer = $('.lx_shop_filter_drawer, .lx_filter_drawer');
+      $drawer.addClass('is-open');
+      $('.lx_filter_backdrop').addClass('is-open');
+      $('.lx_filter_toggle_btn').attr('aria-expanded', 'true');
+      $('body').addClass('is-menu-open');
+      const $firstInput = $drawer.find('.lx_filter_drawer_close').first();
+      if ($firstInput.length) {
+        setTimeout(() => $firstInput.trigger('focus'), 60);
+      }
+    }
+
+    function lxCloseFilterDrawer() {
+      const $drawer = $('.lx_shop_filter_drawer, .lx_filter_drawer');
+      if (!$drawer.hasClass('is-open')) return;
+      $drawer.removeClass('is-open');
+      $('.lx_filter_backdrop').removeClass('is-open');
+      $('.lx_filter_toggle_btn').attr('aria-expanded', 'false');
+      $('body').removeClass('is-menu-open');
+    }
+
     $(document).on('click', '.lx_filter_toggle_btn', function(e) {
       e.preventDefault();
-      $('.lx_shop_filter_drawer, .lx_filter_drawer').addClass('is-open');
-      $('.lx_filter_backdrop').addClass('is-open');
-      $('body').addClass('is-menu-open'); // Lock scroll
+      lxOpenFilterDrawer();
     });
 
     $(document).on('click', '.lx_filter_drawer_close, .lx_filter_backdrop', function(e) {
       e.preventDefault();
-      $('.lx_shop_filter_drawer, .lx_filter_drawer').removeClass('is-open');
-      $('.lx_filter_backdrop').removeClass('is-open');
-      $('body').removeClass('is-menu-open'); // Unlock scroll
+      lxCloseFilterDrawer();
+    });
+
+    $(document).on('keydown', function(e) {
+      if (e.key === 'Escape') {
+        lxCloseFilterDrawer();
+      }
+    });
+
+    // Price input thousand-separator helpers (e.g. 1000000 -> 1.000.000)
+    function lxPriceRawDigits(val) {
+      return String(val || '').replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+    }
+
+    function lxFormatPriceInput(val) {
+      const digits = lxPriceRawDigits(val);
+      if (!digits) return '';
+      return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    // Price preset quick-select buttons & checked state styling
+    $(document).on('click', '.lx_price_preset_btn', function() {
+      const $btn = $(this);
+      const $form = $btn.closest('.lx_filter_form');
+      const min = $btn.attr('data-min') || '';
+      const max = $btn.attr('data-max') || '';
+      $form.find('.lx_price_preset_btn').removeClass('active');
+      $btn.addClass('active');
+      $form.find('#lx_min_price_input').val(lxFormatPriceInput(min));
+      $form.find('#lx_max_price_input').val(lxFormatPriceInput(max));
+    });
+
+    $(document).on('input', '#lx_min_price_input, #lx_max_price_input', function() {
+      const $input = $(this);
+      const formatted = lxFormatPriceInput($input.val());
+      if ($input.val() !== formatted) {
+        $input.val(formatted);
+      }
+
+      const $form = $input.closest('.lx_filter_form');
+      const minVal = lxPriceRawDigits($form.find('#lx_min_price_input').val());
+      const maxVal = lxPriceRawDigits($form.find('#lx_max_price_input').val());
+      $form.find('.lx_price_preset_btn').each(function() {
+        const $p = $(this);
+        const match = (($p.attr('data-min') || '') === minVal) && (($p.attr('data-max') || '') === maxVal);
+        $p.toggleClass('active', match);
+      });
+    });
+
+    $(document).on('change', '.lx_cat_radio_label input', function() {
+      const $input = $(this);
+      if ($input.attr('type') === 'radio') {
+        const name = $input.attr('name');
+        $input.closest('.lx_filter_group').find('input[name="' + name + '"]').each(function() {
+          $(this).closest('.lx_cat_radio_label').toggleClass('is-checked', this.checked);
+        });
+      } else {
+        $input.closest('.lx_cat_radio_label').toggleClass('is-checked', this.checked);
+      }
+    });
+
+    // Keep URLs clean on filter form submit (strip thousand-separator dots & disable empty inputs)
+    $(document).on('submit', '.lx_filter_form', function() {
+      const $form = $(this);
+      $form.find('input[name="min_price"], input[name="max_price"]').each(function() {
+        const digits = lxPriceRawDigits($(this).val());
+        if (!digits || Number(digits) <= 0) {
+          $(this).prop('disabled', true);
+        } else {
+          $(this).val(digits);
+        }
+      });
+      $form.find('input[name="key"]').each(function() {
+        if (($(this).val() || '').trim() === '') {
+          $(this).prop('disabled', true);
+        }
+      });
+      $form.find('input[type="radio"]:checked').each(function() {
+        if ($(this).val() === '') {
+          $(this).prop('disabled', true);
+        }
+      });
     });
 
     // Dual Price Slider Sync Logic

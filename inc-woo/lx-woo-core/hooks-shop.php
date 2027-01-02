@@ -204,18 +204,169 @@ function lx_close_shop_sidebar() {
 add_action('woocommerce_after_main_content', 'lx_close_shop_sidebar', 9);
 
 /**
- * Thêm nút mở bộ lọc vào toolbar shop
+ * Lấy danh sách bộ lọc đang áp dụng để hiển thị badge & chips xóa nhanh
+ *
+ * @return array{count:int, chips:array<int,array{label:string,url:string,type:string}>, cats:string[], min_price:string, max_price:string, key:string, shop_url:string, orderby:string}
+ */
+function lx_woo_get_active_filters() {
+    $shop_page_id = function_exists('wc_get_page_id') ? wc_get_page_id('shop') : 0;
+    $shop_url     = ($shop_page_id && $shop_page_id > 0) ? get_permalink($shop_page_id) : home_url('/');
+
+    $current_cats = isset($_GET['filter_cat']) ? (array) wp_unslash($_GET['filter_cat']) : array();
+    $current_cats = array_values(array_filter(array_map('sanitize_text_field', $current_cats)));
+
+    $min_price = isset($_GET['min_price']) ? sanitize_text_field(wp_unslash($_GET['min_price'])) : '';
+    $max_price = isset($_GET['max_price']) ? sanitize_text_field(wp_unslash($_GET['max_price'])) : '';
+    if ($min_price !== '' && floatval($min_price) <= 0) {
+        $min_price = '';
+    }
+    if ($max_price !== '' && floatval($max_price) <= 0) {
+        $max_price = '';
+    }
+
+    $search_key = isset($_GET['key']) ? trim(sanitize_text_field(wp_unslash($_GET['key']))) : '';
+    $orderby    = isset($_GET['orderby']) ? sanitize_text_field(wp_unslash($_GET['orderby'])) : '';
+
+    $chips = array();
+
+    // Helper build URL giữ nguyên các tham số lọc khác
+    $build_url = static function ($overrides = array()) use ($shop_url, $current_cats, $min_price, $max_price, $search_key, $orderby) {
+        $params = array();
+        $cats   = array_key_exists('filter_cat', $overrides) ? $overrides['filter_cat'] : $current_cats;
+        $min    = array_key_exists('min_price', $overrides) ? $overrides['min_price'] : $min_price;
+        $max    = array_key_exists('max_price', $overrides) ? $overrides['max_price'] : $max_price;
+        $key    = array_key_exists('key', $overrides) ? $overrides['key'] : $search_key;
+        $ord    = array_key_exists('orderby', $overrides) ? $overrides['orderby'] : $orderby;
+
+        if (!empty($cats)) {
+            $params['filter_cat'] = array_values($cats);
+        }
+        if ($min !== '') {
+            $params['min_price'] = $min;
+        }
+        if ($max !== '') {
+            $params['max_price'] = $max;
+        }
+        if ($key !== '') {
+            $params['key'] = $key;
+        }
+        if ($ord !== '') {
+            $params['orderby'] = $ord;
+        }
+
+        // Preserve any active attribute filters
+        foreach ($_GET as $gk => $gv) {
+            if (strpos($gk, 'filter_') === 0 && $gk !== 'filter_cat' && !array_key_exists($gk, $overrides) && $gv !== '') {
+                $params[$gk] = wc_clean(wp_unslash($gv));
+            }
+        }
+
+        return empty($params) ? $shop_url : add_query_arg($params, $shop_url);
+    };
+
+    // Chip: Từ khóa
+    if ($search_key !== '') {
+        $chips[] = array(
+            'label' => sprintf(__('Từ khóa: "%s"', 'lx-landing'), $search_key),
+            'url'   => $build_url(array('key' => '')),
+            'type'  => 'search',
+        );
+    }
+
+    // Chips: Danh mục đã chọn
+    foreach ($current_cats as $cat_slug) {
+        $term = get_term_by('slug', $cat_slug, 'product_cat');
+        $term_name = ($term && !is_wp_error($term)) ? $term->name : $cat_slug;
+        $remaining = array_values(array_diff($current_cats, array($cat_slug)));
+        $chips[] = array(
+            'label' => $term_name,
+            'url'   => $build_url(array('filter_cat' => $remaining)),
+            'type'  => 'category',
+        );
+    }
+
+    // Chip: Khoảng giá
+    if ($min_price !== '' || $max_price !== '') {
+        if ($min_price !== '' && $max_price !== '') {
+            $price_label = number_format(floatval($min_price), 0, ',', '.') . 'đ – ' . number_format(floatval($max_price), 0, ',', '.') . 'đ';
+        } elseif ($min_price !== '') {
+            $price_label = sprintf(__('Từ %sđ', 'lx-landing'), number_format(floatval($min_price), 0, ',', '.'));
+        } else {
+            $price_label = sprintf(__('Dưới %sđ', 'lx-landing'), number_format(floatval($max_price), 0, ',', '.'));
+        }
+        $chips[] = array(
+            'label' => $price_label,
+            'url'   => $build_url(array('min_price' => '', 'max_price' => '')),
+            'type'  => 'price',
+        );
+    }
+
+    // Chips: Thuộc tính cấu hình qua ACF
+    if (function_exists('get_field')) {
+        $selected_attributes = get_field('lx_woo_filter_attributes', 'option');
+        if (!empty($selected_attributes) && is_array($selected_attributes)) {
+            foreach ($selected_attributes as $attr_slug) {
+                $clean_slug  = str_replace('pa_', '', $attr_slug);
+                $filter_name = 'filter_' . $clean_slug;
+                if (!empty($_GET[$filter_name])) {
+                    $val = wc_clean(wp_unslash($_GET[$filter_name]));
+                    if (is_array($val)) {
+                        $val = reset($val);
+                    }
+                    if ($val !== '') {
+                        $term = get_term_by('slug', $val, $attr_slug);
+                        $label_val = ($term && !is_wp_error($term)) ? $term->name : $val;
+                        $chips[] = array(
+                            'label' => wc_attribute_label($attr_slug) . ': ' . $label_val,
+                            'url'   => $build_url(array($filter_name => '')),
+                            'type'  => 'attribute',
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    return array(
+        'count'     => count($chips),
+        'chips'     => $chips,
+        'cats'      => $current_cats,
+        'min_price' => $min_price,
+        'max_price' => $max_price,
+        'key'       => $search_key,
+        'orderby'   => $orderby,
+        'shop_url'  => $shop_url,
+        'reset_url' => $orderby !== '' ? add_query_arg('orderby', $orderby, $shop_url) : $shop_url,
+    );
+}
+
+/**
+ * Thêm nút mở bộ lọc tối giản vào toolbar shop (có badge số lượng khi đang lọc)
  */
 function lx_woo_filter_button() {
     if (is_shop() || is_product_category() || is_product_tag()) {
         $layout_style = function_exists('lx_get_field') ? lx_get_field('lx_woo_layout_style', 'option') : (function_exists('get_field') ? get_field('lx_woo_layout_style', 'option') : 'default');
         if (empty($layout_style)) $layout_style = 'default';
-        $btn_class = ($layout_style === 'sidebar') ? 'lx_filter_toggle_btn d-xl-none' : 'lx_filter_toggle_btn';
+
+        $active = lx_woo_get_active_filters();
+        $has_filters = $active['count'] > 0;
+        $btn_class = 'lx_filter_toggle_btn';
+        if ($layout_style === 'sidebar') {
+            $btn_class .= ' d-xl-none';
+        }
+        if ($has_filters) {
+            $btn_class .= ' has-active';
+        }
         ?>
-        <button type="button" class="<?php echo esc_attr($btn_class); ?>">
-            <i class="fa-solid fa-sliders"></i>
-            <span><?php esc_html_e('Bộ lọc', 'lx-landing'); ?></span>
-        </button>
+        <div class="lx_toolbar_left">
+            <button type="button" class="<?php echo esc_attr($btn_class); ?>" aria-expanded="false" aria-controls="lx-shop-filter-drawer">
+                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                <span><?php esc_html_e('Bộ lọc', 'lx-landing'); ?></span>
+                <?php if ($has_filters) : ?>
+                    <span class="lx_filter_count_badge" aria-label="<?php echo esc_attr(sprintf(__('%d bộ lọc đang bật', 'lx-landing'), $active['count'])); ?>"><?php echo (int) $active['count']; ?></span>
+                <?php endif; ?>
+            </button>
+        </div>
         <?php
     }
 }
@@ -228,102 +379,139 @@ function lx_woo_filter_drawer() {
     if (!class_exists('WooCommerce')) {
         return;
     }
-    
 
-    $current_cats = isset($_GET['filter_cat']) ? (array) $_GET['filter_cat'] : array();
-    $current_cats = array_map('sanitize_text_field', $current_cats);
+    $active = lx_woo_get_active_filters();
+    $current_cats = $active['cats'];
     if ( empty( $current_cats ) && is_product_category() ) {
         $current_term = get_queried_object();
         if ( $current_term && ! is_wp_error( $current_term ) ) {
             $current_cats = array( $current_term->slug );
         }
     }
-    $current_tags = isset($_GET['product_tag']) ? (array) $_GET['product_tag'] : array();
-    $min_price = isset($_GET['min_price']) ? sanitize_text_field($_GET['min_price']) : '';
-    $max_price = isset($_GET['max_price']) ? sanitize_text_field($_GET['max_price']) : '';
-    $search_query = isset($_GET['key']) ? sanitize_text_field($_GET['key']) : '';
-    
-    // Get absolute min and max prices from product catalog
-    global $wpdb;
-    $prices = $wpdb->get_row( "
-        SELECT MIN( CAST( meta_value AS DECIMAL(10,2) ) ) as min_price, MAX( CAST( meta_value AS DECIMAL(10,2) ) ) as max_price
-        FROM {$wpdb->postmeta}
-        WHERE meta_key = '_price' AND meta_value > 0
-    " );
-    $db_min_price = $prices ? floor($prices->min_price) : 0;
-    $db_max_price = $prices ? ceil($prices->max_price) : 0;
-    
-    // Fallback if no prices found
-    if ($db_max_price <= $db_min_price) {
-        $db_max_price = 1000000;
-    }
+    $min_price = $active['min_price'];
+    $max_price = $active['max_price'];
+    $search_query = $active['key'];
 
-    $current_min = $min_price !== '' ? intval($min_price) : $db_min_price;
-    $current_max = $max_price !== '' ? intval($max_price) : $db_max_price;
-
-    $min_placeholder = $db_min_price > 0 ? number_format($db_min_price, 0, ',', '.') : __('Từ', 'lx-landing');
-    $max_placeholder = $db_max_price > 0 ? number_format($db_max_price, 0, ',', '.') : __('Đến', 'lx-landing');
+    // Price presets (VNĐ) tailored for clean one-tap selection
+    $price_presets = array(
+        array('label' => __('Tất cả', 'lx-landing'),          'min' => '',        'max' => ''),
+        array('label' => __('Dưới 100k', 'lx-landing'),       'min' => '',        'max' => '100000'),
+        array('label' => __('100k – 500k', 'lx-landing'),     'min' => '100000',  'max' => '500000'),
+        array('label' => __('500k – 1 triệu', 'lx-landing'),  'min' => '500000',  'max' => '1000000'),
+        array('label' => __('Trên 1 triệu', 'lx-landing'),    'min' => '1000000', 'max' => ''),
+    );
 
     // Get all product categories
     $categories = get_terms( array(
         'taxonomy'   => 'product_cat',
         'hide_empty' => true,
+        'orderby'    => 'count',
+        'order'      => 'DESC',
     ) );
 
-    // Get all product tags
-    $tags = get_terms( array(
-        'taxonomy'   => 'product_tag',
-        'hide_empty' => true,
-    ) );
+    $layout_style = function_exists('lx_get_field') ? lx_get_field('lx_woo_layout_style', 'option') : (function_exists('get_field') ? get_field('lx_woo_layout_style', 'option') : 'default');
+    if (empty($layout_style)) $layout_style = 'default';
+    $is_sidebar = ($layout_style === 'sidebar');
+    $form_action = $active['shop_url'];
     ?>
-    <div class="lx_filter_backdrop"></div>
-    <div class="lx_shop_filter_drawer">
-        <?php
-        $layout_style = function_exists('lx_get_field') ? lx_get_field('lx_woo_layout_style', 'option') : (function_exists('get_field') ? get_field('lx_woo_layout_style', 'option') : 'default');
-        if (empty($layout_style)) $layout_style = 'default';
-        $header_class = ($layout_style === 'sidebar') ? 'lx_filter_drawer_header d-flex d-lg-none' : 'lx_filter_drawer_header';
-        ?>
+    <div class="lx_filter_backdrop" aria-hidden="true"></div>
+    <div id="lx-shop-filter-drawer" class="lx_shop_filter_drawer" <?php echo !$is_sidebar ? 'role="dialog" aria-modal="true" aria-label="' . esc_attr__('Bộ lọc sản phẩm', 'lx-landing') . '"' : ''; ?>>
         <div class="lx_filter_drawer_header">
-            <?php $filter_title = __('Bộ lọc', 'lx-landing'); ?>
-            <h3><i class="fa-solid fa-sliders" style="margin-right: 8px; color: var(--primary, #0d6efd);"></i><?php echo esc_html($filter_title); ?></h3>
-            <button type="button" class="lx_filter_drawer_close" aria-label="Đóng bộ lọc"><i class="fa-solid fa-xmark"></i></button>
+            <h3>
+                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                <span><?php esc_html_e('Bộ lọc sản phẩm', 'lx-landing'); ?></span>
+                <?php if ($active['count'] > 0) : ?>
+                    <span class="lx_filter_count_badge"><?php echo (int) $active['count']; ?></span>
+                <?php endif; ?>
+            </h3>
+            <button type="button" class="lx_filter_drawer_close" aria-label="<?php esc_attr_e('Đóng bộ lọc', 'lx-landing'); ?>">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
         </div>
-        <div class="lx_filter_drawer_body">
-            <?php
-            $form_action = get_permalink(wc_get_page_id('shop'));
-            ?>
-            <form method="get" action="<?php echo $form_action; ?>" class="lx_filter_form">
-                
-                <!-- Search block removed -->
-                
+
+        <form method="get" action="<?php echo esc_url($form_action); ?>" class="lx_filter_form" id="lx-filter-form">
+            <div class="lx_filter_drawer_body">
+                <!-- Search by keyword -->
+                <div class="lx_filter_group lx_filter_search_group">
+                    <h4><?php esc_html_e('Tìm kiếm', 'lx-landing'); ?></h4>
+                    <div class="lx_filter_search_box">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <input
+                            type="search"
+                            name="key"
+                            value="<?php echo esc_attr($search_query); ?>"
+                            placeholder="<?php esc_attr_e('Tìm tên sản phẩm...', 'lx-landing'); ?>"
+                            autocomplete="off"
+                            aria-label="<?php esc_attr_e('Tìm tên sản phẩm', 'lx-landing'); ?>"
+                        />
+                    </div>
+                </div>
+
                 <!-- Categories -->
                 <?php if (!empty($categories) && !is_wp_error($categories)) : ?>
                     <div class="lx_filter_group">
                         <h4><?php esc_html_e('Danh mục', 'lx-landing'); ?></h4>
                         <div class="lx_filter_categories_list">
-                            <?php foreach ($categories as $cat) : 
+                            <?php foreach ($categories as $cat) :
                                 $is_checked = in_array($cat->slug, $current_cats, true);
                             ?>
-                                <label class="lx_cat_radio_label">
-                                    <input type="checkbox" name="filter_cat[]" value="<?php echo $cat->slug; ?>" <?php checked($is_checked); ?> />
-                                    <span class="cat-checkbox-box"></span>
-                                    <span class="cat-name"><?php echo $cat->name; ?></span>
-                                    <span class="cat-count"><?php echo $cat->count; ?></span>
+                                <label class="lx_cat_radio_label <?php echo $is_checked ? 'is-checked' : ''; ?>">
+                                    <input type="checkbox" name="filter_cat[]" value="<?php echo esc_attr($cat->slug); ?>" <?php checked($is_checked); ?> />
+                                    <span class="cat-checkbox-box" aria-hidden="true"></span>
+                                    <span class="cat-name"><?php echo esc_html($cat->name); ?></span>
+                                    <span class="cat-count"><?php echo (int) $cat->count; ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
                     </div>
                 <?php endif; ?>
-                <!-- Tags (Removed visual UI, only preserve active query tag in hidden input if on tag archive) -->
-                <?php if (is_product_tag() && !is_shop()) : 
+
+                <!-- Price range -->
+                <div class="lx_filter_group lx_filter_price_group">
+                    <h4><?php esc_html_e('Khoảng giá', 'lx-landing'); ?></h4>
+                    <div class="lx_price_presets">
+                        <?php foreach ($price_presets as $preset) :
+                            $is_preset_active = ((string) $min_price === (string) $preset['min']) && ((string) $max_price === (string) $preset['max']);
+                        ?>
+                            <button
+                                type="button"
+                                class="lx_price_preset_btn <?php echo $is_preset_active ? 'active' : ''; ?>"
+                                data-min="<?php echo esc_attr($preset['min']); ?>"
+                                data-max="<?php echo esc_attr($preset['max']); ?>"
+                            >
+                                <?php echo esc_html($preset['label']); ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="lx_filter_price_inputs">
+                        <div class="lx_price_field">
+                            <label for="lx_min_price_input"><?php esc_html_e('Từ', 'lx-landing'); ?></label>
+                            <div class="lx_price_input_wrap">
+                                <input type="text" id="lx_min_price_input" name="min_price" inputmode="numeric" autocomplete="off" value="<?php echo $min_price !== '' ? esc_attr(number_format((float) $min_price, 0, ',', '.')) : ''; ?>" placeholder="0" />
+                                <span class="lx_price_unit">đ</span>
+                            </div>
+                        </div>
+                        <span class="lx_price_sep" aria-hidden="true">–</span>
+                        <div class="lx_price_field">
+                            <label for="lx_max_price_input"><?php esc_html_e('Đến', 'lx-landing'); ?></label>
+                            <div class="lx_price_input_wrap">
+                                <input type="text" id="lx_max_price_input" name="max_price" inputmode="numeric" autocomplete="off" value="<?php echo $max_price !== '' ? esc_attr(number_format((float) $max_price, 0, ',', '.')) : ''; ?>" placeholder="<?php esc_attr_e('Tối đa', 'lx-landing'); ?>" />
+                                <span class="lx_price_unit">đ</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tags (preserve active query tag in hidden input if on tag archive) -->
+                <?php if (is_product_tag() && !is_shop()) :
                     $current_term = get_queried_object();
                     if ($current_term && !is_wp_error($current_term)) :
                 ?>
                     <input type="hidden" name="product_tag[]" value="<?php echo esc_attr($current_term->slug); ?>" />
-                <?php 
+                <?php
                     endif;
                 endif; ?>
-                
+
                 <!-- Attributes -->
                 <?php
                 if (function_exists('get_field')) {
@@ -331,37 +519,37 @@ function lx_woo_filter_drawer() {
                     if (!empty($selected_attributes) && is_array($selected_attributes)) {
                         foreach ($selected_attributes as $attr_slug) {
                             $attr_terms = get_terms([
-                                'taxonomy' => $attr_slug,
+                                'taxonomy'   => $attr_slug,
                                 'hide_empty' => true,
                             ]);
-                            
+
                             if (!empty($attr_terms) && !is_wp_error($attr_terms)) {
-                                $clean_slug = str_replace('pa_', '', $attr_slug);
+                                $clean_slug  = str_replace('pa_', '', $attr_slug);
                                 $filter_name = 'filter_' . $clean_slug;
-                                
+
                                 $current_attr_values = isset($_GET[$filter_name]) ? wc_clean(wp_unslash($_GET[$filter_name])) : '';
                                 if (is_array($current_attr_values)) {
-                                    $current_attr_values = $current_attr_values[0]; // If it was array, take first
+                                    $current_attr_values = reset($current_attr_values);
                                 }
-                                
+
                                 $attr_label = wc_attribute_label($attr_slug);
                                 ?>
                                 <div class="lx_filter_group">
                                     <h4><?php echo esc_html($attr_label); ?></h4>
                                     <div class="lx_filter_categories_list">
-                                        <label class="lx_cat_radio_label">
+                                        <label class="lx_cat_radio_label <?php echo empty($current_attr_values) ? 'is-checked' : ''; ?>">
                                             <input type="radio" name="<?php echo esc_attr($filter_name); ?>" value="" <?php checked(empty($current_attr_values)); ?> />
-                                            <span class="cat-radio-circle"></span>
+                                            <span class="cat-radio-circle" aria-hidden="true"></span>
                                             <span class="cat-name"><?php echo esc_html__('Tất cả', 'lx-landing') . ' ' . strtolower($attr_label); ?></span>
                                         </label>
-                                        <?php foreach ($attr_terms as $term) : 
+                                        <?php foreach ($attr_terms as $term) :
                                             $is_checked = ($term->slug === $current_attr_values);
                                         ?>
-                                            <label class="lx_cat_radio_label">
+                                            <label class="lx_cat_radio_label <?php echo $is_checked ? 'is-checked' : ''; ?>">
                                                 <input type="radio" name="<?php echo esc_attr($filter_name); ?>" value="<?php echo esc_attr($term->slug); ?>" <?php checked($is_checked); ?> />
-                                                <span class="cat-radio-circle"></span>
+                                                <span class="cat-radio-circle" aria-hidden="true"></span>
                                                 <span class="cat-name"><?php echo esc_html($term->name); ?></span>
-                                                <span class="cat-count"><?php echo esc_html($term->count); ?></span>
+                                                <span class="cat-count"><?php echo (int) $term->count; ?></span>
                                             </label>
                                         <?php endforeach; ?>
                                     </div>
@@ -372,66 +560,28 @@ function lx_woo_filter_drawer() {
                     }
                 }
                 ?>
-                
-                                <!-- Price Range Radio (Removed) -->
-                        <input type="hidden" name="min_price" id="lx_hidden_min_price" value="<?php echo esc_attr($min_price); ?>" />
-                        <input type="hidden" name="max_price" id="lx_hidden_max_price" value="<?php echo esc_attr($max_price); ?>" />
-                <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    var form = document.querySelector('.lx_filter_form');
-                    if (form) {
-                        var submitForm = function() {
-                            var checkedRange = form.querySelector('input[name="price_range"]:checked');
-                            var minInput = document.getElementById('lx_hidden_min_price');
-                            var maxInput = document.getElementById('lx_hidden_max_price');
-                            
-                            if (checkedRange && checkedRange.value) {
-                                var parts = checkedRange.value.split('-');
-                                minInput.value = (parts[0] > 0) ? parts[0] : '';
-                                maxInput.value = (parts[1] < 999999999) ? parts[1] : '';
-                                minInput.disabled = (minInput.value === '');
-                                maxInput.disabled = (maxInput.value === '');
-                            } else {
-                                minInput.value = '';
-                                maxInput.value = '';
-                                minInput.disabled = true;
-                                maxInput.disabled = true;
-                            }
-                            
-                            // Temporarily disable price_range radios so they don't appear in the URL query string
-                            form.querySelectorAll('input[name="price_range"]').forEach(function(r) {
-                                r.disabled = true;
-                            });
-                            
-                            form.submit();
-                        };
 
-                        // Auto submit on input change
-                        form.querySelectorAll('input').forEach(function(input) {
-                            input.addEventListener('change', function() {
-                                submitForm();
-                            });
-                        });
-
-                        form.addEventListener('submit', function(e) {
-                            e.preventDefault();
-                            submitForm();
-                        });
-                    }
-                });
-                </script>
-                
-                <!-- WooCommerce default order sorting preservation if any -->
-                <?php if (isset($_GET['orderby'])) : ?>
-                    <input type="hidden" name="orderby" value="<?php echo sanitize_text_field($_GET['orderby']); ?>" />
+                <!-- Preserve WooCommerce ordering -->
+                <?php if ($active['orderby'] !== '') : ?>
+                    <input type="hidden" name="orderby" value="<?php echo esc_attr($active['orderby']); ?>" />
                 <?php endif; ?>
-            </form>
-            
-            <?php
-            // Output Most Viewed Products Widget
-            lx_woo_most_viewed_sidebar_widget();
-            ?>
-        </div>
+
+                <?php
+                // Output Most Viewed Products Widget (sidebar mode only)
+                lx_woo_most_viewed_sidebar_widget();
+                ?>
+            </div>
+
+            <div class="lx_filter_drawer_footer">
+                <a href="<?php echo esc_url($active['reset_url']); ?>" class="lx_filter_btn lx_filter_btn_reset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span><?php esc_html_e('Xóa bộ lọc', 'lx-landing'); ?></span>
+                </a>
+                <button type="submit" class="lx_filter_btn lx_filter_btn_submit">
+                    <span><?php esc_html_e('Áp dụng', 'lx-landing'); ?></span>
+                </button>
+            </div>
+        </form>
     </div>
     <?php
 }
@@ -861,6 +1011,79 @@ function lx_woo_loop_btn_wrapper_end() {
 }
 
 /**
+ * Đánh dấu ngữ cảnh đang render trong product loop để chỉ định dạng giá cho thẻ sản phẩm
+ */
+add_action('woocommerce_before_shop_loop_item', function() {
+    $GLOBALS['lx_in_product_loop'] = true;
+}, 1);
+
+add_action('woocommerce_after_shop_loop_item', function() {
+    $GLOBALS['lx_in_product_loop'] = false;
+}, 999);
+
+/**
+ * Định dạng giá tối giản, tinh tế trên thẻ sản phẩm (Shop/Category/Search/Related)
+ * - Biến thể nhiều mức giá: neo giá thấp "Từ 420.000 VNĐ" (không xuống dòng, không lặp badge %)
+ * - Khuyến mãi: giá bán rõ nét + giá gốc gạch ngang màu xám nhạt cùng dòng (badge % giữ duy nhất trên ảnh)
+ * - Giá thường: số rõ nét, đơn vị tiền tệ nhỏ nhẹ
+ */
+add_filter('woocommerce_get_price_html', 'lx_woo_loop_price_html', 25, 2);
+function lx_woo_loop_price_html($price, $product) {
+    if (is_admin() || empty($GLOBALS['lx_in_product_loop']) || !($product instanceof WC_Product)) {
+        return $price;
+    }
+
+    if (strpos((string) $price, 'lx_contact_price') !== false) {
+        return $price;
+    }
+
+    if ($product->is_type('variable')) {
+        $prices = $product->get_variation_prices(true);
+        if (empty($prices['price'])) {
+            return $price;
+        }
+
+        $min_price = (float) current($prices['price']);
+        $max_price = (float) end($prices['price']);
+        $min_reg   = !empty($prices['regular_price']) ? (float) current($prices['regular_price']) : $min_price;
+        $is_sale   = $product->is_on_sale();
+
+        if ($min_price < $max_price) {
+            return '<span class="lx_price_main' . ($is_sale ? ' is-sale' : '') . '">'
+                . '<span class="lx_price_prefix">' . esc_html__('Từ', 'lx-landing') . '</span>'
+                . wc_price($min_price)
+                . '</span>';
+        }
+
+        if ($is_sale && $min_reg > $min_price) {
+            return '<span class="lx_price_main is-sale">' . wc_price($min_price) . '</span>'
+                . '<del class="lx_price_del">' . wc_price($min_reg) . '</del>';
+        }
+
+        return '<span class="lx_price_main">' . wc_price($min_price) . '</span>';
+    }
+
+    if ($product->is_type('simple')) {
+        $display_price = (float) wc_get_price_to_display($product);
+        if ($display_price <= 0) {
+            return $price;
+        }
+
+        if ($product->is_on_sale()) {
+            $regular = (float) wc_get_price_to_display($product, array('price' => $product->get_regular_price()));
+            if ($regular > 0 && $regular > $display_price) {
+                return '<span class="lx_price_main is-sale">' . wc_price($display_price) . '</span>'
+                    . '<del class="lx_price_del">' . wc_price($regular) . '</del>';
+            }
+        }
+
+        return '<span class="lx_price_main">' . wc_price($display_price) . '</span>';
+    }
+
+    return $price;
+}
+
+/**
  * Bọc tiêu đề và giá sản phẩm vào một thẻ div content
  */
 add_action('woocommerce_shop_loop_item_title', function() {
@@ -883,6 +1106,27 @@ add_action('woocommerce_before_shop_loop', 'lx_open_shop_toolbar', 15);
 
 function lx_close_shop_toolbar() {
     echo '</div>';
+    if (function_exists('lx_woo_get_active_filters')) {
+        $active = lx_woo_get_active_filters();
+        if (!empty($active['chips'])) :
+            ?>
+            <div class="lx_active_filters_bar" aria-label="<?php esc_attr_e('Bộ lọc đang áp dụng', 'lx-landing'); ?>">
+                <span class="lx_active_filters_label"><?php esc_html_e('Đang lọc:', 'lx-landing'); ?></span>
+                <div class="lx_active_filters_chips">
+                    <?php foreach ($active['chips'] as $chip) : ?>
+                        <a href="<?php echo esc_url($chip['url']); ?>" class="lx_active_filter_chip" title="<?php echo esc_attr(sprintf(__('Xóa bộ lọc %s', 'lx-landing'), $chip['label'])); ?>">
+                            <span><?php echo esc_html($chip['label']); ?></span>
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+                <a href="<?php echo esc_url($active['reset_url']); ?>" class="lx_active_filters_clear">
+                    <?php esc_html_e('Xóa tất cả', 'lx-landing'); ?>
+                </a>
+            </div>
+            <?php
+        endif;
+    }
 }
 add_action('woocommerce_before_shop_loop', 'lx_close_shop_toolbar', 35);
 
@@ -908,36 +1152,30 @@ function lx_custom_catalog_ordering() {
     $orderby = isset( $_GET['orderby'] ) ? wc_clean( wp_unslash( $_GET['orderby'] ) ) : apply_filters( 'woocommerce_default_catalog_orderby', get_option( 'woocommerce_default_catalog_orderby', 'date' ) );
 
     $options = array(
-        'date'       => 'Mới nhất',
-        'popularity' => 'Bán chạy',
-        'price'      => 'Giá thấp',
-        'price-desc' => 'Giá cao',
+        'date'       => __('Mới nhất', 'lx-landing'),
+        'popularity' => __('Bán chạy', 'lx-landing'),
+        'price'      => __('Giá thấp', 'lx-landing'),
+        'price-desc' => __('Giá cao', 'lx-landing'),
     );
-    
-    if (!is_shop() || is_product_category() || is_product_tag() || is_search()) {
-        unset($options['date']);
-        unset($options['popularity']);
-    }
 
-    // Nếu tùy chọn mặc định không nằm trong 3 nút này, ép nó về 'date' để luôn có 1 nút được active
     if ( ! array_key_exists( $orderby, $options ) ) {
         $orderby = 'date';
     }
 
+    $current_url = remove_query_arg('paged');
     ?>
-    <div class="lx_custom_sort">
-        <div class="lx_sort_buttons">
-            <?php foreach ( $options as $id => $name ) : 
-                $is_active = ( $orderby === $id );
-                $url = add_query_arg( 'orderby', $id );
-            ?>
-                <a href="<?php echo esc_url( $url ); ?>" class="lx_sort_btn <?php echo $is_active ? 'active' : ''; ?>">
-                    <?php echo esc_html( $name ); ?>
-                    <?php if ( $is_active ) : ?>
-                        <i class="fa-solid fa-check"></i>
-                    <?php endif; ?>
-                </a>
-            <?php endforeach; ?>
+    <div class="lx_toolbar_right">
+        <div class="lx_custom_sort" role="group" aria-label="<?php esc_attr_e('Sắp xếp sản phẩm', 'lx-landing'); ?>">
+            <div class="lx_sort_buttons">
+                <?php foreach ( $options as $id => $label ) :
+                    $is_active = ( $orderby === $id );
+                    $url = add_query_arg( 'orderby', $id, $current_url );
+                ?>
+                    <a href="<?php echo esc_url( $url ); ?>" class="lx_sort_btn <?php echo $is_active ? 'active' : ''; ?>" <?php echo $is_active ? 'aria-current="true"' : ''; ?>>
+                        <?php echo esc_html( $label ); ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
         </div>
     </div>
     <?php

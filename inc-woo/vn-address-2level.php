@@ -384,6 +384,9 @@ function lx_kit_vn_address_cascade_script()
 
                 setTimeout(function () {
                     $ward.val(matched || '').trigger('change.select2');
+                    if (matched && $('form.checkout').length) {
+                        $(document.body).trigger('update_checkout');
+                    }
                 }, 60);
             });
         }

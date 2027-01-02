@@ -10,6 +10,10 @@
         if (!$wrap.length) {
             return;
         }
+        var scrollbarW = window.innerWidth - document.documentElement.clientWidth;
+        if (scrollbarW > 0) {
+            document.body.style.setProperty('padding-right', scrollbarW + 'px', 'important');
+        }
         $wrap.find('.lx_woo_cart_panel').addClass('is-active');
         $wrap.find('.lx_woo_cart_panel_overlay').addClass('is-active');
         $('html, body').addClass('lx-cart-open');
@@ -23,6 +27,7 @@
         $wrap.find('.lx_woo_cart_panel').removeClass('is-active');
         $wrap.find('.lx_woo_cart_panel_overlay').removeClass('is-active');
         $('html, body').removeClass('lx-cart-open');
+        document.body.style.removeProperty('padding-right');
     }
 
     function applyFragments(fragments) {

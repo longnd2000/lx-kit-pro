@@ -250,11 +250,30 @@
         bindScheduleEvents();
         toggleGrabScheduleBox();
 
+        var didInitialWardRefresh = false;
+
+        function maybeRefreshStaleShippingQuote() {
+            if (didInitialWardRefresh) return;
+            var $shipCell = $('.woocommerce-shipping-totals td');
+            if (!$shipCell.length || $shipCell.find('input[name^="shipping_method"], .woocommerce-Price-amount').length) {
+                return;
+            }
+            var diff = $('#ship-to-different-address-checkbox').is(':checked');
+            var stateVal = $.trim($(diff ? '#shipping_state' : '#billing_state').val() || '');
+            var cityVal = $.trim($(diff ? '#shipping_city' : '#billing_city').val() || '');
+            var addrVal = $.trim($(diff ? '#shipping_address_1' : '#billing_address_1').val() || '');
+            if (stateVal && cityVal && addrVal) {
+                didInitialWardRefresh = true;
+                triggerCheckoutUpdate(80);
+            }
+        }
+
         $(document.body).on('change', 'input[name^="shipping_method"]', function () {
             toggleGrabScheduleBox();
         });
         $(document.body).on('updated_checkout', function () {
             toggleGrabScheduleBox();
+            maybeRefreshStaleShippingQuote();
         });
 
         // Cập nhật lại mỗi 30 giây phòng trường hợp khách mở trang qua mốc 11:00 hoặc 17:00

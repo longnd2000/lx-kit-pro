@@ -64,14 +64,14 @@ function lx_woo_display_badges($product_id) {
 }
 add_action('lx_woo_product_card_image_badge', 'lx_woo_display_badges', 10);
 
-add_action('woocommerce_single_product_summary', 'woocommerce_breadcrumb', 4);
-
-// Add duplicate breadcrumb for mobile layout (Above gallery)
-add_action('woocommerce_before_single_product_summary', 'lx_woo_mobile_breadcrumb', 5);
-function lx_woo_mobile_breadcrumb() {
-    echo '<div class="lx_mobile_breadcrumb">';
-    woocommerce_breadcrumb();
-    echo '</div>';
+// Hiển thị một breadcrumb gọn gàng trên cùng, phía trên khung sản phẩm (desktop + mobile)
+add_action('woocommerce_before_single_product', 'lx_woo_single_top_breadcrumb', 5);
+function lx_woo_single_top_breadcrumb() {
+    if (is_product()) {
+        echo '<div class="lx_single_breadcrumb">';
+        woocommerce_breadcrumb();
+        echo '</div>';
+    }
 }
 
 add_action('woocommerce_single_product_summary', 'lx_woo_display_single_sku', 4);
@@ -1422,7 +1422,7 @@ function lx_woo_output_recently_viewed_products() {
         while ( $query->have_posts() ) {
             $query->the_post();
             echo '<div class="lx_slide_item">';
-            echo '<ul class="products" style="margin: 0 !important; padding: 0 !important; list-style: none !important; display: block !important; width: 100% !important; background: transparent !important; border: none !important; box-shadow: none !important; min-height: auto !important;">';
+            echo '<ul class="products">';
             wc_get_template_part( 'content', 'product' );
             echo '</ul>';
             echo '</div>';
@@ -1448,12 +1448,12 @@ function lx_woo_output_recently_viewed_products() {
                     $slider.slick({
                         slidesToShow: columns,
                         slidesToScroll: 1,
-                        autoplay: true,
-                        autoplaySpeed: 3000,
+                        autoplay: false,
+                        adaptiveHeight: false,
                         dots: showDots,
                         arrows: showArrows,
-                        prevArrow: '<button type="button" class="slick-prev"><i class="fas fa-chevron-left"></i></button>',
-                        nextArrow: '<button type="button" class="slick-next"><i class="fas fa-chevron-right"></i></button>',
+                        prevArrow: '<button type="button" class="slick-prev" aria-label="Trước"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>',
+                        nextArrow: '<button type="button" class="slick-next" aria-label="Tiếp"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>',
                         responsive: [
                             {
                                 breakpoint: 1200,
@@ -1873,25 +1873,53 @@ function lx_custom_variation_scripts() {
         var $form = $('.variations_form');
         if ($form.length > 0) {
             
-            // 1. Move variation price to main price
+            // 1. Move variation price, sale badge & mobile sticky price to main summary
+            var $saleBadges = $('.lx_gallery_col_wrapper span.onsale, .lx_product_gallery span.onsale');
+            var $stickyPrice = $('.lx_mobile_sticky_buy_bar .lx_mobile_sticky_price');
+            if ($stickyPrice.length && !$stickyPrice.data('original-price')) {
+                $stickyPrice.data('original-price', $stickyPrice.html());
+            }
+
             $form.on('show_variation', function(event, variation) {
                 if (variation.price_html) {
                     var $mainPrice = $('.summary > .price').first();
                     if ($mainPrice.length) {
-                        // Store original if not stored
                         if (!$mainPrice.data('original-price')) {
                             $mainPrice.data('original-price', $mainPrice.html());
                         }
-                        $mainPrice.html(variation.price_html);
+                        var $parsed = $('<div>').html(variation.price_html);
+                        var innerHtml = $parsed.find('.price').length ? $parsed.find('.price').first().html() : variation.price_html;
+                        $mainPrice.html(innerHtml);
+                    }
+                    if ($stickyPrice.length) {
+                        $stickyPrice.html(innerHtml);
+                    }
+                }
+                if ($saleBadges.length) {
+                    var isVarSale = (parseFloat(variation.display_regular_price) > parseFloat(variation.display_price));
+                    if (isVarSale) {
+                        var pct = Math.round(((variation.display_regular_price - variation.display_price) / variation.display_regular_price) * 100);
+                        if (pct > 0) {
+                            $saleBadges.text('-' + pct + '%');
+                        }
+                        $saleBadges.removeClass('is-hidden-variation-sale');
+                    } else {
+                        $saleBadges.addClass('is-hidden-variation-sale');
                     }
                 }
             });
             
-            // Restore main price when variation is cleared
+            // Restore main price & sale badge when variation is cleared
             $form.on('hide_variation', function() {
                 var $mainPrice = $('.summary > .price').first();
                 if ($mainPrice.length && $mainPrice.data('original-price')) {
                     $mainPrice.html($mainPrice.data('original-price'));
+                }
+                if ($stickyPrice.length && $stickyPrice.data('original-price')) {
+                    $stickyPrice.html($stickyPrice.data('original-price'));
+                }
+                if ($saleBadges.length) {
+                    $saleBadges.removeClass('is-hidden-variation-sale');
                 }
             });
             

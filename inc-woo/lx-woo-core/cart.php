@@ -151,20 +151,14 @@ function lx_woo_render_floating_cart_dropdown() {
                             $product_permalink = apply_filters('woocommerce_cart_item_permalink', $_product->is_visible() ? $_product->get_permalink($cart_item) : '', $cart_item, $cart_item_key);
                             $thumbnail = apply_filters('woocommerce_cart_item_thumbnail', $_product->get_image('thumbnail'), $cart_item, $cart_item_key);
                             
-                            // Prices
-                            $price_html = '';
+                            // Clean line price (so qty > 1 visually matches the cart subtotal)
+                            $qty          = (int) $cart_item['quantity'];
                             $has_services = !empty($cart_item['lx_global_services']['services_total']);
-                            if ($_product->is_on_sale() && !$has_services) {
-                                $price_html .= '<del>' . wc_price($_product->get_regular_price()) . '</del> ';
-                                $price_html .= '<ins>' . wc_price($_product->get_sale_price()) . '</ins>';
-                            } else {
-                                $price_html .= '<ins>' . wc_price($_product->get_price()) . '</ins>';
-                            }
-
-                            // Savings
-                            $savings = 0;
-                            if ($_product->is_on_sale() && !$has_services) {
-                                $savings = (float) $_product->get_regular_price() - (float) $_product->get_sale_price();
+                            $unit_price   = (float) $_product->get_price();
+                            $line_total   = $has_services ? (float) ($cart_item['line_subtotal'] ?? ($unit_price * $qty)) : ($unit_price * $qty);
+                            $price_html   = '<span class="lx_cart_line_price">' . wc_price($line_total) . '</span>';
+                            if ($_product->is_on_sale() && !$has_services && (float) $_product->get_regular_price() > $unit_price) {
+                                $price_html .= ' <del class="lx_cart_line_del">' . wc_price((float) $_product->get_regular_price() * $qty) . '</del>';
                             }
                             ?>
                             <li class="lx_mini_cart_item" data-cart-item-key="<?php echo esc_attr($cart_item_key); ?>">
@@ -194,9 +188,6 @@ function lx_woo_render_floating_cart_dropdown() {
                                         </h5>
                                         <div class="lx_mini_cart_price_row">
                                             <div class="lx_mini_cart_price"><?php echo $price_html; ?></div>
-                                            <?php if ($savings > 0) : ?>
-                                                <span class="lx_save_badge"><span class="lx_save_text"><?php esc_html_e('Tiết kiệm', 'lx-landing'); ?></span> <?php echo wc_price($savings); ?></span>
-                                            <?php endif; ?>
                                         </div>
                                     </div>
 
@@ -210,7 +201,6 @@ function lx_woo_render_floating_cart_dropdown() {
                                         </div>
                                         <div class="lx_mini_cart_remove_row">
                                             <button type="button" class="lx_mini_cart_remove" data-cart-item-key="<?php echo htmlspecialchars($cart_item_key, ENT_QUOTES, 'UTF-8'); ?>" aria-label="<?php echo htmlspecialchars(__('Xóa sản phẩm', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?>">
-                                                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
                                                 <span><?php echo htmlspecialchars(__('Xóa', 'lx-landing'), ENT_QUOTES, 'UTF-8'); ?></span>
                                             </button>
                                         </div>
@@ -238,11 +228,11 @@ function lx_woo_render_floating_cart_dropdown() {
         <?php if (!empty($cart_items)) : ?>
             <div class="lx_mini_cart_footer">
                 <div class="lx_mini_cart_total">
-                    <span class="lx_subtotal_label"><?php esc_html_e('Tổng cộng', 'lx-landing'); ?></span>
+                    <span class="lx_subtotal_label"><?php esc_html_e('Tạm tính', 'lx-landing'); ?></span>
                     <strong class="lx_subtotal_amount"><?php echo $cart->get_cart_subtotal(); ?></strong>
                 </div>
                 <div class="lx_mini_cart_notice">
-                    <p class="lx_notice_text"><?php esc_html_e('Phí vận chuyển, thuế và mã giảm giá được tính ở trang thanh toán.', 'lx-landing'); ?></p>
+                    <p class="lx_notice_text"><?php esc_html_e('Hỗ trợ áp dụng mã giảm giá ở bước thanh toán.', 'lx-landing'); ?></p>
                 </div>
                 <div class="lx_mini_cart_btn_group">
                     <a href="<?php echo esc_url(wc_get_checkout_url()); ?>" class="lx_btn lx_btn_primary checkout wc-forward">
