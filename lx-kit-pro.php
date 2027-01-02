@@ -78,6 +78,9 @@ function lx_kit_pro_activate()
     if (class_exists('LX_Payment_Transaction_Store_WPDB')) {
         LX_Payment_Transaction_Store_WPDB::create_tables();
     }
+    if (function_exists('lx_kit_maybe_install_base_theme')) {
+        lx_kit_maybe_install_base_theme();
+    }
 }
 register_activation_hook(__FILE__, 'lx_kit_pro_activate');
 

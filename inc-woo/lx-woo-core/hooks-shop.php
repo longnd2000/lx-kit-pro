@@ -660,6 +660,10 @@ function lx_woo_most_viewed_sidebar_widget() {
 }
 
 add_action('wp_footer', function() {
+    if (!function_exists('is_shop') || (!is_shop() && !is_product_taxonomy() && !is_product_category() && !is_product_tag())) {
+        return;
+    }
+
     $layout_style = function_exists('lx_get_field') ? lx_get_field('lx_woo_layout_style', 'option') : (function_exists('get_field') ? get_field('lx_woo_layout_style', 'option') : 'default');
     if (empty($layout_style)) $layout_style = 'default';
     

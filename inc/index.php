@@ -18,6 +18,7 @@ $infra_modules = [
     'license-manager.php',
     'kit-options.php',
     'plugin-updater.php',
+    'theme-installer.php',
 ];
 
 foreach ($infra_modules as $infra_file) {

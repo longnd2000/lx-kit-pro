@@ -165,14 +165,14 @@ function lx_scan_site_disk_usage()
 }
 
 /**
- * Lấy thống kê dung lượng lưu trữ (có cache transient 15 phút để đảm bảo tốc độ Admin).
+ * Lấy thống kê dung lượng lưu trữ (có cache transient 12 giờ để đảm bảo tốc độ Admin).
  */
 function lx_get_site_disk_quota_stats($force_refresh = false)
 {
     $cached = $force_refresh ? false : get_transient(LX_DISK_QUOTA_TRANSIENT);
     if (!is_array($cached) || !isset($cached['used_bytes'])) {
         $cached = lx_scan_site_disk_usage();
-        set_transient(LX_DISK_QUOTA_TRANSIENT, $cached, 15 * MINUTE_IN_SECONDS);
+        set_transient(LX_DISK_QUOTA_TRANSIENT, $cached, 12 * HOUR_IN_SECONDS);
     }
 
     $limit_bytes     = lx_get_site_disk_quota_limit();

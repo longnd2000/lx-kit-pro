@@ -1,0 +1,10 @@
+/* ==========================================================================
+   LX Kit Base — Custom CSS (Dành cho lập trình viên tùy chỉnh dự án)
+   ==========================================================================
+   - File này được nạp SAU style.css và tự động bust cache bằng filemtime().
+   - Khi cập nhật plugin LX Kit Pro, thư mục theme đã cài trong wp-content/themes/
+     KHÔNG bị ghi đè nên mọi thay đổi ở đây đều được giữ nguyên an toàn.
+   - Bạn có thể sử dụng trực tiếp biến CSS của LX Kit Pro:
+     var(--jp-primary), var(--jp-sale), var(--jp-bg), var(--jp-surface),
+     var(--jp-ink), var(--jp-muted), var(--jp-line).
+   ========================================================================== */
