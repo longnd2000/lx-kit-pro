@@ -181,7 +181,7 @@ class LX_Kit_Pro_License
             'admin_optimizer' => [
                 'label'                => 'Tối ưu & Tăng tốc WP Admin',
                 'group'                => 'Hệ thống & Tối ưu',
-                'tier'                 => 'free',
+                'tier'                 => 'pro',
                 'desc'                 => 'Kiểm soát Heartbeat, dọn Dashboard, giới hạn Autosave/Revision, ẩn thông báo rác.',
                 'has_settings_on_main' => false,
                 'admin_url'            => '',
@@ -189,7 +189,7 @@ class LX_Kit_Pro_License
             'admin_menu_ui' => [
                 'label'                => 'Menu Admin Nổi Bật & Chuẩn hóa Editor',
                 'group'                => 'Hệ thống & Tối ưu',
-                'tier'                 => 'free',
+                'tier'                 => 'pro',
                 'desc'                 => 'Tách menu nổi bật (Đơn hàng, Inbox, Mở rộng), QR Code và khóa bố cục editor.',
                 'has_settings_on_main' => false,
                 'admin_url'            => '',
@@ -197,7 +197,7 @@ class LX_Kit_Pro_License
             'cf7_auto_translate' => [
                 'label'                => 'Dịch tự động Contact Form 7 (Tab Thông báo)',
                 'group'                => 'Hệ thống & Tối ưu',
-                'tier'                 => 'free',
+                'tier'                 => 'pro',
                 'desc'                 => 'Bật/tắt nút Dịch Auto thông báo Contact Form 7 sang 20+ ngôn ngữ.',
                 'has_settings_on_main' => true,
                 'admin_url'            => 'admin.php?page=lx-kit-pro',
@@ -205,7 +205,7 @@ class LX_Kit_Pro_License
             'cookie_consent' => [
                 'label'                => 'Thông báo Đồng ý điều khoản Cookie',
                 'group'                => 'Hệ thống & Tối ưu',
-                'tier'                 => 'free',
+                'tier'                 => 'pro',
                 'desc'                 => 'Hiển thị popup đồng ý điều khoản Cookie ở góc dưới màn hình cho khách truy cập.',
                 'has_settings_on_main' => false,
                 'admin_url'            => 'admin.php?page=lx-kit-cookie-consent',
@@ -213,7 +213,7 @@ class LX_Kit_Pro_License
             'disk_quota' => [
                 'label'                => 'Theo dõi dung lượng lưu trữ (Disk Monitor)',
                 'group'                => 'Hệ thống & Tối ưu',
-                'tier'                 => 'free',
+                'tier'                 => 'pro',
                 'desc'                 => 'Hiển thị dung lượng wp-content trên Admin Bar, Dashboard & đặt hạn mức khóa upload.',
                 'has_settings_on_main' => true,
                 'admin_url'            => 'admin.php?page=lx-kit-pro',
@@ -221,7 +221,7 @@ class LX_Kit_Pro_License
             'upload_image_limit' => [
                 'label'                => 'Hạn chế dung lượng ảnh tải lên (128KB)',
                 'group'                => 'Hệ thống & Tối ưu',
-                'tier'                 => 'free',
+                'tier'                 => 'pro',
                 'desc'                 => 'Chặn tải lên ảnh vượt quá 128 KB kèm hướng dẫn nén TinyPNG trong Media.',
                 'has_settings_on_main' => true,
                 'admin_url'            => 'admin.php?page=lx-kit-pro',
@@ -237,7 +237,7 @@ class LX_Kit_Pro_License
             'custom_code_litespeed' => [
                 'label'                => 'Custom Code (Header/Footer) & LiteSpeed Tools',
                 'group'                => 'Hệ thống & Tối ưu',
-                'tier'                 => 'free',
+                'tier'                 => 'pro',
                 'desc'                 => 'Chèn mã Header/Body/Footer, Unfiltered HTML, tương thích & nhập cấu hình LiteSpeed Cache.',
                 'has_settings_on_main' => false,
                 'admin_url'            => 'admin.php?page=wp-headers-and-footers',
@@ -245,7 +245,7 @@ class LX_Kit_Pro_License
             'dev_maintenance_tools' => [
                 'label'                => 'Theme Zipper, Auto Update & Bảo trì',
                 'group'                => 'Hệ thống & Tối ưu',
-                'tier'                 => 'free',
+                'tier'                 => 'pro',
                 'desc'                 => 'Nén theme sạch, tự cập nhật plugin & nhắc bảo trì website.',
                 'has_settings_on_main' => false,
                 'admin_url'            => '',
@@ -429,7 +429,7 @@ class LX_Kit_Pro_License
             'woo_vn_enhance' => [
                 'label'                => 'Woo: Địa chỉ VN 2 cấp, Đặt lại đơn & Ngôn ngữ Woo',
                 'group'                => 'WooCommerce Mở rộng',
-                'tier'                 => 'free',
+                'tier'                 => 'pro',
                 'desc'                 => 'Địa chỉ hành chính 2 cấp (Tỉnh/TP - Xã/Phường), nút Đặt lại đơn, Đánh giá đơn và dịch Woo.',
                 'has_settings_on_main' => true,
                 'admin_url'            => 'admin.php?page=lx-kit-pro',
@@ -452,25 +452,13 @@ class LX_Kit_Pro_License
      */
     public static function get_module_presets()
     {
-        $catalog   = self::get_module_catalog();
-        $free_mods = [];
-        $pro_mods  = [];
-        foreach ($catalog as $slug => $item) {
-            if (($item['tier'] ?? 'pro') === 'free') {
-                $free_mods[] = $slug;
-            } else {
-                $pro_mods[] = $slug;
-            }
-        }
+        $catalog  = self::get_module_catalog();
+        $all_mods = array_keys($catalog);
 
         return [
-            'free_all' => [
-                'label'   => 'Tất cả gói FREE',
-                'modules' => $free_mods,
-            ],
             'pro_all' => [
                 'label'   => 'Tất cả gói PRO',
-                'modules' => $pro_mods,
+                'modules' => $all_mods,
             ],
             'ai' => [
                 'label'   => 'Gói AI Suite',
@@ -943,14 +931,17 @@ class LX_Kit_Pro_License
         }
 
         if ($is_test_preview) {
+            $live_status    = $this->get_status();
             $is_expired     = false;
             $is_near_expiry = true;
             $exp            = time() + (3 * DAY_IN_SECONDS);
+            $active_slugs   = !empty($live_status['modules']) ? (array) $live_status['modules'] : [];
         } else {
             $status         = $this->get_status();
             $exp            = (int) ($status['expires_at'] ?? 0);
             $is_expired     = ($status['status'] === 'expired');
             $is_near_expiry = (!empty($status['valid']) && $exp > 0 && ($exp - time()) <= (self::NEAR_EXPIRY_DAYS * DAY_IN_SECONDS));
+            $active_slugs   = !empty($status['modules']) ? (array) $status['modules'] : [];
         }
 
         if (!$is_expired && !$is_near_expiry) {
@@ -959,6 +950,155 @@ class LX_Kit_Pro_License
 
         $days_left   = $exp > 0 ? max(0, (int) ceil(($exp - time()) / DAY_IN_SECONDS)) : 0;
         $exp_date    = $exp > 0 ? wp_date('d/m/Y H:i', $exp) : '';
+        $is_frontend = !is_admin();
+
+        // Trên giao diện FE: chỉ hiển thị thông báo gia hạn chung chung, không lộ tên plugin hay danh sách chức năng
+        if ($is_frontend) {
+            $fe_title = $is_expired
+                ? __('Bản quyền hệ thống đã hết hạn', 'lx-landing')
+                : sprintf(__('Bản quyền hệ thống sắp hết hạn (còn %d ngày)', 'lx-landing'), $days_left);
+            $fe_desc = $is_expired
+                ? __('Dịch vụ bản quyền của website đã hết hạn. Vui lòng gia hạn để duy trì hoạt động ổn định và tránh gián đoạn.', 'lx-landing')
+                : __('Dịch vụ bản quyền của website sắp hết hạn. Vui lòng gia hạn sớm để duy trì hoạt động ổn định và tránh gián đoạn.', 'lx-landing');
+            ?>
+            <style id="lx-license-expiry-fe-css">
+                #lx-sys-renew-banner {
+                    position: fixed;
+                    right: 16px;
+                    bottom: 16px;
+                    z-index: 999995;
+                    width: calc(100% - 32px);
+                    max-width: 380px;
+                    padding: 14px 16px;
+                    background: #ffffff;
+                    border: 1px solid #fecaca;
+                    border-left: 4px solid #dc2626;
+                    border-radius: 10px;
+                    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                    color: #1e293b;
+                    font-size: 13px;
+                    line-height: 1.5;
+                    box-sizing: border-box;
+                }
+                .lx-sys-renew-top {
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 10px;
+                    margin-bottom: 4px;
+                }
+                .lx-sys-renew-title {
+                    margin: 0;
+                    font-size: 13.5px;
+                    font-weight: 700;
+                    color: #b91c1c;
+                    line-height: 1.35;
+                }
+                .lx-sys-renew-close {
+                    background: transparent;
+                    border: 0;
+                    color: #64748b;
+                    font-size: 18px;
+                    line-height: 1;
+                    padding: 0 2px;
+                    cursor: pointer;
+                    flex-shrink: 0;
+                }
+                .lx-sys-renew-close:hover {
+                    color: #0f172a;
+                }
+                .lx-sys-renew-desc {
+                    margin: 0 0 8px;
+                    color: #475569;
+                    font-size: 12.5px;
+                }
+                .lx-sys-renew-meta {
+                    font-size: 12px;
+                    color: #64748b;
+                    margin-bottom: 10px;
+                }
+                .lx-sys-renew-link {
+                    display: inline-flex;
+                    align-items: center;
+                    padding: 6px 12px;
+                    border-radius: 6px;
+                    background: #dc2626;
+                    color: #ffffff !important;
+                    font-size: 12.5px;
+                    font-weight: 600;
+                    text-decoration: none !important;
+                }
+                .lx-sys-renew-link:hover {
+                    background: #b91c1c;
+                    color: #ffffff !important;
+                }
+            </style>
+            <div id="lx-sys-renew-banner" role="status" aria-live="polite" style="display:none;">
+                <div class="lx-sys-renew-top">
+                    <p class="lx-sys-renew-title"><?php echo esc_html($fe_title); ?></p>
+                    <button type="button" class="lx-sys-renew-close" id="lx-sys-renew-close" aria-label="<?php echo esc_attr__('Đóng', 'lx-landing'); ?>">&times;</button>
+                </div>
+                <p class="lx-sys-renew-desc"><?php echo esc_html($fe_desc); ?></p>
+                <?php if ($exp_date !== '') : ?>
+                    <div class="lx-sys-renew-meta">
+                        <?php echo sprintf(esc_html__('Thời điểm hết hạn: %s', 'lx-landing'), '<strong>' . esc_html($exp_date) . '</strong>'); ?>
+                    </div>
+                <?php endif; ?>
+                <a href="<?php echo esc_url(admin_url()); ?>" class="lx-sys-renew-link">
+                    <?php echo esc_html__('Kiểm tra & gia hạn', 'lx-landing'); ?>
+                </a>
+            </div>
+            <script>
+            (function() {
+                var box = document.getElementById('lx-sys-renew-banner');
+                var btn = document.getElementById('lx-sys-renew-close');
+                var snoozeKey = 'lx_kit_expiry_snooze_until';
+                var snoozeMs = 2 * 60 * 60 * 1000;
+                function isSnoozed() {
+                    if (document.cookie.indexOf('lx_kit_expiry_snooze=1') !== -1) return true;
+                    try {
+                        var until = parseInt(localStorage.getItem(snoozeKey) || '0', 10);
+                        if (until && Date.now() < until) return true;
+                    } catch (e) {}
+                    return false;
+                }
+                if (box && !isSnoozed()) {
+                    box.style.display = 'block';
+                }
+                if (btn && box) {
+                    btn.addEventListener('click', function() {
+                        box.style.display = 'none';
+                        document.cookie = 'lx_kit_expiry_snooze=1; path=/; max-age=7200';
+                        try { localStorage.setItem(snoozeKey, String(Date.now() + snoozeMs)); } catch (e) {}
+                    });
+                }
+            })();
+            </script>
+            <?php
+            return;
+        }
+
+        // Nhóm danh sách module đang sử dụng theo catalog để khách hàng nắm rõ các tính năng bị ảnh hưởng (chỉ hiển thị trong WP Admin)
+        $catalog        = self::get_module_catalog();
+        $grouped_mods   = [];
+        $active_total   = 0;
+        $pro_total      = 0;
+        foreach ($active_slugs as $slug) {
+            $slug = (string) $slug;
+            if (!isset($catalog[$slug])) {
+                continue;
+            }
+            $meta  = $catalog[$slug];
+            $group = !empty($meta['group']) ? (string) $meta['group'] : __('Khác', 'lx-landing');
+            $grouped_mods[$group][] = [
+                'label' => (string) $meta['label'],
+                'tier'  => 'pro',
+            ];
+            $active_total++;
+            $pro_total++;
+        }
+
         $zalo_phone  = self::RENEWAL_ZALO_PHONE;
         $zalo_url    = 'https://zalo.me/' . $zalo_phone;
         $license_url = admin_url('admin.php?page=' . ($this->has_general_settings() ? self::MENU_SLUG : 'lx-kit-pro'));
@@ -983,7 +1123,10 @@ class LX_Kit_Pro_License
             #lx-license-expiry-modal {
                 position: relative;
                 width: 100%;
-                max-width: 540px;
+                max-width: 600px;
+                max-height: 92vh;
+                display: flex;
+                flex-direction: column;
                 background: #ffffff;
                 border-radius: 16px;
                 border: 1px solid #fecaca;
@@ -1000,9 +1143,10 @@ class LX_Kit_Pro_License
                 align-items: center;
                 justify-content: space-between;
                 gap: 12px;
-                padding: 18px 22px;
+                padding: 15px 20px;
                 background: linear-gradient(135deg, #b91c1c 0%, #dc2626 55%, #ea580c 100%);
                 color: #ffffff;
+                flex-shrink: 0;
             }
             .lx-exp-head-left {
                 display: flex;
@@ -1032,24 +1176,113 @@ class LX_Kit_Pro_License
                 background: rgba(255, 255, 255, 0.32);
             }
             .lx-exp-body {
-                padding: 20px 22px 22px;
+                padding: 16px 20px 18px;
                 color: #1e293b;
-                font-size: 13.5px;
-                line-height: 1.6;
+                font-size: 13px;
+                line-height: 1.55;
+                overflow-y: auto;
             }
             .lx-exp-warn-box {
-                padding: 13px 15px;
+                padding: 12px 14px;
                 border-radius: 10px;
                 background: #fef2f2;
                 border: 1px solid #fecaca;
                 color: #991b1b;
-                margin-bottom: 16px;
+                margin-bottom: 14px;
+            }
+            .lx-exp-modules-box {
+                margin-bottom: 14px;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                background: #f8fafc;
+                overflow: hidden;
+            }
+            .lx-exp-modules-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 9px 12px;
+                background: #f1f5f9;
+                border-bottom: 1px solid #e2e8f0;
+                font-size: 12.5px;
+                font-weight: 700;
+                color: #0f172a;
+            }
+            .lx-exp-modules-head-left {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .lx-exp-modules-head-left .dashicons {
+                width: 16px;
+                height: 16px;
+                font-size: 16px;
+                color: #2563eb;
+            }
+            .lx-exp-modules-badge {
+                flex-shrink: 0;
+                padding: 2px 8px;
+                border-radius: 999px;
+                background: #dbeafe;
+                color: #1d4ed8;
+                font-size: 11px;
+                font-weight: 700;
+            }
+            .lx-exp-modules-list {
+                max-height: 176px;
+                overflow-y: auto;
+                padding: 10px 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .lx-exp-mod-group-title {
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.3px;
+                color: #64748b;
+                margin-bottom: 5px;
+            }
+            .lx-exp-mod-chips {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+            .lx-exp-mod-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 8px;
+                border-radius: 6px;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                color: #334155;
+                font-size: 11.5px;
+                line-height: 1.35;
+                font-weight: 500;
+            }
+            .lx-exp-mod-chip.is-pro {
+                border-color: #bfdbfe;
+                background: #eff6ff;
+                color: #1e40af;
+            }
+            .lx-exp-mod-dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #94a3b8;
+                flex-shrink: 0;
+            }
+            .lx-exp-mod-chip.is-pro .lx-exp-mod-dot {
+                background: #2563eb;
             }
             .lx-exp-plans {
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 10px;
-                margin-bottom: 18px;
+                margin-bottom: 14px;
             }
             @media (max-width: 500px) {
                 .lx-exp-plans { grid-template-columns: 1fr; }
@@ -1144,7 +1377,7 @@ class LX_Kit_Pro_License
                             <?php echo esc_html__('Trong thời đại AI tự động hóa, các hệ thống bot tấn công dò mật khẩu (Brute-Force), rà quét lỗ hổng plugin, chèn mã độc và spam form hoạt động liên tục 24/7 từ xa — chỉ một sơ hở nhỏ cũng có thể khiến website bị chiếm quyền, mất dữ liệu đơn hàng hoặc tụt thứ hạng Google.', 'lx-landing'); ?>
                         </p>
                         <p style="margin:0;">
-                            <?php echo esc_html__('LX Kit Pro đang đóng vai trò lá chắn tự động bảo vệ website của bạn từ xa (tường lửa đăng nhập, khóa IP tấn công, giám sát & quét mã độc, bảo vệ file hệ thống và các công cụ vận hành bán hàng). Khi hết hạn, toàn bộ lớp khiên bảo vệ và tiện ích Pro sẽ ngừng hoạt động — hãy gia hạn ngay (chỉ từ 1.000đ/ngày) để website luôn an toàn và ổn định.', 'lx-landing'); ?>
+                            <?php echo esc_html__('LX Kit Pro đang đóng vai trò lá chắn tự động bảo vệ website của bạn từ xa (tường lửa đăng nhập, khóa IP tấn công, giám sát & quét mã độc, bảo vệ file hệ thống và các công cụ vận hành bán hàng). Khi hết hạn, toàn bộ lớp khiên bảo vệ và tiện ích Pro sẽ ngừng hoạt động — hãy gia hạn ngay (chỉ ~1.400đ/ngày) để website luôn an toàn và ổn định.', 'lx-landing'); ?>
                         </p>
                         <?php if ($exp_date !== '') : ?>
                             <div style="margin-top:8px;font-size:12.5px;">
@@ -1153,16 +1386,55 @@ class LX_Kit_Pro_License
                         <?php endif; ?>
                     </div>
 
+                    <?php if ($active_total > 0) : ?>
+                        <div class="lx-exp-modules-box">
+                            <div class="lx-exp-modules-head">
+                                <div class="lx-exp-modules-head-left">
+                                    <span class="dashicons dashicons-screenoptions"></span>
+                                    <span>
+                                        <?php
+                                        echo esc_html(
+                                            $is_expired
+                                                ? sprintf(__('Các chức năng đang bị tạm ngừng (%d chức năng):', 'lx-landing'), $active_total)
+                                                : sprintf(__('Các chức năng đang sử dụng sẽ bị gián đoạn (%d chức năng):', 'lx-landing'), $active_total)
+                                        );
+                                        ?>
+                                    </span>
+                                </div>
+                                <?php if ($pro_total > 0) : ?>
+                                    <span class="lx-exp-modules-badge"><?php echo sprintf(esc_html__('%d Pro', 'lx-landing'), $pro_total); ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="lx-exp-modules-list">
+                                <?php foreach ($grouped_mods as $group_name => $items) : ?>
+                                    <div class="lx-exp-mod-group">
+                                        <div class="lx-exp-mod-group-title">
+                                            <?php echo esc_html($group_name); ?> (<?php echo (int) count($items); ?>)
+                                        </div>
+                                        <div class="lx-exp-mod-chips">
+                                            <?php foreach ($items as $mod_item) : ?>
+                                                <span class="lx-exp-mod-chip<?php echo $mod_item['tier'] === 'pro' ? ' is-pro' : ''; ?>">
+                                                    <span class="lx-exp-mod-dot" aria-hidden="true"></span>
+                                                    <span><?php echo esc_html($mod_item['label']); ?></span>
+                                                </span>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
                     <div class="lx-exp-plans">
                         <div class="lx-exp-plan">
                             <div class="lx-exp-plan-title"><?php echo esc_html__('Gói gia hạn 6 tháng', 'lx-landing'); ?></div>
-                            <div class="lx-exp-plan-price">200.000đ</div>
-                            <div class="lx-exp-plan-sub"><?php echo esc_html__('Đầy đủ bảo mật & tính năng', 'lx-landing'); ?></div>
+                            <div class="lx-exp-plan-price">299.000đ</div>
+                            <div class="lx-exp-plan-sub"><?php echo esc_html__('~49.800đ / tháng — Đầy đủ bảo mật & tính năng', 'lx-landing'); ?></div>
                         </div>
                         <div class="lx-exp-plan is-best">
                             <div class="lx-exp-plan-title"><?php echo esc_html__('Gói gia hạn 1 năm (Tiết kiệm)', 'lx-landing'); ?></div>
-                            <div class="lx-exp-plan-price">360.000đ</div>
-                            <div class="lx-exp-plan-sub"><?php echo esc_html__('Chỉ 1.000đ / ngày — Bảo vệ toàn diện', 'lx-landing'); ?></div>
+                            <div class="lx-exp-plan-price">499.000đ</div>
+                            <div class="lx-exp-plan-sub"><?php echo esc_html__('~1.400đ / ngày — Tiết kiệm 99.000đ', 'lx-landing'); ?></div>
                         </div>
                     </div>
 
@@ -1802,8 +2074,8 @@ class LX_Kit_Pro_License
                             <label for="lx_ac_duration"><?php echo esc_html__('Thời hạn sử dụng', 'lx-landing'); ?></label>
                             <select id="lx_ac_duration" name="duration">
                                 <option value="3m" <?php selected($val_duration, '3m'); ?>><?php echo esc_html__('3 Tháng (Bảo hành miễn phí mặc định)', 'lx-landing'); ?></option>
-                                <option value="6m" <?php selected($val_duration, '6m'); ?>><?php echo esc_html__('6 Tháng (200.000đ)', 'lx-landing'); ?></option>
-                                <option value="1y" <?php selected($val_duration, '1y'); ?>><?php echo esc_html__('1 Năm (360.000đ — 1k/ngày)', 'lx-landing'); ?></option>
+                                <option value="6m" <?php selected($val_duration, '6m'); ?>><?php echo esc_html__('6 Tháng (299.000đ)', 'lx-landing'); ?></option>
+                                <option value="1y" <?php selected($val_duration, '1y'); ?>><?php echo esc_html__('1 Năm (499.000đ — ~1.400đ/ngày)', 'lx-landing'); ?></option>
                                 <option value="2y" <?php selected($val_duration, '2y'); ?>><?php echo esc_html__('2 Năm', 'lx-landing'); ?></option>
                                 <option value="1m" <?php selected($val_duration, '1m'); ?>><?php echo esc_html__('1 Tháng', 'lx-landing'); ?></option>
                                 <option value="7d" <?php selected($val_duration, '7d'); ?>><?php echo esc_html__('Dùng thử 7 ngày', 'lx-landing'); ?></option>
@@ -1836,17 +2108,14 @@ class LX_Kit_Pro_License
                             </h3>
                             <div class="lx-ac-mod-grid">
                                 <?php foreach ($items as $slug => $item) : ?>
-                                    <?php
-                                    $checked = in_array($slug, $val_modules, true);
-                                    $is_free = (($item['tier'] ?? 'pro') === 'free');
-                                    ?>
+                                    <?php $checked = in_array($slug, $val_modules, true); ?>
                                     <label class="lx-ac-mod-item <?php echo $checked ? 'is-checked' : ''; ?>">
                                         <input type="checkbox" class="lx-ac-mod-cb" name="modules[]" value="<?php echo esc_attr($slug); ?>" <?php checked($checked); ?> />
                                         <div style="flex:1;min-width:0;">
                                             <div class="lx-ac-mod-name" style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">
                                                 <span><?php echo esc_html($item['label']); ?></span>
-                                                <span style="flex-shrink:0;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.3px;<?php echo $is_free ? 'background:#dcfce7;color:#15803d;' : 'background:#fef3c7;color:#b45309;'; ?>">
-                                                    <?php echo $is_free ? 'FREE' : 'PRO'; ?>
+                                                <span style="flex-shrink:0;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.3px;background:#fef3c7;color:#b45309;">
+                                                    PRO
                                                 </span>
                                             </div>
                                             <div class="lx-ac-mod-desc"><?php echo esc_html($item['desc']); ?></div>
@@ -2197,14 +2466,13 @@ class LX_Kit_Pro_License
                             <?php foreach ($grouped as $group_name => $items) : ?>
                                 <?php foreach ($items as $slug => $item) : ?>
                                     <?php if (!in_array($slug, $status['modules'], true)) continue; ?>
-                                    <?php $is_free = (($item['tier'] ?? 'pro') === 'free'); ?>
                                     <div style="border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:14px;">
                                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
                                             <span style="font-size:11px;font-weight:700;color:#15803d;text-transform:uppercase;">
                                                 <?php echo esc_html($group_name); ?>
                                             </span>
-                                            <span style="padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;<?php echo $is_free ? 'background:#dcfce7;color:#15803d;' : 'background:#fef3c7;color:#b45309;'; ?>">
-                                                <?php echo $is_free ? 'FREE' : 'PRO'; ?>
+                                            <span style="padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:#fef3c7;color:#b45309;">
+                                                PRO
                                             </span>
                                         </div>
                                         <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:4px;">
