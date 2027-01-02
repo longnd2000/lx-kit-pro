@@ -229,6 +229,23 @@ function lx_checkout_sticky_bar_script() {
             colObserver.observe($rightCol[0]);
         }
 
+        function forceUnblockCheckout() {
+            var $form = $('form.checkout');
+            if ($form.length) {
+                $form.removeClass('processing');
+                if ($.fn.unblock) {
+                    $form.unblock({ fadeOut: 0 });
+                }
+                $form.find('> .blockUI').stop(true, true).remove();
+                $form.removeData('blockUI.isBlocked');
+            }
+            var $parts = $('#order_review, .woocommerce-checkout-payment, .woocommerce-checkout-review-order-table');
+            if ($parts.length && $.fn.unblock) {
+                $parts.unblock({ fadeOut: 0 });
+            }
+            setStickySubmitting(false);
+        }
+
         $(document.body).on('updated_checkout payment_method_selected', function() {
             syncStickyTotal();
             setStickySubmitting(false);
@@ -238,22 +255,50 @@ function lx_checkout_sticky_bar_script() {
             }, 40);
         });
 
-        $(document.body).on('checkout_place_order', 'form.checkout', function() {
+        // WooCommerce calls triggerHandler('checkout_place_order'), which does NOT bubble to document.body.
+        $('form.checkout').on('checkout_place_order', function() {
             setStickySubmitting(true);
         });
 
         $(document.body).on('checkout_error', function() {
-            setStickySubmitting(false);
+            forceUnblockCheckout();
             setTimeout(updateStickyBarVisibility, 60);
+        });
+
+        // Failsafe: guarantee checkout unblocks whenever wc-ajax=checkout completes without a redirect success.
+        $(document).ajaxComplete(function(event, xhr, settings) {
+            if (!settings || !settings.url || settings.url.indexOf('wc-ajax=checkout') === -1) {
+                return;
+            }
+            var json = xhr && xhr.responseJSON;
+            if (!json && xhr && typeof xhr.responseText === 'string') {
+                try {
+                    var m = xhr.responseText.match(/\{"result[\s\S]*\}/);
+                    json = JSON.parse(m ? m[0] : xhr.responseText);
+                } catch (e) {
+                    json = null;
+                }
+            }
+            if (json && json.result === 'success') {
+                return;
+            }
+            setTimeout(function() {
+                forceUnblockCheckout();
+                updateStickyBarVisibility();
+            }, 20);
         });
 
         $stickyBtn.on('click', function(e) {
             e.preventDefault();
+            var $form = $('form.checkout');
+            if ($stickyBtn.prop('disabled') || $form.is('.processing')) {
+                return;
+            }
             var $placeOrder = $('#place_order');
             if ($placeOrder.length) {
                 $placeOrder.trigger('click');
-            } else {
-                $('form.checkout').trigger('submit');
+            } else if ($form.length) {
+                $form.trigger('submit');
             }
         });
     });

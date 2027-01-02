@@ -2886,6 +2886,38 @@ html body.lx_landing_woo.lx-woo-ui-active.woocommerce-checkout button#place_orde
   border-color: var(--jp-primary-hover) !important;
 }
 
+/* Keep checkout sticky bar above blockUI overlay (baseZ: 1000) & below modals */
+html body.lx_landing_woo.lx_landing_woo_default.lx-woo-ui-active.woocommerce-checkout form.woocommerce-checkout > .blockUI.blockOverlay {
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(1px);
+  z-index: 1000 !important;
+}
+
+html body.lx_landing_woo.lx_landing_woo_default.lx-woo-ui-active.woocommerce-checkout form.woocommerce-checkout > .blockUI.blockOverlay::before,
+html body.lx_landing_woo.lx_landing_woo_default.lx-woo-ui-active.woocommerce-checkout .blockUI.blockOverlay::before {
+  width: 30px !important;
+  height: 30px !important;
+  margin-left: -15px !important;
+  margin-top: -15px !important;
+  border: 3px solid var(--jp-line-strong) !important;
+  border-top-color: var(--jp-primary) !important;
+  border-radius: 50% !important;
+  background: none !important;
+  animation: lx_cart_spin 0.7s linear infinite !important;
+}
+
+html body.lx_landing_woo.lx_landing_woo_default.lx-woo-ui-active.woocommerce-checkout form.woocommerce-checkout > .blockUI.blockOverlay::before {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+}
+
+html body.lx_landing_woo.lx_landing_woo_default.lx-woo-ui-active.woocommerce-checkout .lx_checkout_sticky_bar .lx_checkout_sticky_btn:disabled,
+html body.lx_landing_woo.lx_landing_woo_default.lx-woo-ui-active.woocommerce-checkout .lx_checkout_sticky_bar .lx_checkout_sticky_btn.is-loading {
+  opacity: 0.65 !important;
+  cursor: wait !important;
+}
+
 /* Sticky bottom checkout bar (Desktop + Mobile, shown when #place_order is off-screen) */
 html body.lx_landing_woo.lx_landing_woo_default.lx-woo-ui-active.woocommerce-checkout #lxCheckoutStickyBar,
 html body.lx_landing_woo.lx_landing_woo_default.lx-woo-ui-active.woocommerce-checkout .lx_checkout_sticky_bar {
@@ -2894,7 +2926,7 @@ html body.lx_landing_woo.lx_landing_woo_default.lx-woo-ui-active.woocommerce-che
   left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
-  z-index: 990 !important;
+  z-index: 1050 !important;
   margin: 0 !important;
   padding: 12px 0 max(12px, env(safe-area-inset-bottom)) !important;
   background: #ffffff !important;
